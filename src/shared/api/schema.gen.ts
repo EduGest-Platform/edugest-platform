@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/admission-withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar la renuncia (antes de formalizar la matrícula) o la baja voluntaria de una persona admitida. Libera su plaza; no promueve a nadie */
+        post: operations["post_admission_withdrawal_api_v1_applications__application_id__admission_withdrawals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{application_id}/automation-executions": {
         parameters: {
             query?: never;
@@ -480,6 +497,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calls/{call_id}/seat-reuse-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plazo de la convocatoria para ocupar plazas liberadas por renuncias o bajas */
+        get: operations["get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get"];
+        /** Cambiar el plazo para ocupar plazas liberadas (captación, selección, coordinación o administración; auditado) */
+        put: operations["put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calls/{call_id}/selection-overview": {
         parameters: {
             query?: never;
@@ -838,6 +873,23 @@ export interface paths {
         put?: never;
         /** Resolver o reabrir el hilo propio, o moderar como administración, sin alterar candidaturas */
         post: operations["resolve_thread_api_v1_discussion_threads__thread_id__resolution_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}/admission-withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar la renuncia o baja desde la matrícula, para el equipo docente de la cohorte. No da acceso al expediente */
+        post: operations["post_enrollment_withdrawal_api_v1_enrollments__enrollment_id__admission_withdrawals_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1594,6 +1646,49 @@ export interface components {
         AccessReview: {
             /** Approved */
             approved: boolean;
+        };
+        /** AdmissionWithdrawalOut */
+        AdmissionWithdrawalOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** AdmissionWithdrawalWrite */
+        AdmissionWithdrawalWrite: {
+            /**
+             * Reason
+             * @description Motivo operativo. No incluir datos de salud ni situación personal.
+             */
+            reason: string;
         };
         /**
          * ApplicationCreate
@@ -3171,7 +3266,7 @@ export interface components {
             enrollment: components["schemas"]["OwnOutcomeEnrollment"] | null;
             /**
              * Outcome
-             * @description Decisión vigente registrada; nulo mientras no exista una decisión aplicada.
+             * @description Decisión aplicada; nulo mientras no exista. Tras una renuncia la etapa es «retirada» y se conserva la decisión «admitida».
              */
             outcome: ("admitida" | "lista_espera" | "no_admitida") | null;
             /**
@@ -3745,6 +3840,14 @@ export interface components {
             /** Scope Type */
             scope_type: string;
         };
+        /** SeatReusePolicy */
+        SeatReusePolicy: {
+            /**
+             * Seat Reuse Months
+             * @description Meses desde el inicio de la cohorte durante los que se puede ocupar una plaza liberada (por defecto 3)
+             */
+            seat_reuse_months: number;
+        };
         /** SelectionApprovalOut */
         SelectionApprovalOut: {
             /** Actor */
@@ -3872,7 +3975,10 @@ export interface components {
         };
         /** SelectionOverview */
         SelectionOverview: {
-            /** Admitted */
+            /**
+             * Admitted
+             * @description Candidaturas en etapa admitida, incluidas las que después causaron baja
+             */
             admitted: number;
             /** Call Id */
             call_id: string;
@@ -3885,8 +3991,23 @@ export interface components {
             free_places: number;
             /** In Selection */
             in_selection: number;
+            /**
+             * Occupied
+             * @description Plazas ocupadas: admitidas sin renuncia ni baja
+             */
+            occupied: number;
             /** Plazas */
             plazas: number;
+            /**
+             * Seat Reuse Months
+             * @description Meses desde el inicio de la cohorte para ocupar una plaza liberada
+             */
+            seat_reuse_months: number;
+            /**
+             * Vacancies
+             * @description Avisos de plazas liberadas, uno por renuncia o baja. No promueven a nadie
+             */
+            vacancies: components["schemas"]["VacancyNotice"][];
             /** Waiting */
             waiting: number;
             /** Waiting List */
@@ -4479,6 +4600,37 @@ export interface components {
             /** Enrollment Id */
             enrollment_id?: string | null;
         };
+        /**
+         * VacancyNotice
+         * @description In-app notice of a released place, one per resignation or withdrawal. It never promotes anybody.
+         */
+        VacancyNotice: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Codigo */
+            codigo: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Reusable Until
+             * Format: date
+             * @description Último día para ocupar una plaza liberada incorporando a alguien a esta cohorte
+             */
+            reusable_until: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -4627,6 +4779,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_admission_withdrawal_api_v1_applications__application_id__admission_withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionWithdrawalWrite"];
+            };
+        };
+        responses: {
+            /** @description Ya estaba registrada: se devuelve la primera sin cambiar la salida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una admisión con matrícula activa que se pueda dar de baja */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -5275,7 +5492,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description La selección ya terminó, no hay plazas o la persona ya está matriculada en esa cohorte */
+            /** @description La selección ya terminó, no hay plazas, venció el plazo para ocupar una plaza liberada o la persona ya está matriculada en esa cohorte */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5442,7 +5659,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior */
+            /** @description Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6047,6 +6264,100 @@ export interface operations {
             };
             /** @description Referencia o versión en conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatReusePolicy"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatReusePolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatReusePolicy"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7400,6 +7711,71 @@ export interface operations {
                 content?: never;
             };
             /** @description Revisión de hilo antigua */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_enrollment_withdrawal_api_v1_enrollments__enrollment_id__admission_withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionWithdrawalWrite"];
+            };
+        };
+        responses: {
+            /** @description Ya estaba registrada: se devuelve la primera sin cambiar la salida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una admisión con matrícula activa que se pueda dar de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8995,7 +9371,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior */
+            /** @description Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior */
             409: {
                 headers: {
                     [name: string]: unknown;

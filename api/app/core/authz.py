@@ -15,6 +15,10 @@ PRESELECTION_PERMISSIONS = {"preselection.read", "preselection.decide"}
 SELECTION_PERMISSIONS = {"selection.read", "selection.decide"}
 # Melissa round 3 Q11: only administration (wildcard) changes the selection quorum of a call. No role grant on purpose.
 SELECTION_POLICY_PERMISSION = "selection.configure"
+# KAN-164 (PO 26/11/2026): selection, coordination and teachers record a resignation or withdrawal in their scope.
+ADMISSION_WITHDRAW_PERMISSION = "admissions.withdraw"
+# KAN-164 (PO 26/11/2026): one person of captación, selection or coordination sets how long a released place is open.
+SEAT_REUSE_POLICY_PERMISSION = "selection.seat_reuse.configure"
 # PO decision 19/11/2026: administration (wildcard) and captación edit the per-call silence policy.
 PRESELECTION_POLICY_PERMISSION = "preselection.configure"
 
@@ -38,16 +42,17 @@ KNOWLEDGE_READ_PERMISSION = "knowledge.read"
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "admin": {"*"},
     # Fundación / captación: expedientes and CRM of pre-selection, requirement reviews and exceptions.
-    "captacion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, PRESELECTION_POLICY_PERMISSION},
+    "captacion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, PRESELECTION_POLICY_PERMISSION, SEAT_REUSE_POLICY_PERMISSION},
     # Colaborador de selección: reads and annotates applications in its call, reviews requirements.
-    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS},
+    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION},
     # Coordinación: aggregated indicators (calls, cohort attendance), plus reading and recording requirement exceptions (KAN-128).
-    "coordinacion": {"calls.aggregate", KNOWLEDGE_READ_PERMISSION, ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AGGREGATE_PERMISSION, COMPETENCY_AGGREGATE_PERMISSION, *REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS},
+    "coordinacion": {"calls.aggregate", KNOWLEDGE_READ_PERMISSION, ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AGGREGATE_PERMISSION, COMPETENCY_AGGREGATE_PERMISSION, *REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION},
     # Docente: no access to admissions, except reading and recording requirement exceptions (KAN-128).
     # Records attendance, configures/assesses competencies and reviews submissions of its own cohorts (KAN-55, KAN-57, KAN-56).
     # Q15: also the cohort indicators of coordination and the teaching team of its cohorts. Never the admission decision.
+    # KAN-164: records that an admitted person of its cohorts resigns or withdraws.
     "docente": {*REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *ATTENDANCE_PERMISSIONS, *COMPETENCY_PERMISSIONS, *SUBMISSION_PERMISSIONS,
-                *ACADEMIC_AGGREGATE_PERMISSIONS, TEAM_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION},
+                *ACADEMIC_AGGREGATE_PERMISSIONS, TEAM_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION, ADMISSION_WITHDRAW_PERMISSION},
 }
 
 

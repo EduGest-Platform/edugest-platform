@@ -14,7 +14,7 @@ from app.core.errors import UserFacingError
 from app.modules.catalog.models import Cohort, Program
 from app.modules.competencies.models import CohortCompetencyFramework, Competency, CompetencyAssessment, CompetencyFramework
 from app.modules.competencies.schemas import AssessmentWrite, CompetencyWrite, CurrentLevel
-from app.modules.learning.access import cohort_scope
+from app.modules.learning.access import cohort_scope, require_not_withdrawn
 from app.modules.learning.models import Enrollment
 
 
@@ -150,6 +150,7 @@ def current_enrollment_levels(db: Session, enrollment_id: uuid.UUID, framework_i
 
 def assess(db: Session, p: Principal, enrollment: Enrollment, body: AssessmentWrite) -> CompetencyAssessment:
     """Only competencies of the cohort's own framework can be assessed, so other courses' trees never leak in."""
+    require_not_withdrawn(db, enrollment)
     framework = cohort_framework(db, enrollment.cohort_id)
     competency = db.get(Competency, body.competency_id)
     if framework is None or competency is None or competency.framework_id != framework.id:

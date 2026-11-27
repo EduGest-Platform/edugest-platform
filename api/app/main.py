@@ -34,6 +34,7 @@ from app.modules.learning.documentation_router import router as enrollment_docum
 from app.modules.learning.learner_router import router as learner_enrollments_router
 from app.modules.learning.overview_router import router as progress_overview_router
 from app.modules.selection.router import router as selection_router
+from app.modules.selection.withdrawal_router import router as withdrawal_router
 from app.modules.submissions.router import router as submissions_router
 from app.modules.staff.router import router as staff_router
 from app.modules.staff.application_router import router as access_application_router
@@ -69,6 +70,7 @@ for r in (
     prefilter_router,
     preselection_router,
     selection_router,
+    withdrawal_router,
     automation_router,
     attendance_router,
     competencies_router,

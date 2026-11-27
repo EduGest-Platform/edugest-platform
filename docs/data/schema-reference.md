@@ -21,6 +21,13 @@ erDiagram
         UUID reviewed_by FK
         UUID applied_assignment_id FK
     }
+    admission_withdrawal {
+        UUID id PK
+        UUID application_id FK
+        UUID enrollment_id FK
+        VARCHAR cohort_id FK
+        UUID actor_user_id FK
+    }
     app_user {
         UUID id PK
         UUID person_id FK
@@ -225,6 +232,10 @@ erDiagram
     app_user ||--o{ access_change_request : requested_by
     app_user |o--o{ access_change_request : reviewed_by
     staff_profile ||--o{ access_change_request : staff_profile_id
+    app_user ||--o{ admission_withdrawal : actor_user_id
+    application ||--o| admission_withdrawal : application_id
+    cohort ||--o{ admission_withdrawal : cohort_id
+    enrollment ||--o{ admission_withdrawal : enrollment_id
     person |o--o| app_user : person_id
     call ||--o{ application : call_id
     person ||--o{ application : person_id
@@ -325,6 +336,7 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | access_change_request | requested_role | ck_access_request_role | `["admin", "captacion", "seleccion", "docente", "coordinacion"]` |
 | access_change_request | scope_type | ck_access_request_scope | `["global", "program", "call", "cohort"]` |
 | access_change_request | state | ck_access_request_state | `["requested", "approved", "rejected", "applied", "revoked"]` |
+| admission_withdrawal | kind | ck_admission_withdrawal_kind | `["renuncia", "baja"]` |
 | application | stage | ck_application_stage | `["enviada", "requisitos_en_revision", "convocada", "evaluacion_en_curso", "pendiente_decision_humana", "admitida", "lista_espera", "no_admitida", "retirada"]` |
 | application_event | tipo | ck_application_event_tipo | `["creada", "contacto", "nota", "recordatorio", "cambio_etapa"]` |
 | assignment | status | ck_assignment_status | `["draft", "published"]` |
@@ -397,6 +409,33 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - FK `unnamed`: `(staff_profile_id) -> (staff_profile.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - INDEX `ix_access_change_request_staff_profile_id`: `access_change_request.staff_profile_id`
+
+### admission_withdrawal
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| enrollment_id | UUID | no | enrollment.id | — |
+| cohort_id | VARCHAR(20) | no | cohort.id | — |
+| kind | VARCHAR(10) | no | — | — |
+| reason | VARCHAR(500) | no | — | — |
+| actor_user_id | UUID | no | app_user.id | — |
+| occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_admission_withdrawal_kind`: `kind IN ('renuncia', 'baja')`
+
+- CHECK `ck_admission_withdrawal_reason`: `length(btrim(reason)) > 0`
+
+- FK `unnamed`: `(actor_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(cohort_id) -> (cohort.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(enrollment_id) -> (enrollment.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- UNIQUE `uq_admission_withdrawal_application`: `application_id`
 
 ### app_user
 
@@ -672,6 +711,7 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | silence_max_contacts | INTEGER | no | — | server: 4; application (not evaluated / sin evaluar) |
 | silence_warning_contacts | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | selection_quorum | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
+| seat_reuse_months | INTEGER | no | — | server: 3; application (not evaluated / sin evaluar) |
 | publication_state | VARCHAR(10) | no | — | server: draft; application (not evaluated / sin evaluar) |
 | publication_version | INTEGER | no | — | server: 1; application (not evaluated / sin evaluar) |
 
@@ -680,6 +720,8 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - CHECK `ck_call_publication_state`: `publication_state IN ('draft','published')`
 
 - CHECK `ck_call_publication_version`: `publication_version >= 1`
+
+- CHECK `ck_call_seat_reuse_months`: `seat_reuse_months BETWEEN 0 AND 24`
 
 - CHECK `ck_call_selection_quorum`: `selection_quorum BETWEEN 1 AND 5`
 
