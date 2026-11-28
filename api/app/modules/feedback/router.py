@@ -2,13 +2,18 @@
 
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
+from sqlalchemy import func, select
 
+from app.core import audit
 from app.core.deps import DB, CurrentPrincipal
-from app.modules.feedback.schemas import ApproveIn, DraftEdit, FeedbackDraftList, FeedbackDraftOut, PublishedFeedback
+from app.modules.feedback.models import FeedbackDraft
+from app.modules.feedback.schemas import ApproveIn, DraftEdit, FeedbackDraftList, FeedbackDraftOut, FeedbackQueue, FeedbackQueueItem, PublishedFeedback
 from app.modules.feedback.service import approve, draft_out, edit, generate, load_draft, published, published_out, versions
+from app.modules.identity.models import Person
 from app.modules.learning.access import require_cohort
 from app.modules.learning.models import Enrollment
+from app.modules.submissions.models import Assignment, Submission
 from app.modules.submissions.router import _is_own_active_enrollment
 from app.modules.submissions.service import load_assignment, load_submission, lock_submission
 
@@ -17,6 +22,51 @@ router = APIRouter(tags=["feedback"])
 _ERRORS = {403: {"description": "Sin permiso sobre la cohorte"}, 404: {"description": "No encontrado"}}
 _CONFLICT = {409: {"description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"}}
 REVIEW = "submissions.review"
+
+
+@router.get("/cohorts/{cohort_id}/feedback-queue", response_model=FeedbackQueue, responses=_ERRORS,
+            summary="Entregas de una cohorte para revisión de feedback docente")
+def list_feedback_queue(p: CurrentPrincipal, db: DB, cohort_id: str, limit: int = Query(25, ge=1, le=100),
+                        offset: int = Query(0, ge=0)) -> FeedbackQueue:
+    require_cohort(db, p, REVIEW, cohort_id)
+    query = (
+        select(Submission, Assignment.title, Person.display_name)
+        .join(Assignment, Assignment.id == Submission.assignment_id)
+        .join(Enrollment, Enrollment.id == Submission.enrollment_id)
+        .join(Person, Person.id == Enrollment.person_id)
+        .where(Assignment.cohort_id == cohort_id, Enrollment.cohort_id == cohort_id,
+               Enrollment.estado == "activa", Assignment.status == "published")
+    )
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = db.execute(query.order_by(Submission.submitted_at.desc(), Submission.id).offset(offset).limit(limit)).all()
+    latest = {}
+    if rows:
+        latest_versions = (
+            select(FeedbackDraft.submission_id, func.max(FeedbackDraft.version).label("version"))
+            .where(FeedbackDraft.submission_id.in_([submission.id for submission, _, _ in rows]))
+            .group_by(FeedbackDraft.submission_id)
+            .subquery()
+        )
+        drafts = db.execute(
+            select(FeedbackDraft.submission_id, FeedbackDraft.status, FeedbackDraft.submission_revision)
+            .join(latest_versions, (FeedbackDraft.submission_id == latest_versions.c.submission_id)
+                  & (FeedbackDraft.version == latest_versions.c.version))
+        )
+        latest = {submission_id: (status, revision) for submission_id, status, revision in drafts}
+
+    items = []
+    for submission, title, name in rows:
+        status, revision = latest.get(submission.id, (None, None))
+        items.append(FeedbackQueueItem(
+            submission_id=submission.id, assignment_title=title, learner_name=name,
+            revision=submission.revision, submitted_at=submission.submitted_at,
+            has_check_results=bool((submission.check_results or {}).get("total")),
+            latest_status=status, latest_revision=revision,
+        ))
+
+    audit.record(db, p, "feedback.queue_viewed", "cohort", cohort_id, offset=offset, limit=limit)
+    db.commit()
+    return FeedbackQueue(total=total, items=items)
 
 
 @router.post("/submissions/{submission_id}/feedback-drafts", response_model=FeedbackDraftOut, status_code=201,
