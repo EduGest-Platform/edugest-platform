@@ -104,7 +104,9 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
         setNotice(message)
         reload()
       } else {
-        if (result.response.status >= 500 || result.response.status === 408 || result.response.status === 409) {
+        if (result.response.status === 409) {
+          reload()
+        } else if (result.response.status >= 500 || result.response.status === 408) {
           setUncertain(true)
           setConfirmedVersion(null)
         }
@@ -142,7 +144,16 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
         {busy && <p role="status">Guardando el cambio…</p>}
         {notice && <Notice live="polite">{notice}</Notice>}
         {error && <Notice tone="warning" live="assertive">{error}</Notice>}
-        {uncertain && <Notice tone="warning">Comprueba las versiones actualizadas antes de realizar otra operación.</Notice>}
+        {uncertain && <>
+          <Notice tone="warning">
+            Actualiza las versiones para comprobar si se guardó el cambio. Si sales, comprueba el historial al volver.
+          </Notice>
+          <Button variant="ghost" className="justify-self-start" disabled={busy} onClick={() => {
+            if (pending.current) return
+            if (edit && !window.confirm('El cambio puede haberse guardado. ¿Quieres salir y perder el texto pendiente?')) return
+            onClose()
+          }}>Salir sin confirmar el resultado</Button>
+        </>}
         <Button data-feedback-refresh variant="ghost" className="justify-self-start" onClick={reload} disabled={busy}>Actualizar versiones</Button>
         {!versions && !error && <p role="status">Cargando versiones…</p>}
         {versions && <>

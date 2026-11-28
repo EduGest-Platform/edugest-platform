@@ -137,3 +137,38 @@ def test_review_queue_lists_only_scoped_submission_metadata(client, db, case):
     db.query(RoleAssignment).filter(RoleAssignment.scope_id == COHORT).delete()
     db.commit()
     assert client.get(url, headers=case.teacher).status_code == 403
+
+
+def test_review_queue_paginates_with_a_cohort_scoped_total(client, db, case):
+    foreign_cohort = "COH-DATA"
+    foreign_enrollment = db.scalars(select(Enrollment).where(
+        Enrollment.cohort_id == foreign_cohort, Enrollment.estado == "activa",
+    ).limit(1)).one()
+
+    def submit(cohort_id, enrollment_id, title):
+        assignment = client.post(f"/api/v1/cohorts/{cohort_id}/assignments", headers=case.teacher, json={
+            "title": title, "due_at": (utcnow() + timedelta(days=1)).isoformat(), "rubric": RUBRIC,
+        })
+        assert assignment.status_code == 201, assignment.text
+        response = client.put(
+            f"/api/v1/assignments/{assignment.json()['id']}/submissions/{enrollment_id}",
+            headers=case.teacher, json={"portfolio_url": PRIVATE_URL, "check_results": {"passed": 7, "total": 10}},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    second = submit(COHORT, case.enrollment_id, "Segunda actividad sintética")
+    foreign = submit(foreign_cohort, foreign_enrollment.id, "Actividad de otra cohorte")
+    teacher_id = db.scalars(select(User.id).where(User.email == DOCENTE)).one()
+    db.query(RoleAssignment).filter_by(user_id=teacher_id, scope_id=foreign_cohort).delete()
+    db.commit()
+
+    url = f"/api/v1/cohorts/{COHORT}/feedback-queue"
+    for offset, expected in enumerate(([second], [case.submission_id], [])):
+        response = client.get(url, headers=case.teacher, params={"limit": 1, "offset": offset})
+        assert response.status_code == 200, response.text
+        page = response.json()
+        assert page["total"] == 2
+        assert [item["submission_id"] for item in page["items"]] == expected
+        assert foreign not in response.text
+    assert client.get(f"/api/v1/cohorts/{foreign_cohort}/feedback-queue", headers=case.teacher).status_code == 403

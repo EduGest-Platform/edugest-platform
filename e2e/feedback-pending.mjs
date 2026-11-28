@@ -23,6 +23,17 @@ async function waitForFocus(page, expression) {
 
 const page = await newBrowser()
 await interceptWrites(page, '/(?:submissions/[^/]+/feedback-drafts|feedback-drafts/[^/]+(?:/approve)?)$')
+await page.initScript(`(() => {
+  const fetch = window.fetch.bind(window)
+  window.fetch = (input, init) => {
+    if (window.rejectNextEdit && (init?.method ?? input.method) === 'PUT' &&
+      new URL(input.url ?? input, location.href).pathname.includes('/feedback-drafts/')) {
+      window.rejectNextEdit = false
+      return Promise.resolve(Response.json({ detail: 'Versión desfasada para la prueba sintética.' }, { status: 409 }))
+    }
+    return fetch(input, init)
+  }
+})()`)
 const dialog = "document.querySelector('[role=dialog]')"
 const title = 'Entrega sintética para recuperar feedback ' + crypto.randomUUID().slice(0, 8)
 const submissionRow = `Array.from(document.querySelectorAll('main li')).find(row => row.textContent.includes(${JSON.stringify(title)}))`
@@ -90,6 +101,12 @@ try {
   requireCheck('The original draft can be reopened', await page.click('Editar borrador', dialog) &&
     await waitForFocus(page, "document.activeElement?.id === 'feedback-edit-body'") &&
     await page.ev("document.querySelector('#feedback-edit-body').value !== 'Edición sintética que se descarta'"))
+  await page.ev('window.rejectNextEdit = true')
+  requireCheck('A rejected edit refreshes versions without locking dismissal',
+    await page.set('#feedback-edit-body', feedbackNote) && await page.click('Guardar versión', dialog) &&
+    await page.waitText('Versión desfasada para la prueba sintética.') &&
+    await page.waitText('Versión 1 · Borrador') &&
+    await page.ev(`!${dialog}.querySelector('[aria-label="Cerrar"]').disabled && window.delayedWrites.length === 1`))
   requireCheck('The teacher edits the original draft', await page.set('#feedback-edit-body', feedbackNote) &&
     await page.click('Guardar versión', dialog))
   requireCheck('Editing stays open after the server commits', await waitForWrite(page, 1) &&
@@ -138,12 +155,11 @@ try {
     await page.waitText('No se pudo confirmar el cambio') &&
     await page.ev(`Array.from(${dialog}.querySelectorAll('button')).find(button =>
       button.textContent === 'Aprobar y publicar')?.disabled`))
-  requireCheck('The authoritative refresh shows the committed version',
-    await page.click('Actualizar versiones', dialog) && await page.waitText('Versión 2 · Publicada') &&
-    await page.ev('window.delayedWrites.length === 3'))
-  await page.ev(`${dialog}.querySelector('[aria-label="Cerrar"]').click()`)
-  requireCheck('Reopening displays the same published version', await page.click('Revisar feedback', `(${submissionRow})`) &&
-    await page.waitText('Versión 2 · Publicada'))
+  requireCheck('The teacher can explicitly leave an uncertain operation',
+    await page.click('Salir sin confirmar el resultado', dialog) && await page.ev(`!${dialog}`))
+  requireCheck('Reopening reads the committed version without another write',
+    await page.click('Revisar feedback', `(${submissionRow})`) &&
+    await page.waitText('Versión 2 · Publicada') && await page.ev('window.delayedWrites.length === 3'))
   requireCheck('After approval the learner sees the exact published version on refresh',
     await learner.click('Actualizar feedback', `(${learnerCard})`) && await learner.waitText(feedbackNote) &&
     await learner.ev(`(() => {
