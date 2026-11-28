@@ -42,10 +42,20 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
   const [uncertain, setUncertain] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const editInput = useRef<HTMLTextAreaElement>(null)
+  const reviewContent = useRef<HTMLDivElement>(null)
+  const restoreEditFocus = useRef(false)
   const editing = edit !== null
 
   useEffect(() => {
-    if (editing) editInput.current?.focus()
+    if (editing) {
+      editInput.current?.focus()
+    } else if (restoreEditFocus.current) {
+      restoreEditFocus.current = false
+      const target = reviewContent.current?.querySelector<HTMLButtonElement>(
+        '[data-feedback-edit]:not([disabled])',
+      ) ?? reviewContent.current?.querySelector<HTMLButtonElement>('[data-feedback-refresh]')
+      target?.focus()
+    }
   }, [editing])
 
   const blocked = busy || uncertain
@@ -128,12 +138,12 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
     <Modal open onClose={() => { if (!pending.current && !uncertain) onClose() }}
       closeBlocked={blocked} dirty={Boolean(edit || confirmedVersion)} title="Revisar feedback"
       subtitle={`${item.assignment_title} · ${item.learner_name}`} placement="end">
-      <div className="grid gap-4">
+      <div ref={reviewContent} className="grid gap-4">
         {busy && <p role="status">Guardando el cambio…</p>}
         {notice && <Notice live="polite">{notice}</Notice>}
         {error && <Notice tone="warning" live="assertive">{error}</Notice>}
         {uncertain && <Notice tone="warning">Comprueba las versiones actualizadas antes de realizar otra operación.</Notice>}
-        <Button variant="ghost" className="justify-self-start" onClick={reload} disabled={busy}>Actualizar versiones</Button>
+        <Button data-feedback-refresh variant="ghost" className="justify-self-start" onClick={reload} disabled={busy}>Actualizar versiones</Button>
         {!versions && !error && <p role="status">Cargando versiones…</p>}
         {versions && <>
           <p className="text-sm text-muted">Revisión actual de la entrega: {versions.current_revision}.</p>
@@ -143,7 +153,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
                 params: { path: { submission_id: item.submission_id } }, signal,
               }), 'Borrador generado.')}>Generar borrador</Button>
             {latest?.status === 'draft' && current && !edit && (
-              <Button variant="ghost" disabled={blocked} onClick={() => {
+              <Button data-feedback-edit variant="ghost" disabled={blocked} onClick={() => {
                 setConfirmedVersion(null)
                 setEdit({ id: latest.id, version: latest.version, body: latest.body })
               }}>Editar borrador</Button>
@@ -192,7 +202,10 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
           </Notice>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || uncertain || edit.id !== latest?.id || !current || !edit.body.trim()}>Guardar versión</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setEdit(null)}>Descartar edición</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => {
+              restoreEditFocus.current = true
+              setEdit(null)
+            }}>Descartar edición</Button>
           </div>
         </form>}
       </div>
