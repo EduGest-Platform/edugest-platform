@@ -16,7 +16,9 @@ Calendar join links, incoming webhook processing, attendance reconciliation, and
 
 ## Recovery when a meeting cannot be found
 
-An authorised staff administrator records the operation reference, academic session, configured host and expected start time, then asks the institutional Zoom account administrator to check the host's meetings and account records. If they find a candidate meeting, enter its provider ID in EduGest. EduGest verifies its operation reference, host and schedule before linking it.
+An authorised staff administrator records the operation reference, academic session, configured host and expected start time, then asks the institutional Zoom account administrator to check the host's meetings and account records. If they find a candidate meeting, enter its provider ID in EduGest. EduGest verifies its operation reference, host, schedule, expected participant authentication (including the institutional profile where selected) and waiting-room setting before linking it.
+
+**ES** — Si el proveedor devuelve una configuración distinta o faltan los valores necesarios, la conciliación no confirma la reunión y conserva la intención existente. / **EN** — A mismatch or missing required setting leaves the existing intent unconfirmed.
 
 If the provider lookup fails or cannot verify a candidate, keep the existing provisioning intent and escalate with the operation reference. An empty listing or an unavailable account is inconclusive. EduGest keeps creation blocked and allows another status check or a verified reconciliation. Support should use the institution's existing approved contingency to run the session if needed. Releasing a blocked intent for a new provider call requires an auditable workflow and authoritative provider evidence that the original operation did not create a meeting. That workflow is pending.
 

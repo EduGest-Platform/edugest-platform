@@ -92,7 +92,8 @@ class ZoomClient:
 
     def recover_meeting(
         self, meeting_id: str, operation_id: UUID, host_id: str,
-        start_at: datetime, duration_minutes: int,
+        start_at: datetime, duration_minutes: int, *,
+        mode: AuthenticationMode, profile_id: str | None = None,
     ) -> dict[str, str]:
         if not meeting_id.isascii() or not meeting_id.isdecimal() or len(meeting_id) > 32:
             raise ValueError("Invalid meeting ID")
@@ -103,6 +104,13 @@ class ZoomClient:
                 or data["host_id"] != host_id or data["duration"] != duration_minutes
                 or datetime.fromisoformat(data["start_time"]) != start_at):
                 raise ValueError("Meeting does not match the original operation")
+            settings = data["settings"]
+            expected = meeting_settings(mode, profile_id)
+            if (settings["meeting_authentication"] is not expected["meeting_authentication"]
+                or settings["waiting_room"] is not True
+                or ("authentication_option" in expected
+                    and settings["authentication_option"] != expected["authentication_option"])):
+                raise ValueError("Meeting settings do not match the original operation")
             return verified_meeting_link(meeting_id, data["join_url"])
         except (ValueError, KeyError, TypeError, AttributeError):
             raise ZoomError("Zoom could not verify the original operation") from None

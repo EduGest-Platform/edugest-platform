@@ -1,10 +1,12 @@
 """Exercise committed provisioning intent across independent PostgreSQL sessions."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from threading import Event
 from unittest.mock import Mock
+from uuid import UUID
 
+import httpx
 from sqlalchemy import select
 
 from app.core.config import settings
@@ -13,7 +15,7 @@ from app.modules.attendance.models import AttendanceSession
 from app.modules.audit.models import AuditEvent
 from app.modules.identity.models import User
 from app.modules.zoom import router as zoom_router
-from app.modules.zoom.client import ZoomError
+from app.modules.zoom.client import ZoomClient, ZoomError, meeting_reference
 from tests.conftest import ADMIN, DOCENTE, login
 
 
@@ -42,7 +44,6 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
         raise ZoomError("Synthetic connection lost after acceptance")
 
     provider.create_meeting.side_effect = accepted_then_disconnected
-    provider.recover_meeting.return_value = {"id": "123456789", "join_url": "https://zoom.us/j/123456789"}
     monkeypatch.setattr(zoom_router, "ZoomClient", lambda *_: provider)
     base = f"/api/v1/attendance-sessions/{session_id}/zoom"
     body = {"topic": "Synthetic lesson", "start_at": "2027-01-02T12:00:00Z", "duration_minutes": 60}
@@ -69,19 +70,31 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
     recovered = {"operation_id": uncertain["operation_id"], "provider_id": "123456789"}
     assert client.post(reconcile, headers=teacher, json=recovered).status_code == 403
     provider.recover_meeting.assert_not_called()
-    provider.recover_meeting.side_effect = ZoomError("No matching synthetic meeting")
+    lookup = ZoomClient(settings, Mock())
+    details = {
+        "id": "123456789", "join_url": "https://zoom.us/j/123456789",
+        "agenda": meeting_reference(UUID(uncertain["operation_id"])), "host_id": "synthetic-host",
+        "start_time": "2027-01-02T12:00:00Z", "duration": 60,
+        "settings": {"meeting_authentication": False, "waiting_room": True},
+    }
+    monkeypatch.setattr(lookup, "_api", lambda *_: httpx.Response(200, json=details))
+    provider.recover_meeting.side_effect = lookup.recover_meeting
     assert client.post(reconcile, headers=admin, json=recovered).status_code == 409
     assert client.get(base + "/provisioning", headers=teacher).json() == uncertain
     assert client.get(base + "/meeting", headers=teacher).json() is None
     assert client.post(base + "/meeting", headers=teacher, json=body).status_code == 409
     provider.create_meeting.assert_called_once()
 
-    provider.recover_meeting.side_effect = None
+    details["settings"]["meeting_authentication"] = True
     provider.recover_meeting.reset_mock()
     result = client.post(reconcile, headers=admin, json=recovered)
     assert result.status_code == 200, result.text
     assert client.post(reconcile, headers=admin, json=recovered).json() == result.json()
-    provider.recover_meeting.assert_called_once()
+    provider.recover_meeting.assert_called_once_with(
+        "123456789", UUID(uncertain["operation_id"]), "synthetic-host",
+        datetime(2027, 1, 2, 12, tzinfo=UTC), 60,
+        mode="authenticated", profile_id=None,
+    )
     assert client.get(base + "/meeting", headers=teacher).json() == result.json()
     assert client.get(base + "/provisioning", headers=teacher).json()["state"] == "confirmed"
     with SessionLocal() as db:

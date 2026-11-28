@@ -121,8 +121,10 @@ def reconcile_meeting(
         if existing.provider_id != provider_id:
             raise UserFacingError(409, "zoom_meeting_exists", "La sesión ya tiene otra reunión confirmada.")
         return existing
-    result = client.recover_meeting(provider_id, operation_id, intent.host_id,
-                                    intent.start_at, intent.duration_minutes)
+    result = client.recover_meeting(
+        provider_id, operation_id, intent.host_id, intent.start_at, intent.duration_minutes,
+        mode=intent.authentication_mode, profile_id=intent.profile_id,
+    )
     row = confirm_meeting(db, principal, intent, result)
     db.commit()
     return row
