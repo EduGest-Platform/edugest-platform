@@ -17,6 +17,7 @@ from app.modules.preselection.service import SELECTION_STAGES, STAGE_LABELS
 from app.modules.requirements.service import require_access
 from app.modules.selection.models import SelectionApproval, SelectionDecision
 from app.modules.selection.authority import signature_authority
+from app.modules.selection.external_message import external_communication
 from app.modules.selection.schemas import (
     WAITING_ORDER_BASIS, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
 )
@@ -67,6 +68,7 @@ def own_selection_outcome(db: Session, actor: Principal, application_id: uuid.UU
         enrollment = OwnOutcomeEnrollment(enrollment_id=result.enrollment_id, cohort_id=result.cohort_id, status=result.estado)
     return OwnSelectionOutcome(
         application_id=result.id, stage=result.stage, outcome=result.decision, decided_at=result.occurred_at, enrollment=enrollment,
+        communication=external_communication(result.decision),
     )
 
 

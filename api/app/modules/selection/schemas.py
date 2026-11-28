@@ -89,12 +89,25 @@ class OwnOutcomeEnrollment(BaseModel):
     status: Literal["activa", "finalizada", "baja_voluntaria"]
 
 
+class ExternalCommunication(BaseModel):
+    """Fixed, generic wording for the applicant. Never built from the internal reason of a decision."""
+
+    code: Literal["admitted", "waiting_list", "not_admitted"]
+    message: str
+    support_recommendation: str | None = Field(
+        description="Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual."
+    )
+
+
 class OwnSelectionOutcome(BaseModel):
     application_id: uuid.UUID
     stage: Stage
     outcome: Decision | None = Field(description="Decisión vigente registrada; nulo mientras no exista una decisión aplicada.")
     decided_at: datetime | None
     enrollment: OwnOutcomeEnrollment | None = Field(description="Matrícula vinculada y verificada de la persona solicitante.")
+    communication: ExternalCommunication | None = Field(
+        description="Mensaje externo genérico del resultado vigente; nulo mientras no exista una decisión aplicada."
+    )
 
 
 # Provisional rule until the foundation confirms the priority criteria (review of PR #95, point 2).

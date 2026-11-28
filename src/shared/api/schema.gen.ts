@@ -3074,6 +3074,24 @@ export interface components {
             /** Tipo */
             tipo: string;
         };
+        /**
+         * ExternalCommunication
+         * @description Fixed, generic wording for the applicant. Never built from the internal reason of a decision.
+         */
+        ExternalCommunication: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "admitted" | "waiting_list" | "not_admitted";
+            /** Message */
+            message: string;
+            /**
+             * Support Recommendation
+             * @description Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual.
+             */
+            support_recommendation: string | null;
+        };
         /** FeedbackDraftList */
         FeedbackDraftList: {
             /**
@@ -3717,6 +3735,8 @@ export interface components {
              * Format: uuid
              */
             application_id: string;
+            /** @description Mensaje externo genérico del resultado vigente; nulo mientras no exista una decisión aplicada. */
+            communication: components["schemas"]["ExternalCommunication"] | null;
             /** Decided At */
             decided_at: string | null;
             /** @description Matrícula vinculada y verificada de la persona solicitante. */
