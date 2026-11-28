@@ -28,7 +28,17 @@
 5. PO aprueba plazos, propietario y mecanismo de retirada; operador registra retención efectiva de proveedor, Actions y BD/copia con fecha, evidencia redactada y desviaciones. Validar retirada primero en entorno desechable.
 6. Yohanna revisa evidencia; cualquier FAIL/NOT_RUN en control obligatorio impide cierre. Registrar aceptación explícita y enlace al artefacto sin secretos.
 
+### Evidencia TLS y redirección / TLS and redirect evidence
+
+**ES** — Registrar por separado la validez del certificado HTTPS y la política de HTTP en el entorno autorizado. Si el origen HTTP está habilitado para redirigir, registrar el código y el destino que anuncia, sin seguir la redirección. El destino debe usar HTTPS en el origen autorizado y los valores sensibles deben quedar fuera del acta. Si HTTP está deshabilitado o se usa un entorno controlado aprobado, registrar la política efectiva y su aprobación cuando corresponda.
+
+**EN** — Record HTTPS certificate validation and the HTTP policy separately for the authorized environment. If the HTTP origin is enabled for redirects, record the response status and the advertised destination without following the redirect. The destination must use HTTPS on the authorized origin. Leave sensitive values out of the record. When HTTP is disabled or an approved controlled environment is used, record the effective policy and its approval where applicable.
+
 ### Comprobación HTTP por ruta / HTTP check by route
+
+**ES** — El comando recoge el estado y las cabeceras HTTPS de cada ruta. Comparar manualmente la salida con los valores esperados antes de registrar PASS.
+
+**EN** — The command collects HTTPS status and headers for each route. Compare its output with the expected values before recording PASS.
 
 | Petición / Request | Código y cabeceras esperados / Expected status and headers |
 |---|---|
@@ -64,7 +74,8 @@ Complete one record per authorized environment and deployed SHA. / Completar un 
 |---|---|---|---|---|
 | Deployment identity / Identidad | Deployed SHA matches reviewed CI; synthetic environment identified | NOT_RUN | — | Operator |
 | Secrets / Secretos | No defaults, rotation confirmed, no values exposed | NOT_RUN | — | Operator |
-| TLS / TLS | Valid HTTPS certificate, safe HTTP redirect or explicitly approved controlled environment | NOT_RUN | — | Operator |
+| Certificado TLS / TLS certificate | Certificado válido para el origen autorizado o excepción aprobada / Valid certificate for the authorized origin or approved exception | NOT_RUN | — | Operator |
+| Política HTTP / HTTP policy | Redirección al origen HTTPS autorizado, HTTP deshabilitado o excepción aprobada / Redirect to the authorized HTTPS origin, HTTP disabled, or approved exception | NOT_RUN | — | Operator |
 | Health headers / Cabeceras de salud | `GET /health`: 200, nosniff, HSTS where applicable | NOT_RUN | — | Operator |
 | API headers / Cabeceras de API | `GET /api/v1/calls`: 200, no-store, nosniff, HSTS where applicable | NOT_RUN | — | Operator |
 | Rate limits / Límites | Effective limits confirmed; no shared-environment load test | NOT_RUN | — | Operator + QA |
