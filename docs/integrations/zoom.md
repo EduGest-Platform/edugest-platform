@@ -45,3 +45,9 @@ EN — EduGest sends the start time in UTC to second precision. Authentication f
 ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
 
 EN — Proposed order: integrate #278 before #276. When preparing #276 against the updated `dev`, join both Alembic heads, regenerate OpenAPI and the client, and verify upgrade, drift and downgrade on disposable PostgreSQL.
+
+### Provider connectivity / Conectividad con el proveedor
+
+ES — Los tokens OAuth se reutilizan por proceso, por credenciales y hasta un minuto antes de expirar. Un rechazo de autenticación invalida la caché para la siguiente petición. La solicitud fallida se devuelve al llamador sin repetirla. La generación externa de notas queda fuera de esta integración.
+
+EN — OAuth tokens are cached per process and credential set until one minute before expiration. An authentication rejection invalidates the cached token for the next request. The failed request is returned to the caller without replay. External notes generation remains outside this integration.

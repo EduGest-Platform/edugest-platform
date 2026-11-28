@@ -1,10 +1,13 @@
 """Server-side Zoom transport; no credentials or provider response bodies in errors."""
 from datetime import UTC, datetime
+from threading import Lock
+from time import monotonic
 from typing import Literal
 from urllib.parse import quote, urlsplit
 from uuid import UUID
 
 import httpx
+from pydantic import SecretStr
 
 from app.core.config import Settings
 
@@ -49,10 +52,26 @@ def meeting_settings(mode: AuthenticationMode, profile_id: str | None = None) ->
     raise ValueError("Unsupported authentication mode or missing institutional profile")
 
 
+class ZoomTokenCache:
+    """One process-local token, scoped to its exact credential set."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.credentials: tuple[SecretStr, SecretStr, SecretStr] | None = None
+        self.token: str | None = None
+        self.expires_at = 0.0
+
+    def invalidate(self, token: str) -> None:
+        with self.lock:
+            if self.token == token:
+                self.token = None
+
+
 class ZoomClient:
-    def __init__(self, config: Settings, transport: httpx.Client):
+    def __init__(self, config: Settings, transport: httpx.Client, token_cache: ZoomTokenCache | None = None):
         self.config = config
         self.transport = transport
+        self.token_cache = token_cache if token_cache is not None else ZoomTokenCache()
 
     def _request(self, method: str, url: str, **kwargs) -> httpx.Response:
         try:
@@ -65,24 +84,47 @@ class ZoomClient:
 
     def _token(self) -> str:
         c = self.config
-        if not c.zoom_enabled or not all((c.zoom_account_id, c.zoom_client_id, c.zoom_client_secret)):
+        account, client_id, secret = c.zoom_account_id, c.zoom_client_id, c.zoom_client_secret
+        if not c.zoom_enabled or not account or not client_id or not secret:
             raise ZoomError("Zoom integration unavailable")
-        response = self._request(
-            "POST", "https://zoom.us/oauth/token",
-            data={"grant_type": "account_credentials", "account_id": c.zoom_account_id.get_secret_value()},
-            auth=(c.zoom_client_id.get_secret_value(), c.zoom_client_secret.get_secret_value()),
-        )
-        try:
-            token = response.json()["access_token"]
-            if not isinstance(token, str) or not token:
-                raise ValueError()
+        credentials = (account, client_id, secret)
+        cache = self.token_cache
+        with cache.lock:
+            now = monotonic()
+            if cache.credentials == credentials and cache.token and now < cache.expires_at:
+                return cache.token
+            response = self._request(
+                "POST", "https://zoom.us/oauth/token",
+                data={"grant_type": "account_credentials", "account_id": account.get_secret_value()},
+                auth=(client_id.get_secret_value(), secret.get_secret_value()),
+            )
+            try:
+                data = response.json()
+                token = data["access_token"]
+                if not isinstance(token, str) or not token:
+                    raise ValueError()
+            except (ValueError, KeyError, TypeError):
+                raise ZoomError("Invalid Zoom token response") from None
+            ttl = data.get("expires_in")
+            if type(ttl) is int and ttl > 60:
+                cache.credentials = credentials
+                cache.token = token
+                cache.expires_at = now + min(ttl, 3600) - 60
+            else:
+                cache.token = None
             return token
-        except (ValueError, KeyError, TypeError):
-            raise ZoomError("Invalid Zoom token response") from None
+
+    def _authenticated_request(self, method: str, path: str, token: str, **kwargs) -> httpx.Response:
+        try:
+            return self._request(method, "https://api.zoom.us/v2" + path,
+                                 headers={"Authorization": "Bearer " + token}, **kwargs)
+        except ZoomHTTPError as exc:
+            if exc.status == 401:
+                self.token_cache.invalidate(token)
+            raise
 
     def _api(self, method: str, path: str, **kwargs) -> httpx.Response:
-        return self._request(method, "https://api.zoom.us/v2" + path,
-                             headers={"Authorization": "Bearer " + self._token()}, **kwargs)
+        return self._authenticated_request(method, path, self._token(), **kwargs)
 
     def create_meeting(self, topic: str, start_time: str, duration: int,
                        mode: AuthenticationMode, profile_id: str | None = None, *, host_id: str,
@@ -94,9 +136,8 @@ class ZoomClient:
         except ZoomError:
             raise ZoomCreateRejected("Zoom authentication failed before creating a meeting") from None
         try:
-            response = self._request(
-                "POST", "https://api.zoom.us/v2/users/" + quote(host_id, safe="") + "/meetings",
-                headers={"Authorization": "Bearer " + token},
+            response = self._authenticated_request(
+                "POST", "/users/" + quote(host_id, safe="") + "/meetings", token,
                 json={
                     "topic": topic, "type": 2, "start_time": start_time, "duration": duration,
                     **({"agenda": meeting_reference(operation_id)} if operation_id else {}),

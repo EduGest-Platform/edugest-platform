@@ -7,8 +7,8 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.core.config import settings
-from app.modules.zoom.client import ZoomClient, ZoomError, meeting_reference, meeting_settings
+from app.core.config import Settings, settings
+from app.modules.zoom.client import ZoomClient, ZoomError, ZoomHTTPError, ZoomTokenCache, meeting_reference, meeting_settings
 from app.modules.zoom.webhooks import validation_response, verify_signature
 
 
@@ -88,3 +88,28 @@ def test_webhook_rejects_malformed_timestamp(timestamp):
 def test_validation_requires_secret_and_token(secret, token):
     with pytest.raises(ValueError):
         validation_response(secret, token)
+
+
+def test_oauth_cache_refreshes_on_expiry_and_rejection(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr("app.modules.zoom.client.monotonic", lambda: now[0])
+    config = Settings(environment="local", zoom_enabled=True, zoom_account_id="account",
+                      zoom_client_id="client", zoom_client_secret="synthetic", zoom_webhook_secret="synthetic")
+    cache = ZoomTokenCache()
+    transport = Mock()
+    transport.request.side_effect = [
+        httpx.Response(200, json={"access_token": "first", "expires_in": 120}),
+        httpx.Response(200, json={"access_token": "second", "expires_in": 120}),
+        httpx.Response(401),
+        httpx.Response(200, json={"access_token": "third", "expires_in": 120}),
+    ]
+    assert ZoomClient(config, transport, cache)._token() == "first"
+    now[0] = 159
+    client = ZoomClient(config, transport, cache)
+    assert client._token() == "first"
+    now[0] = 160
+    assert client._token() == "second"
+    with pytest.raises(ZoomHTTPError):
+        client._api("GET", "/meetings/123")
+    assert transport.request.call_count == 3
+    assert client._token() == "third"

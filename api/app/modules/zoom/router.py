@@ -15,12 +15,13 @@ from app.core.errors import UserFacingError
 from app.modules.attendance.models import AttendanceSession
 from app.modules.learning.access import require_cohort
 from app.modules.zoom.ai_schemas import MeetingNotesDraft, SessionAISettings
-from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomError
+from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomError, ZoomTokenCache
 from app.modules.zoom.meeting_service import provision_institutional_meeting, reconcile_meeting
 from app.modules.zoom.models import ZoomMeeting, ZoomNotesVersion, ZoomProvisioningIntent
 from app.modules.zoom.notes_repository import approve_latest, edit_latest
 
 router = APIRouter(tags=["zoom"])
+_token_cache = ZoomTokenCache()
 
 
 class NotesOut(BaseModel):
@@ -121,7 +122,7 @@ def create_meeting(session_id: uuid.UUID, body: MeetingCreateIn, p: CurrentPrinc
     try:
         with httpx.Client() as transport:
             return meeting_out(provision_institutional_meeting(
-                db, p, ZoomClient(settings, transport), session_id=session_id,
+                db, p, ZoomClient(settings, transport, _token_cache), session_id=session_id,
                 topic=body.topic, start_at=body.start_at, duration_minutes=body.duration_minutes,
                 mode=body.authentication_mode,
             ))
@@ -181,7 +182,7 @@ def reconcile_provisioning(session_id: uuid.UUID, body: ReconcileMeetingIn, p: C
     try:
         with httpx.Client() as transport:
             return meeting_out(reconcile_meeting(
-                db, p, ZoomClient(settings, transport), session_id=session_id,
+                db, p, ZoomClient(settings, transport, _token_cache), session_id=session_id,
                 operation_id=body.operation_id, provider_id=body.provider_id,
             ))
     except ZoomError:
