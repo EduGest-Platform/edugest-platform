@@ -6,9 +6,9 @@ import { InscriptionForm } from '../views/api/ApiAdmissions'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
 import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
-import { UserManualLink } from './UserManualLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { publicAccessUrl, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
+import { UserManualLink } from './UserManualLink'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
 const DEMO_ACCOUNTS = [
