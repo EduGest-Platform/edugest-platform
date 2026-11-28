@@ -13,9 +13,9 @@ function requireCheck(label, ok) {
   if (!ok) throw new Error(label)
 }
 
-async function waitForEditFocus(page) {
+async function waitForFocus(page, expression) {
   for (let attempt = 0; attempt < 20; attempt++) {
-    if (await page.ev("document.activeElement?.id === 'feedback-edit-body'")) return true
+    if (await page.ev(expression)) return true
     await sleep(100)
   }
   return false
@@ -81,7 +81,15 @@ try {
   await page.ev('window.delayedWrites[0].release()')
   requireCheck('The generated draft appears once', await page.waitText('Versión 1 · Borrador'))
   requireCheck('Opening the draft editor focuses the feedback text',
-    await page.click('Editar borrador', dialog) && await waitForEditFocus(page))
+    await page.click('Editar borrador', dialog) && await waitForFocus(page, "document.activeElement?.id === 'feedback-edit-body'"))
+  requireCheck('Discarding edits returns focus without saving',
+    await page.set('#feedback-edit-body', 'Edición sintética que se descarta') &&
+    await page.click('Descartar edición', dialog) &&
+    await waitForFocus(page, "document.activeElement?.textContent === 'Editar borrador'") &&
+    await page.ev('window.delayedWrites.length === 1'))
+  requireCheck('The original draft can be reopened', await page.click('Editar borrador', dialog) &&
+    await waitForFocus(page, "document.activeElement?.id === 'feedback-edit-body'") &&
+    await page.ev("document.querySelector('#feedback-edit-body').value !== 'Edición sintética que se descarta'"))
   requireCheck('The teacher edits the original draft', await page.set('#feedback-edit-body', feedbackNote) &&
     await page.click('Guardar versión', dialog))
   requireCheck('Editing stays open after the server commits', await waitForWrite(page, 1) &&
