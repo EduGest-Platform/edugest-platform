@@ -59,9 +59,6 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
-      - path: /*
-        name: Content-Security-Policy
-        value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
     envVars:
       - key: NODE_VERSION
         value: "22"
