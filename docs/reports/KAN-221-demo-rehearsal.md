@@ -40,6 +40,6 @@ The automated rehearsal passed in **23 seconds**, with **67** registration check
 
 ## Diagnóstico / Diagnostics
 
-El comando muestra la duración y el resultado de cada etapa ejecutada, junto con el presupuesto restante, incluso si una etapa falla. Los tiempos no incluyen la preparación de servicios ni sustituyen el ensayo humano.
+El comando muestra la duración y el resultado de cada etapa ejecutada, junto con el presupuesto restante, incluso si una etapa falla. Las etapas que no llegaron a iniciarse figuran como `NOT_RUN` en el acta. Los tiempos no incluyen la preparación de servicios ni sustituyen el ensayo humano.
 
-The command reports elapsed time and outcome for each attempted stage and the remaining budget, including on failure. Timings exclude service preparation and do not replace the live rehearsal.
+The command reports elapsed time and outcome for each attempted stage and the remaining budget, including on failure. Stages that never started appear as `NOT_RUN` in the record. Timings exclude service preparation and do not replace the live rehearsal.
