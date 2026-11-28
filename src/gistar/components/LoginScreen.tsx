@@ -9,6 +9,7 @@ import { AppearanceControls, type AppearancePreferences } from './AppearanceCont
 import { UserJourneyLink } from './UserJourneyLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { publicAccessUrl, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
+import { UserManualLink } from './UserManualLink'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
 const DEMO_ACCOUNTS = [
@@ -143,7 +144,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
                   </Button>
                 </div>
               </form>
-              <p className="mt-4 text-xs text-muted">{en
+              <div className="mt-3" lang="es"><UserManualLink /></div>
+              <p className="mt-3 text-xs text-muted">{en
                 ? 'Each tab keeps its own session. Open another tab to use a different role. The API checks permissions.'
                 : 'Cada pestaña mantiene su propia sesión: abre otra pestaña para actuar con otro perfil a la vez. Los permisos los comprueba la API.'}</p>
             </Card>
