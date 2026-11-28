@@ -6,6 +6,7 @@ import { InscriptionForm } from '../views/api/ApiAdmissions'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
 import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
+import { UserJourneyLink } from './UserJourneyLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { publicAccessUrl, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
 import { UserManualLink } from './UserManualLink'
@@ -86,6 +87,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
             >
               {en ? 'Explore the catalogue' : 'Explorar el catálogo'}
             </Button>
+            <span lang="es"><UserJourneyLink className="mt-5 text-white hover:bg-white/10" /></span>
           </section>
         )}
         {notice && !apiDown && (
