@@ -1,5 +1,5 @@
 /** Teacher publication and learner visibility on an isolated academic seed. */
-import { check, errors, finish, newBrowser } from './cdp.mjs'
+import { check, errors, finish, newBrowser, sleep } from './cdp.mjs'
 import { interceptWrites, tryDismiss, waitForWrite } from './pending-response.mjs'
 
 const web = new URL(process.env.WEB_URL ?? 'http://localhost:8443/')
@@ -11,6 +11,14 @@ if (![web, api].every(url => url.protocol === 'http:' && ['localhost', '127.0.0.
 function requireCheck(label, ok) {
   check(label, Boolean(ok))
   if (!ok) throw new Error(label)
+}
+
+async function waitForEditFocus(page) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (await page.ev("document.activeElement?.id === 'feedback-edit-body'")) return true
+    await sleep(100)
+  }
+  return false
 }
 
 const page = await newBrowser()
@@ -72,8 +80,9 @@ try {
     await page.click('Generar borrador', dialog) && await waitForWrite(page, 0) && await tryDismiss(page, '#feedback-cohort'))
   await page.ev('window.delayedWrites[0].release()')
   requireCheck('The generated draft appears once', await page.waitText('Versión 1 · Borrador'))
-  requireCheck('The teacher edits the original draft', await page.click('Editar borrador', dialog) &&
-    await page.set('#feedback-edit-body', feedbackNote) &&
+  requireCheck('Opening the draft editor focuses the feedback text',
+    await page.click('Editar borrador', dialog) && await waitForEditFocus(page))
+  requireCheck('The teacher edits the original draft', await page.set('#feedback-edit-body', feedbackNote) &&
     await page.click('Guardar versión', dialog))
   requireCheck('Editing stays open after the server commits', await waitForWrite(page, 1) &&
     await tryDismiss(page, '#feedback-cohort'))
