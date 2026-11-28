@@ -42,6 +42,7 @@
 
 | Petición / Request | Código y cabeceras esperados / Expected status and headers |
 |---|---|
+| `GET /` (origen web / web origin) | `200`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y/and `Referrer-Policy: strict-origin-when-cross-origin`. Registrar el estado de CSP por separado. / Record CSP status separately. |
 | `GET /health` | `200` si responden servicio y BD; `503` es fallo de disponibilidad. Exigir `X-Content-Type-Options: nosniff`. La política de la aplicación no exige `Cache-Control: no-store` en esta ruta. / `200` when service and database are healthy; `503` fails availability. Require `X-Content-Type-Options: nosniff`. Application policy does not require `Cache-Control: no-store` on this route. |
 | `GET /api/v1/calls` | `200`, `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`. El catálogo es público y no requiere token. / `200`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. The catalogue is public and requires no token. |
 
@@ -50,15 +51,31 @@
 **EN** — Use the authorized HTTPS API origin. Outside local development, also check both routes for `Strict-Transport-Security`. The application emits `max-age=31536000` when ASGI recognizes HTTPS. If the proxy sets HSTS, compare the value with the environment policy. Local development does not require HSTS. `HEAD /health` returns `405`; the mandatory check uses `GET`.
 
 ```sh
-: "${DEMO_API_ORIGIN:?Set the authorized HTTPS API origin}"
-for path in /health /api/v1/calls; do
-  printf '%s\n' "$path"
-  headers=$(curl --silent --show-error --proto '=https' --max-time 10 \
-    --output /dev/null --dump-header - "${DEMO_API_ORIGIN%/}$path") || exit 1
-  printf '%s\n' "$headers" |
-    awk 'tolower($0) ~ /^(http\/|cache-control:|x-content-type-options:|strict-transport-security:)/'
-done
+(
+  : "${DEMO_WEB_ORIGIN:?Set the authorized HTTPS web origin}"
+  : "${DEMO_API_ORIGIN:?Set the authorized HTTPS API origin}"
+  check_route() {
+    printf '%s\n' "$1"
+    if result=$(curl --silent --show-error --proto '=https' --max-time 10 \
+      --output /dev/null --dump-header - \
+      --write-out '\nhttp_status=%{http_code}\ntls_verify_result=%{ssl_verify_result}\n' "$2"); then
+      status=0
+    else
+      status=$?
+    fi
+    printf 'curl_exit=%s\n' "$status"
+    printf '%s\n' "$result" |
+      awk 'tolower($0) ~ /^(http\/|http_status=|tls_verify_result=|cache-control:|x-content-type-options:|strict-transport-security:|x-frame-options:|referrer-policy:|content-security-policy:)/'
+  }
+  check_route 'web GET /' "${DEMO_WEB_ORIGIN%/}/"
+  check_route 'API GET /health' "${DEMO_API_ORIGIN%/}/health"
+  check_route 'API GET /api/v1/calls' "${DEMO_API_ORIGIN%/}/api/v1/calls"
+)
 ```
+
+**ES** — Si `curl_exit` no es cero, registrar el fallo de transporte o certificado y marcar el estado HTTP como no observado si es `000`. Los demás controles continúan. El origen web actual no define CSP en el repositorio y sus directivas de caché requieren comprobar las cabeceras efectivas. Registrar el resultado en el entorno autorizado y, si procede, corregir la configuración por separado. Producto debe registrar la decisión sobre CSP antes de aceptar la demo.
+
+**EN** — A nonzero `curl_exit` indicates a transport or certificate failure. Record the HTTP status as unobserved if it is `000`. The remaining checks continue. The repository does not define a web CSP, and the web cache directives make effective header verification necessary. Record the outcome in the authorized environment and address configuration changes separately if needed. Product records the CSP decision before accepting the demo.
 
 CI observado: [#271 CI](https://github.com/EduGest-Platform/edugest-platform/actions/runs/46032355814) PASS (API/web/secrets/compose); [F1 E2E](https://github.com/EduGest-Platform/edugest-platform/actions/runs/46032355812) PASS en entorno desechable. No son evidencia del entorno real. #135 limita throttling por proceso; #25 declara retención pendiente; todos los hijos Jira finalizados no equivalen al DoD de la historia.
 
@@ -76,6 +93,8 @@ Complete one record per authorized environment and deployed SHA. / Completar un 
 | Secrets / Secretos | No defaults, rotation confirmed, no values exposed | NOT_RUN | — | Operator |
 | Certificado TLS / TLS certificate | Certificado válido para el origen autorizado o excepción aprobada / Valid certificate for the authorized origin or approved exception | NOT_RUN | — | Operator |
 | Política HTTP / HTTP policy | Redirección al origen HTTPS autorizado, HTTP deshabilitado o excepción aprobada / Redirect to the authorized HTTPS origin, HTTP disabled, or approved exception | NOT_RUN | — | Operator |
+| Cabeceras web / Web headers | `GET /`: 200, nosniff, DENY, strict-origin-when-cross-origin | NOT_RUN | — | Operator |
+| CSP del origen web / Web-origin CSP | Registrar política efectiva o decisión explícita para la demo. / Record effective policy or explicit decision for the demo. | NOT_RUN | — | PO + Operator |
 | Health headers / Cabeceras de salud | `GET /health`: 200, nosniff, HSTS where applicable | NOT_RUN | — | Operator |
 | API headers / Cabeceras de API | `GET /api/v1/calls`: 200, no-store, nosniff, HSTS where applicable | NOT_RUN | — | Operator |
 | Rate limits / Límites | Effective limits confirmed; no shared-environment load test | NOT_RUN | — | Operator + QA |
