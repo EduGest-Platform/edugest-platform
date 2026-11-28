@@ -9,6 +9,7 @@ export type View =
   | 'competencias'
   | 'rubricas'
   | 'auditoria'
+  | 'permisos'
   | 'alumnado'
   | 'ficha'
   | 'asistencia'

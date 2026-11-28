@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
-import { canOpen, menuFor, ROLES, VIEWS } from './config'
+import { canOpen, DATA_FREE_VIEWS, menuFor, ROLES, VIEWS } from './config'
 import { useGistar } from './store'
 import type { Role, View } from './types'
 import { Button, inputCls } from './ui'
@@ -21,6 +21,7 @@ import { Events } from './views/Events'
 import { GroupAnalytics } from './views/GroupAnalytics'
 import { Assistant } from './views/Assistant'
 import { AuditTrail, Coordination, Programs } from './views/Admin'
+import { AccessMatrix } from './views/AccessMatrix'
 import { API_SCREENS } from './apiScreens'
 import { AppearanceControls, useAppearance } from './components/AppearanceControls'
 import { StaffAccessPanel } from './views/api/StaffAccessPanel'
@@ -38,6 +39,7 @@ const EN_MENU = {
   programas: 'Programs',
   competencias: 'Competencies',
   auditoria: 'Audit',
+  permisos: 'Access by view',
   alumnado: 'Students',
   asistencia: 'Attendance',
   entregas: 'Submissions',
@@ -62,6 +64,7 @@ const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   programas: Programs,
   competencias: CompetencyCatalog,
   auditoria: AuditTrail,
+  permisos: AccessMatrix,
   alumnado: StudentList,
   asistencia: Attendance,
   entregas: Deliveries,
@@ -187,7 +190,7 @@ export function Shell() {
           </div>
         </header>
         <main key={`${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 py-8 md:px-8">
-          {API_MODE && source === 'local' && (
+          {API_MODE && source === 'local' && !DATA_FREE_VIEWS.has(view) && (
             <p className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
               <CloudOff className="size-3.5 shrink-0" aria-hidden />
               Esta vista todavía usa los datos locales de demostración del navegador; se conectará a la API en un incremento posterior.

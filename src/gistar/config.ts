@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   PenLine,
   ScrollText,
+  ShieldCheck,
   TrendingUp,
   Users,
   UserRoundCheck,
@@ -33,7 +34,7 @@ export const ROLES: Record<Role, string> = {
 }
 
 export const MENUS: Record<Role, View[]> = {
-  admin: ['dashboard', 'eventos', 'calendario', 'programas', 'competencias', 'rubricas', 'auditoria'],
+  admin: ['dashboard', 'eventos', 'calendario', 'programas', 'competencias', 'rubricas', 'auditoria', 'permisos'],
   docente: ['dashboard', 'cohortes', 'analitica', 'eventos', 'calendario', 'alumnado', 'competencias', 'rubricas', 'entregas', 'asistencia', 'alertas', 'candidaturas', 'asistente'],
   coder: ['dashboard', 'eventos', 'calendario', 'progreso', 'entregas', 'asistente'],
   aspirante: ['dashboard', 'eventos', 'calendario', 'inscripcion', 'candidatura'],
@@ -41,6 +42,9 @@ export const MENUS: Record<Role, View[]> = {
   seleccion: ['dashboard', 'eventos', 'calendario', 'candidaturas'],
   coordinacion: ['dashboard', 'eventos', 'calendario', 'cohortes'],
 }
+
+/** Views that read no stored data (only app rules), so the "still uses local data" notice does not apply. */
+export const DATA_FREE_VIEWS: ReadonlySet<View> = new Set<View>(['permisos'])
 
 /** Views reachable by drill-down but not listed in the menu. */
 export const EXTRA_VIEWS: Partial<Record<Role, View[]>> = { docente: ['ficha'] }
@@ -69,6 +73,7 @@ export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   programas: { label: 'Programas', icon: LayoutGrid },
   competencias: { label: 'Competencias', icon: ListChecks },
   auditoria: { label: 'Auditoría', icon: ScrollText },
+  permisos: { label: 'Permisos por vista', icon: ShieldCheck },
   alumnado: { label: 'Alumnado', icon: Users },
   asistencia: { label: 'Asistencia', icon: ClipboardCheck },
   entregas: { label: 'Entregas', icon: FileStack },
