@@ -41,6 +41,12 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const pending = useRef<AbortController | null>(null)
+  const editInput = useRef<HTMLTextAreaElement>(null)
+  const editing = edit !== null
+
+  useEffect(() => {
+    if (editing) editInput.current?.focus()
+  }, [editing])
 
   const blocked = busy || uncertain
   useLeaveGuard(blocked)
@@ -178,7 +184,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
         </>}
         {edit && <form className="grid gap-2" onSubmit={saveEdit}>
           <Field label="Texto revisado" htmlFor="feedback-edit-body">
-            <textarea id="feedback-edit-body" className={inputCls} value={edit.body} required maxLength={4000} rows={7}
+            <textarea ref={editInput} id="feedback-edit-body" className={inputCls} value={edit.body} required maxLength={4000} rows={7}
               readOnly={busy} onChange={event => setEdit({ ...edit, body: event.target.value })} />
           </Field>
           {versions && (edit.id !== latest?.id || !current) && <Notice tone="warning">
