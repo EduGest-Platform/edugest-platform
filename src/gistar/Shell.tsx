@@ -135,7 +135,7 @@ export function Shell() {
             )
           })}
         </nav>
-        <div className="px-3 pb-3"><UserJourneyLink className="text-white hover:bg-white/10" /></div>
+        <div className="px-3 pb-3" lang="es"><UserJourneyLink className="text-white hover:bg-white/10" /></div>
         <footer className="mt-auto hidden px-6 text-xs leading-relaxed text-[#8fb0c6] md:block">
           EduGest v1 · Datos ficticios
           <br />
