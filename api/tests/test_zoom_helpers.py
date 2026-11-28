@@ -1,9 +1,14 @@
 import hashlib
 import hmac
+from datetime import UTC, datetime
+from unittest.mock import Mock
+from uuid import uuid4
 
+import httpx
 import pytest
 
-from app.modules.zoom.client import meeting_settings
+from app.core.config import settings
+from app.modules.zoom.client import ZoomClient, ZoomError, meeting_reference, meeting_settings
 from app.modules.zoom.webhooks import validation_response, verify_signature
 
 
@@ -15,6 +20,39 @@ def test_authentication_modes():
     }
     with pytest.raises(ValueError):
         meeting_settings("institutional")
+
+
+@pytest.mark.parametrize(("mode", "profile_id", "provider_settings", "accepted"), [
+    ("open", None, {"meeting_authentication": False, "waiting_room": True}, True),
+    ("authenticated", None, {"meeting_authentication": True, "waiting_room": True}, True),
+    ("institutional", "profile", {
+        "meeting_authentication": True, "waiting_room": True, "authentication_option": "profile",
+    }, True),
+    ("institutional", "profile", {
+        "meeting_authentication": True, "waiting_room": True, "authentication_option": "different-profile",
+    }, False),
+    ("authenticated", None, {"meeting_authentication": False, "waiting_room": True}, False),
+    ("open", None, {"meeting_authentication": False, "waiting_room": False}, False),
+    ("authenticated", None, {"meeting_authentication": True}, False),
+    ("authenticated", None, {"meeting_authentication": 1, "waiting_room": True}, False),
+])
+def test_recovery_requires_matching_provider_settings(monkeypatch, mode, profile_id, provider_settings, accepted):
+    client = ZoomClient(settings, Mock())
+    operation_id = uuid4()
+    start_at = datetime(2027, 1, 2, 12, tzinfo=UTC)
+    meeting = {"id": "123", "join_url": "https://zoom.us/j/123"}
+    lookup = Mock(return_value=httpx.Response(200, json={
+        **meeting, "agenda": meeting_reference(operation_id), "host_id": "synthetic-host",
+        "start_time": start_at.isoformat(), "duration": 60, "settings": provider_settings,
+    }))
+    monkeypatch.setattr(client, "_api", lookup)
+    args = ("123", operation_id, "synthetic-host", start_at, 60)
+    if accepted:
+        assert client.recover_meeting(*args, mode=mode, profile_id=profile_id) == meeting
+    else:
+        with pytest.raises(ZoomError, match="could not verify"):
+            client.recover_meeting(*args, mode=mode, profile_id=profile_id)
+    lookup.assert_called_once_with("GET", "/meetings/123")
 
 
 def test_webhook_signature():
