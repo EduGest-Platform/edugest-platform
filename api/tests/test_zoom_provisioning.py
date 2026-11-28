@@ -15,7 +15,7 @@ from app.modules.attendance.models import AttendanceSession
 from app.modules.audit.models import AuditEvent
 from app.modules.identity.models import User
 from app.modules.zoom import router as zoom_router
-from app.modules.zoom.client import ZoomClient, ZoomError, meeting_reference
+from app.modules.zoom.client import ZoomClient, ZoomCreateRejected, ZoomError, meeting_reference
 from tests.conftest import ADMIN, DOCENTE, login
 
 
@@ -43,10 +43,14 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
         assert release.wait(10)
         raise ZoomError("Synthetic connection lost after acceptance")
 
-    provider.create_meeting.side_effect = accepted_then_disconnected
     monkeypatch.setattr(zoom_router, "ZoomClient", lambda *_: provider)
     base = f"/api/v1/attendance-sessions/{session_id}/zoom"
-    body = {"topic": "Synthetic lesson", "start_at": "2027-01-02T12:00:00Z", "duration_minutes": 60}
+    body = {"topic": "Synthetic lesson", "start_at": "2027-01-02T13:00:00.432+01:00", "duration_minutes": 60}
+    provider.create_meeting.side_effect = ZoomCreateRejected("Known rejection")
+    assert client.post(base + "/meeting", headers=teacher, json=body).status_code == 502
+    assert client.get(base + "/provisioning", headers=teacher).json() is None
+    provider.create_meeting.reset_mock(side_effect=True)
+    provider.create_meeting.side_effect = accepted_then_disconnected
 
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(client.post, base + "/meeting", headers=teacher, json=body)
@@ -65,6 +69,7 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
     assert client.post(base + "/meeting", headers=teacher, json=body).status_code == 409
     provider.create_meeting.assert_called_once()
     assert str(provider.create_meeting.call_args.kwargs["operation_id"]) == uncertain["operation_id"]
+    assert provider.create_meeting.call_args.args[1] == "2027-01-02T12:00:00Z"
 
     reconcile = base + "/provisioning/reconcile"
     recovered = {"operation_id": uncertain["operation_id"], "provider_id": "123456789"}
@@ -102,6 +107,7 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
             AuditEvent.target_id == str(session_id), AuditEvent.action.startswith("zoom.provisioning_"),
         ).order_by(AuditEvent.id)).all()
         assert [row.action for row in rows] == [
+            "zoom.provisioning_pending", "zoom.provisioning_rejected",
             "zoom.provisioning_pending", "zoom.provisioning_uncertain", "zoom.provisioning_confirmed",
         ]
-        assert rows[0].actor_user_id == rows[1].actor_user_id != rows[2].actor_user_id
+        assert rows[2].actor_user_id == rows[3].actor_user_id != rows[4].actor_user_id

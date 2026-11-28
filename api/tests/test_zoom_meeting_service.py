@@ -97,7 +97,7 @@ def test_institutional_service_uses_server_configuration(mode):
         row = meeting_service.provision_institutional_meeting(db, principal, client, **args)
     profile = "configured-profile" if mode == "institutional" else None
     client.create_meeting.assert_called_once_with(
-        args["topic"], args["start_at"].isoformat(), args["duration_minutes"],
+        args["topic"], args["start_at"].strftime("%Y-%m-%dT%H:%M:%SZ"), args["duration_minutes"],
         mode, profile, host_id="configured-host", operation_id=ANY,
     )
     assert row.host_id == "configured-host"

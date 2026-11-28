@@ -1,5 +1,5 @@
 """Durable, auditable provisioning for institutional Zoom meetings."""
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from app.core.errors import UserFacingError
 from app.modules.attendance.models import AttendanceSession
 from app.modules.learning.access import require_cohort
 from app.modules.zoom.ai_schemas import SessionAISettings
-from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomError, meeting_settings
+from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomCreateRejected, ZoomError, meeting_settings
 from app.modules.zoom.models import ZoomMeeting, ZoomProvisioningIntent
 
 
@@ -31,12 +31,13 @@ def provision_meeting(
     if (
         start_at.utcoffset() is None or not 1 <= duration_minutes <= 1440
         or not topic.strip() or len(topic) > 200
-        or not host_id.strip() or host_id.strip().lower() == "me" or len(host_id) > 255
+        or not host_id.strip() or host_id.strip().lower() == "me" or "@" in host_id or len(host_id) > 255
         or (profile_id is not None and len(profile_id) > 255)
         or (mode != "institutional" and profile_id is not None)
     ):
         raise ValueError("Invalid meeting parameters")
     meeting_settings(mode, profile_id)
+    start_at = start_at.astimezone(UTC).replace(microsecond=0)
     # Serialize provisioning for the same academic session.
     lock_session(db, session_id)
     if db.get(ZoomMeeting, session_id) is not None:
@@ -56,14 +57,19 @@ def provision_meeting(
 
     try:
         result = client.create_meeting(
-            topic, start_at.isoformat(), duration_minutes, mode, profile_id,
+            topic, start_at.strftime("%Y-%m-%dT%H:%M:%SZ"), duration_minutes, mode, profile_id,
             host_id=host_id, operation_id=operation_id,
         )
-    except ZoomError:
+    except ZoomError as exc:
         lock_session(db, session_id)
         db.refresh(intent)
         if intent.state == "pending":
-            record_state(db, principal, intent, "uncertain")
+            if isinstance(exc, ZoomCreateRejected):
+                audit.record(db, principal, "zoom.provisioning_rejected", "attendance_session", str(session_id),
+                             operation_id=str(operation_id))
+                db.delete(intent)
+            else:
+                record_state(db, principal, intent, "uncertain")
         db.commit()
         raise
 
@@ -112,19 +118,27 @@ def reconcile_meeting(
     if session is None:
         raise UserFacingError(404, "session_not_found", "Sesión no encontrada.")
     require_cohort(db, principal, "attendance.record", session.cohort_id)
-    lock_session(db, session_id)
-    intent = db.get(ZoomProvisioningIntent, session_id)
-    if intent is None or intent.operation_id != operation_id:
-        raise UserFacingError(409, "zoom_operation_changed", "La referencia no corresponde a esta sesión.")
-    existing = db.get(ZoomMeeting, session_id)
-    if existing is not None:
-        if existing.provider_id != provider_id:
+    def current_intent():
+        intent = db.get(ZoomProvisioningIntent, session_id, populate_existing=True)
+        if intent is None or intent.operation_id != operation_id:
+            raise UserFacingError(409, "zoom_operation_changed", "La referencia no corresponde a esta sesión.")
+        existing = db.get(ZoomMeeting, session_id, populate_existing=True)
+        if existing is not None and existing.provider_id != provider_id:
             raise UserFacingError(409, "zoom_meeting_exists", "La sesión ya tiene otra reunión confirmada.")
+        return intent, existing
+
+    intent, existing = current_intent()
+    if existing is not None:
         return existing
-    result = client.recover_meeting(
-        provider_id, operation_id, intent.host_id, intent.start_at, intent.duration_minutes,
-        mode=intent.authentication_mode, profile_id=intent.profile_id,
-    )
+    args = (provider_id, operation_id, intent.host_id, intent.start_at, intent.duration_minutes)
+    mode, profile_id = intent.authentication_mode, intent.profile_id
+    db.commit()
+    result = client.recover_meeting(*args, mode=mode, profile_id=profile_id)
+
+    lock_session(db, session_id)
+    intent, existing = current_intent()
+    if existing is not None:
+        return existing
     row = confirm_meeting(db, principal, intent, result)
     db.commit()
     return row

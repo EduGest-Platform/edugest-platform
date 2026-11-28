@@ -32,4 +32,16 @@ Jira: https://anasfady87-1789923749606.atlassian.net/browse/KAN-276
 
 ## Local configuration
 
-Both GISTAR_ZOOM_ENABLED and GISTAR_ZOOM_PROVISIONING_ENABLED default to false. Supply GISTAR_ZOOM_ACCOUNT_ID, GISTAR_ZOOM_CLIENT_ID, GISTAR_ZOOM_CLIENT_SECRET and GISTAR_ZOOM_WEBHOOK_SECRET through the Compose environment (untracked .env or exported variables). Provisioning requires GISTAR_ZOOM_HOST_ID; institutional authentication requires GISTAR_ZOOM_INSTITUTIONAL_PROFILE_ID. Leave optional variables unset rather than empty. Never commit credentials or enable provisioning before institutional approval.
+Both GISTAR_ZOOM_ENABLED and GISTAR_ZOOM_PROVISIONING_ENABLED default to false. Supply GISTAR_ZOOM_ACCOUNT_ID, GISTAR_ZOOM_CLIENT_ID, GISTAR_ZOOM_CLIENT_SECRET and GISTAR_ZOOM_WEBHOOK_SECRET through the Compose environment (untracked .env or exported variables). Provisioning requires GISTAR_ZOOM_HOST_ID (the canonical Zoom user ID returned as host_id, not an email alias); institutional authentication requires GISTAR_ZOOM_INSTITUTIONAL_PROFILE_ID. Leave optional variables unset rather than empty. Never commit credentials or enable provisioning before institutional approval.
+
+## Provisioning outcomes / Resultados del aprovisionamiento
+
+ES — EduGest envía la hora de inicio en UTC con precisión de segundos. Los fallos de autenticación previos a la creación y los rechazos definitivos del proveedor liberan la intención y dejan constancia del rechazo. Si el resultado es ambiguo, la intención sigue bloqueada hasta verificar una reunión existente. La consulta de conciliación no mantiene bloqueada la sesión mientras espera al proveedor.
+
+EN — EduGest sends the start time in UTC to second precision. Authentication failures before creation and definitive provider rejections release the intent and record the rejection. An ambiguous result remains blocked until a matching meeting is verified. Reconciliation does not hold the session lock while waiting for the provider.
+
+### Migration coordination / Coordinación de migraciones
+
+ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
+
+EN — Proposed order: integrate #278 before #276. When preparing #276 against the updated `dev`, join both Alembic heads, regenerate OpenAPI and the client, and verify upgrade, drift and downgrade on disposable PostgreSQL.

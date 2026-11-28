@@ -67,7 +67,7 @@ class Settings(BaseSettings):
             raise ValueError("Zoom credentials must be configured when Zoom is enabled")
         if self.zoom_provisioning_enabled and (
             not self.zoom_enabled or not self.zoom_host_id
-            or not self.zoom_host_id.strip() or self.zoom_host_id.strip().lower() == "me"
+            or not self.zoom_host_id.strip() or self.zoom_host_id.strip().lower() == "me" or "@" in self.zoom_host_id
         ):
             raise ValueError("Zoom provisioning requires an explicit configured host")
         for value in (self.zoom_host_id, self.zoom_institutional_profile_id):

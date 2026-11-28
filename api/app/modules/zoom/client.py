@@ -1,5 +1,5 @@
 """Server-side Zoom transport; no credentials or provider response bodies in errors."""
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import quote, urlsplit
 from uuid import UUID
@@ -13,6 +13,16 @@ AuthenticationMode = Literal["open", "authenticated", "institutional"]
 
 class ZoomError(RuntimeError):
     pass
+
+
+class ZoomCreateRejected(ZoomError):
+    """The provider could not have created a meeting for this request."""
+
+
+class ZoomHTTPError(ZoomError):
+    def __init__(self, status: int):
+        super().__init__(f"Zoom rejected request ({status})")
+        self.status = status
 
 
 def meeting_reference(operation_id: UUID) -> str:
@@ -50,7 +60,7 @@ class ZoomClient:
         except httpx.HTTPError:
             raise ZoomError("Zoom request failed; outcome may be unknown") from None
         if not 200 <= response.status_code < 300:
-            raise ZoomError(f"Zoom rejected request ({response.status_code})")
+            raise ZoomHTTPError(response.status_code)
         return response
 
     def _token(self) -> str:
@@ -79,11 +89,24 @@ class ZoomClient:
                        operation_id: UUID | None = None) -> dict:
         if not host_id.strip() or host_id.strip().lower() == "me":
             raise ValueError("Explicit Zoom host required")
-        response = self._api("POST", "/users/" + quote(host_id, safe="") + "/meetings", json={
-            "topic": topic, "type": 2, "start_time": start_time, "duration": duration,
-            **({"agenda": meeting_reference(operation_id)} if operation_id else {}),
-            "settings": {**meeting_settings(mode, profile_id), "join_before_host": False, "waiting_room": True},
-        })
+        try:
+            token = self._token()
+        except ZoomError:
+            raise ZoomCreateRejected("Zoom authentication failed before creating a meeting") from None
+        try:
+            response = self._request(
+                "POST", "https://api.zoom.us/v2/users/" + quote(host_id, safe="") + "/meetings",
+                headers={"Authorization": "Bearer " + token},
+                json={
+                    "topic": topic, "type": 2, "start_time": start_time, "duration": duration,
+                    **({"agenda": meeting_reference(operation_id)} if operation_id else {}),
+                    "settings": {**meeting_settings(mode, profile_id), "join_before_host": False, "waiting_room": True},
+                },
+            )
+        except ZoomHTTPError as exc:
+            if exc.status in (400, 401, 403, 404, 422):
+                raise ZoomCreateRejected("Zoom refused to create the meeting") from None
+            raise
         try:
             data = response.json()
             return verified_meeting_link(str(data["id"]), data["join_url"])
@@ -102,7 +125,7 @@ class ZoomClient:
             data = response.json()
             if (str(data["id"]) != meeting_id or data["agenda"] != meeting_reference(operation_id)
                 or data["host_id"] != host_id or data["duration"] != duration_minutes
-                or datetime.fromisoformat(data["start_time"]) != start_at):
+                or datetime.fromisoformat(data["start_time"]) != start_at.astimezone(UTC).replace(microsecond=0)):
                 raise ValueError("Meeting does not match the original operation")
             settings = data["settings"]
             expected = meeting_settings(mode, profile_id)
