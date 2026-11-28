@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from uuid import UUID
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +13,7 @@ from app.modules.audit.models import AuditEvent
 from app.modules.feedback.models import FeedbackDraft
 from app.modules.identity.models import RoleAssignment, User
 from app.modules.learning.models import Enrollment
-from app.modules.submissions.models import Submission
+from app.modules.submissions.models import Assignment, Submission
 from tests.conftest import CODER, COORD, DOCENTE, login
 
 COHORT = "COH-IA"
@@ -123,3 +124,92 @@ def test_staff_without_review_permission_and_coders_cannot_draft(client, db, cas
     db.query(RoleAssignment).filter(RoleAssignment.user_id == teacher_id, RoleAssignment.scope_id == COHORT).delete()
     db.commit()
     assert client.post(drafts_path(case), headers=login(client, DOCENTE)).status_code == 403
+
+
+def test_review_queue_lists_only_scoped_submission_metadata(client, db, case):
+    url = f"/api/v1/cohorts/{COHORT}/feedback-queue"
+    response = client.get(url, headers=case.teacher, params={"limit": 1})
+    assert response.status_code == 200
+    [entry] = response.json()["items"]
+    assert response.json()["total"] == 1 and entry["submission_id"] == case.submission_id
+    assert entry["has_check_results"] is True and entry["assignment_title"] == "Ejercicio sintético de feedback"
+    assert PRIVATE_URL not in response.text and CODER not in response.text
+    assert client.get(url, headers=case.coder).status_code == 403
+    db.query(RoleAssignment).filter(RoleAssignment.scope_id == COHORT).delete()
+    db.commit()
+    assert client.get(url, headers=case.teacher).status_code == 403
+
+
+def test_review_queue_paginates_with_a_cohort_scoped_total(client, db, case):
+    foreign_cohort = "COH-DATA"
+    foreign_enrollment = db.scalars(select(Enrollment).where(
+        Enrollment.cohort_id == foreign_cohort, Enrollment.estado == "activa",
+    ).limit(1)).one()
+
+    def submit(cohort_id, enrollment_id, title):
+        assignment = client.post(f"/api/v1/cohorts/{cohort_id}/assignments", headers=case.teacher, json={
+            "title": title, "due_at": (utcnow() + timedelta(days=1)).isoformat(), "rubric": RUBRIC,
+        })
+        assert assignment.status_code == 201, assignment.text
+        response = client.put(
+            f"/api/v1/assignments/{assignment.json()['id']}/submissions/{enrollment_id}",
+            headers=case.teacher, json={"portfolio_url": PRIVATE_URL, "check_results": {"passed": 7, "total": 10}},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    second = submit(COHORT, case.enrollment_id, "Segunda actividad sintética")
+    third = submit(COHORT, case.enrollment_id, "Tercera actividad sintética")
+    foreign = submit(foreign_cohort, foreign_enrollment.id, "Actividad de otra cohorte")
+    unpublished = submit(COHORT, case.enrollment_id, "Actividad sin publicar")
+    inactive_enrollment = db.scalars(select(Enrollment).where(
+        Enrollment.cohort_id == COHORT, Enrollment.estado == "activa", Enrollment.id != case.enrollment_id,
+    ).limit(1)).one()
+    withdrawn = submit(COHORT, inactive_enrollment.id, "Actividad de matrícula retirada")
+
+    now = utcnow()
+    for submission_id in (second, third):
+        db.get(Submission, UUID(submission_id)).submitted_at = now
+    db.get(Submission, UUID(case.submission_id)).submitted_at = now - timedelta(minutes=1)
+    db.get(Assignment, db.get(Submission, UUID(unpublished)).assignment_id).status = "draft"
+    inactive_enrollment.estado = "baja_voluntaria"
+    teacher_id = db.scalars(select(User.id).where(User.email == DOCENTE)).one()
+    db.query(RoleAssignment).filter_by(user_id=teacher_id, scope_id=foreign_cohort).delete()
+    db.commit()
+
+    url = f"/api/v1/cohorts/{COHORT}/feedback-queue"
+    for offset, expected in ((0, sorted([second, third])), (2, [case.submission_id]), (3, [])):
+        response = client.get(url, headers=case.teacher, params={"limit": 2, "offset": offset})
+        assert response.status_code == 200, response.text
+        page = response.json()
+        assert page["total"] == 3
+        assert [item["submission_id"] for item in page["items"]] == expected
+        assert all(excluded not in response.text for excluded in (foreign, unpublished, withdrawn))
+    assert client.get(f"/api/v1/cohorts/{foreign_cohort}/feedback-queue", headers=case.teacher).status_code == 403
+    events = db.scalars(select(AuditEvent).where(AuditEvent.action == "feedback.queue_viewed").order_by(AuditEvent.id)).all()
+    assert [(event.target_id, event.meta) for event in events] == [
+        (COHORT, {"offset": offset, "limit": 2}) for offset in (0, 2, 3)
+    ]
+
+
+def test_review_queue_reports_latest_feedback_and_its_submission_revision(client, case):
+    def check_metadata(status, latest_revision, current_revision):
+        response = client.get(f"/api/v1/cohorts/{COHORT}/feedback-queue", headers=case.teacher)
+        assert response.status_code == 200, response.text
+        [item] = response.json()["items"]
+        assert (item["latest_status"], item["latest_revision"], item["revision"]) == (
+            status, latest_revision, current_revision,
+        )
+
+    check_metadata(None, None, case.revision)
+    draft = client.post(drafts_path(case), headers=case.teacher)
+    assert draft.status_code == 201, draft.text
+    check_metadata("draft", case.revision, case.revision)
+    approval = client.post(f"/api/v1/feedback-drafts/{draft.json()['id']}/approve", headers=case.teacher,
+                           json={"expected_revision": case.revision})
+    assert approval.status_code == 200, approval.text
+    check_metadata("approved", case.revision, case.revision)
+    resubmitted = client.put(f"/api/v1/assignments/{case.assignment_id}/submissions/{case.enrollment_id}",
+                             headers=case.coder, json={"portfolio_url": PRIVATE_URL + "-v2"})
+    assert resubmitted.status_code == 200, resubmitted.text
+    check_metadata("approved", case.revision, case.revision + 1)
