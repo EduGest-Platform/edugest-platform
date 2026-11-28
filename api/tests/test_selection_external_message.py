@@ -20,6 +20,11 @@ def test_no_message_exists_before_a_decision_is_applied():
     assert external_communication("") is None
 
 
+def test_no_message_once_the_outcome_is_no_longer_in_force():
+    assert external_communication("admitida", "retirada") is None, "A resignation leaves the stage retirada, outcome admitida."
+    assert external_communication("admitida", "admitida") == external_communication("admitida")
+
+
 @pytest.mark.parametrize("outcome", Decision.__args__)
 def test_every_outcome_has_one_generic_message(outcome):
     message = external_communication(outcome)

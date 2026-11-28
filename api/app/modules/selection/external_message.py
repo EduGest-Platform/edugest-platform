@@ -34,6 +34,12 @@ _COMMUNICATIONS = {
 }
 
 
-def external_communication(outcome: str | None) -> ExternalCommunication | None:
-    """The applicant-facing message for an applied outcome; nothing while no decision has been applied."""
-    return _COMMUNICATIONS.get(outcome) if outcome else None
+def external_communication(outcome: str | None, stage: str | None = None) -> ExternalCommunication | None:
+    """The applicant-facing message for an applied outcome; nothing while no decision has been applied.
+
+    When `stage` is given, the message is shown only while the outcome is still in force (stage equals outcome).
+    After a resignation the stage is «retirada» but the applied outcome stays «admitida»: no admission message then.
+    """
+    if not outcome or (stage is not None and stage != outcome):
+        return None
+    return _COMMUNICATIONS.get(outcome)
