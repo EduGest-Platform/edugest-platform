@@ -42,6 +42,8 @@ export function StaffAccessPanel({ me, onClose }: { me: Me; onClose: () => void 
   const canReview = me.roles.some(role => role.role === 'admin' && role.scope_type === 'global')
   const [profile, setProfile] = useState<Profile | null>()
   const canList = canReview || profile?.state === 'active'
+  // KAN-222: Foundation staff with an active profile may issue invitations; the server still decides every request.
+  const canInvite = canReview || (profile?.state === 'active' && me.roles.some(role => role.role === 'captacion'))
   const [profileError, setProfileError] = useState('')
   const [queue, setQueue] = useState<Schemas['AccessRequestList']>()
   const [queueError, setQueueError] = useState('')
@@ -242,7 +244,7 @@ export function StaffAccessPanel({ me, onClose }: { me: Me; onClose: () => void 
             </form>
           )}
         </section>
-        {canReview && <StaffInvitationConsole onBlockedChange={setInvitationBlocked} />}
+        {canInvite && <StaffInvitationConsole onBlockedChange={setInvitationBlocked} />}
         {profile?.state === 'active' && (
           <form className="grid gap-3 rounded-xl border border-line p-3" onSubmit={requestAccess}>
             <h3 className="font-semibold">Solicitar acceso</h3>

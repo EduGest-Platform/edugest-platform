@@ -10,7 +10,7 @@ from app.modules.staff.schemas import InvitationAccept, StaffProfileOut
 from app.modules.staff.schemas import AccessRequestCreate, AccessRequestList, AccessRequestOut, AccessReview
 
 router = APIRouter(prefix='/staff', tags=['staff'])
-ERRORS = {403: {'description': 'Administración global requerida'}, 404: {'description': 'Invitación no encontrada'},
+ERRORS = {403: {'description': 'Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)'}, 404: {'description': 'Invitación no encontrada, o emitida por otra persona'},
           409: {'description': 'Cuenta/ficha no elegible o invitación ya utilizada'}}
 
 

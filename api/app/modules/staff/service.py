@@ -10,7 +10,10 @@ from app.core.security import new_token, token_hash
 from app.modules.identity.models import User
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.staff.models import AccessChangeRequest, Invitation, StaffProfile
-from app.modules.staff.policy import invitation_available, require_admin, require_distinct_reviewer, require_staff_account
+from app.modules.staff.policy import (
+    ADMIN_AUTHORITY, DELEGATED_AUTHORITY, invitation_authority, invitation_available, require_admin, require_distinct_reviewer,
+    require_invitation_owner, require_no_foreign_pending_invitation, require_staff_account,
+)
 from app.modules.staff.schemas import AccessRequestOut, InvitationIssued, InvitationOut, StaffProfileOut
 
 
@@ -25,20 +28,22 @@ def eligible_profile(db, profile):
 
 
 def locked_invitation(db, actor, invitation_id):
-    require_admin(actor)
+    authority = invitation_authority(db, actor)
     profile_id = db.scalar(select(Invitation.staff_profile_id).where(Invitation.id == invitation_id))
     if profile_id is None:
         raise UserFacingError(404, 'invitation_not_found', 'No encontramos esta invitación.')
     profile = db.scalar(select(StaffProfile).where(StaffProfile.id == profile_id).with_for_update())
     row = db.scalar(select(Invitation).where(Invitation.id == invitation_id).with_for_update())
-    return profile, row
+    require_invitation_owner(actor, authority, row)
+    return profile, row, authority
 
 
-def issue(db, actor, profile, hours):
+def issue(db, actor, profile, hours, authority=ADMIN_AUTHORITY):
     eligible_profile(db, profile)
     now = utcnow()
-    pending = db.scalars(select(Invitation).where(Invitation.staff_profile_id == profile.id,
-                         Invitation.used_at.is_(None), Invitation.revoked_at.is_(None)).order_by(Invitation.id).with_for_update())
+    pending = list(db.scalars(select(Invitation).where(Invitation.staff_profile_id == profile.id,
+                   Invitation.used_at.is_(None), Invitation.revoked_at.is_(None)).order_by(Invitation.id).with_for_update()))
+    require_no_foreign_pending_invitation(actor, authority, pending, now)
     for old in pending:
         old.revoked_at = now
     token, digest = new_token()
@@ -46,13 +51,14 @@ def issue(db, actor, profile, hours):
                      created_at=now, expires_at=now + timedelta(hours=hours))
     db.add(row)
     db.flush()
-    audit.record(db, actor, 'staff.invitation_issued', 'staff_invitation', str(row.id), staff_profile_id=str(profile.id))
+    audit.record(db, actor, 'staff.invitation_issued', 'staff_invitation', str(row.id), staff_profile_id=str(profile.id),
+                 delegated=authority == DELEGATED_AUTHORITY)
     db.commit()
     return InvitationIssued(invitation=invitation_out(row), token=token)
 
 
 def create_invitation(db, actor, body):
-    require_admin(actor)
+    authority = invitation_authority(db, actor)
     user = db.scalar(select(User).where(User.id == body.user_id).with_for_update())
     require_staff_account(user)
     profile = db.scalar(select(StaffProfile).where(StaffProfile.user_id == user.id).with_for_update())
@@ -60,23 +66,24 @@ def create_invitation(db, actor, body):
         profile = StaffProfile(user_id=user.id, created_by=actor.user.id)
         db.add(profile)
         db.flush()
-    return issue(db, actor, profile, body.expires_hours)
+    return issue(db, actor, profile, body.expires_hours, authority)
 
 
 def renew_invitation(db, actor, invitation_id, body):
-    profile, row = locked_invitation(db, actor, invitation_id)
+    profile, row, authority = locked_invitation(db, actor, invitation_id)
     if row.used_at is not None:
         raise UserFacingError(409, 'invitation_consumed', 'Esta invitación ya se utilizó.')
-    return issue(db, actor, profile, body.expires_hours)
+    return issue(db, actor, profile, body.expires_hours, authority)
 
 
 def revoke_invitation(db, actor, invitation_id):
-    profile, row = locked_invitation(db, actor, invitation_id)
+    profile, row, authority = locked_invitation(db, actor, invitation_id)
     if row.used_at is not None:
         raise UserFacingError(409, 'invitation_consumed', 'Esta invitación ya se utilizó.')
     if row.revoked_at is None:
         row.revoked_at = utcnow()
-        audit.record(db, actor, 'staff.invitation_revoked', 'staff_invitation', str(row.id), staff_profile_id=str(profile.id))
+        audit.record(db, actor, 'staff.invitation_revoked', 'staff_invitation', str(row.id), staff_profile_id=str(profile.id),
+                     delegated=authority == DELEGATED_AUTHORITY)
     db.commit()
     return invitation_out(row)
 

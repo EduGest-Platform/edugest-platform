@@ -14167,10 +14167,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14220,10 +14220,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14465,10 +14465,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14606,10 +14606,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14661,10 +14661,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14780,10 +14780,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"
@@ -14837,10 +14837,10 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Administración global requerida"
+            "description": "Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222)"
           },
           "404": {
-            "description": "Invitación no encontrada"
+            "description": "Invitación no encontrada, o emitida por otra persona"
           },
           "409": {
             "description": "Cuenta/ficha no elegible o invitación ya utilizada"

@@ -39,10 +39,14 @@ ACADEMIC_AGGREGATE_PERMISSIONS = {ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AG
 # they read the documents of the cohorts where they have an active enrollment (app/modules/knowledge/scope.py).
 KNOWLEDGE_READ_PERMISSION = "knowledge.read"
 
+# KAN-222 (PO decision 2026-11-28): Foundation staff may issue staff invitations; administration keeps registration and
+# every privilege change. Granting it to a role is the only way to allow it. It never implies a role or an elevation.
+STAFF_INVITE_PERMISSION = "staff.invite"
+
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "admin": {"*"},
     # Fundación / captación: expedientes and CRM of pre-selection, requirement reviews and exceptions.
-    "captacion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, PRESELECTION_POLICY_PERMISSION},
+    "captacion": {"applications.read", "applications.crm", "calls.aggregate", *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, PRESELECTION_POLICY_PERMISSION, STAFF_INVITE_PERMISSION},
     # Colaborador de selección: reads and annotates applications in its call, reviews requirements.
     "seleccion": {"applications.read", "applications.crm", "calls.aggregate", APPLICATION_CREATE_PERMISSION, *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS},
     # Coordinación: aggregated indicators (calls, cohort attendance), manual intake, plus requirement exceptions (KAN-128).
@@ -74,6 +78,10 @@ class Principal:
     def _grants(self, a: RoleAssignment, perm: str) -> bool:
         perms = ROLE_PERMISSIONS.get(a.role, set())
         return "*" in perms or perm in perms
+
+    def holds(self, perm: str) -> bool:
+        """True when any active assignment grants `perm`, whatever its scope. For organisation-level actions only."""
+        return any(self._grants(a, perm) for a in self.assignments)
 
     def can(self, perm: str, scope: Scope) -> bool:
         for a in self.assignments:
