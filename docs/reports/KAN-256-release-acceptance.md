@@ -23,12 +23,17 @@
 
 **EN** — For the rehearsal candidate, record the candidate SHA and link CI and F1 runs for that SHA. For each criterion, link the executed evidence and record date, environment, outcome and approver. Track tests from open PRs as pending integration. When candidate evidence is missing, record `NOT_RUN` and identify who will obtain it.
 
-| Evidencia por reconciliar / Evidence to reconcile | Registro del candidato / Candidate record |
-| --- | --- |
-| Segunda entrevista individual / Second individual interview | [#309](https://github.com/EduGest-Platform/edugest-platform/pull/309) · Pendiente / Pending |
-| Alertas y publicación de feedback / Alerts and feedback publication | [#273](https://github.com/EduGest-Platform/edugest-platform/pull/273) · [#274](https://github.com/EduGest-Platform/edugest-platform/pull/274) · Pendiente / Pending |
-| Gate de seguridad y ensayo / Security gate and rehearsal | [#308](https://github.com/EduGest-Platform/edugest-platform/pull/308) · [#310](https://github.com/EduGest-Platform/edugest-platform/pull/310) · Pendiente / Pending |
-| Carga sintética y sus límites / Synthetic seed and its limits | [#312](https://github.com/EduGest-Platform/edugest-platform/pull/312) · Pendiente / Pending |
+**ES** — La presencia de una prueba o informe en la rama de aceptación y su ejecución sobre el candidato se registran por separado. Una referencia histórica acredita únicamente la ejecución que identifica.
+
+**EN** — Record the presence of a test or report on the acceptance branch separately from its execution on the candidate. A historical reference documents only the run it identifies.
+
+| Evidencia / Evidence | Integración / Integration | Resultado en el candidato / Candidate result |
+| --- | --- | --- |
+| Segunda entrevista individual / Second individual interview | [#309](https://github.com/EduGest-Platform/edugest-platform/pull/309) · PR separado / Separate PR | Pendiente / Pending |
+| Alertas y publicación de feedback / Alerts and feedback publication | [#273](https://github.com/EduGest-Platform/edugest-platform/pull/273) · [#274](https://github.com/EduGest-Platform/edugest-platform/pull/274) · PR separados / Separate PRs | Pendiente / Pending |
+| Gate de seguridad / Security gate | [#308](https://github.com/EduGest-Platform/edugest-platform/pull/308) · PR separado / Separate PR | Pendiente de verificar el entorno autorizado / Authorized environment verification pending |
+| Guion y ensayo / Checklist and rehearsal | [#310](https://github.com/EduGest-Platform/edugest-platform/pull/310) · Incluido en [#311](https://github.com/EduGest-Platform/edugest-platform/pull/311) / Included in #311 | Ensayo humano pendiente / Presenter rehearsal pending · [Acta / Record](KAN-221-demo-rehearsal.md) |
+| Carga sintética y sus límites / Synthetic seed and its limits | [#312](https://github.com/EduGest-Platform/edugest-platform/pull/312) · Incluido en #311 / Included in #311 | Verificación del seed candidato pendiente / Candidate seed verification pending · [Informe / Report](KAN-79-synthetic-seed-coverage.md) |
 
 ### Verificar CI y F1 en el SHA candidato / Verify CI and F1 on the candidate SHA
 
@@ -38,9 +43,15 @@
 
 ```sh
 candidate='<full candidate SHA>'
-gh run list --branch dev --event push --commit "$candidate" --limit 20 \
-  --json name,headSha,status,conclusion,url
+for workflow in ci.yml e2e-f1.yml; do
+  gh run list --workflow "$workflow" --branch dev --event push --commit "$candidate" --limit 1 \
+    --json name,headSha,status,conclusion,url
+done
 ```
+
+**ES** — Si hay varias ejecuciones de un workflow para el mismo SHA, usa la más reciente. Una lista vacía indica que ese workflow no tiene una ejecución para el candidato.
+
+**EN** — If a workflow has multiple runs for a SHA, use the latest one. An empty list means that workflow has no run for the candidate.
 
 | Resultado / Result | Qué anotar en el acta / What to record |
 | --- | --- |
