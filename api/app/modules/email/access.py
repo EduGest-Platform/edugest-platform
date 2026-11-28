@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.core.authz import Principal
+from app.core.config import settings
 from app.core.errors import UserFacingError
 from app.modules.catalog.models import Cohort
 from app.modules.email.models import EmailOutbox
@@ -31,13 +32,19 @@ def enqueue_academic_notification(
     person = db.get(Person, enrollment.person_id)
     if person is None:
         raise UserFacingError(404, "recipient_not_found", "No encontramos el destinatario.")
+    policy = settings.email_notification_policy
+    topic_code = topic if policy is not None else None
+    if policy is not None and topic not in policy.topics:
+        raise UserFacingError(422, "email_topic_not_allowed", "Selecciona un tema autorizado.")
+    rendered = academic_notification(topic=policy.topics[topic] if policy else topic)
     message_id = enqueue(
         db, idempotency_key=idempotency_key, cohort_id=cohort_id,
         created_by=principal.user.id, recipient=person.email, enrollment_id=enrollment.id,
-        rendered=academic_notification(topic=topic), available_at=available_at,
+        rendered=rendered, available_at=available_at, topic_code=topic_code, policy=policy,
     )
+    metadata = {"topic_code": topic_code} if topic_code else {}
     audit.record(db, principal, "email.enqueue_requested", "email_outbox", str(message_id),
-                 cohort_id=cohort_id)
+                 cohort_id=cohort_id, **metadata)
     return message_id
 
 

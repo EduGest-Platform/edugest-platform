@@ -11556,6 +11556,57 @@
         ]
       }
     },
+    "/api/v1/cohorts/{cohort_id}/email/topics": {
+      "get": {
+        "operationId": "notification_topics_api_v1_cohorts__cohort_id__email_topics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Notification Topics Api V1 Cohorts  Cohort Id  Email Topics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Notification Topics",
+        "tags": [
+          "email"
+        ]
+      }
+    },
     "/api/v1/cohorts/{cohort_id}/progress-overview": {
       "get": {
         "operationId": "get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get",

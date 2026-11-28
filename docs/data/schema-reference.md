@@ -959,6 +959,7 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | cohort_id | VARCHAR(20) | no | cohort.id | — |
 | created_by | UUID | no | app_user.id | — |
 | enrollment_id | UUID | sí / yes | enrollment.id | — |
+| topic_code | VARCHAR(40) | sí / yes | — | — |
 | recipient | VARCHAR(320) | no | — | — |
 | subject | VARCHAR(200) | no | — | — |
 | text_body | TEXT | no | — | — |

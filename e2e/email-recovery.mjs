@@ -49,7 +49,14 @@ try {
   }
   const cohort = await page.ev("document.querySelector('#academic-cohort').value")
   const other = await page.ev("Array.from(document.querySelector('#academic-cohort').options).find(option => !option.selected)?.value")
-  const topic = 'Aviso sintético tras una respuesta perdida ' + crypto.randomUUID().slice(0, 8)
+  const firstTopic = await page.ev(`(() => {
+    const field = document.querySelector('#email-topic')
+    const option = field?.querySelector('option:nth-child(2)')
+    return option && [option.value, option.textContent.trim()]
+  })()`)
+  const [topic, topicLabel] = firstTopic ?? [
+    `Aviso sintético tras una respuesta perdida ${crypto.randomUUID().slice(0, 8)}`,
+  ]
   requireCheck('The teacher confirms the exact payload', enrollment && other &&
     await page.set('#email-recipient', enrollment) && await page.set('#email-topic', topic) &&
     await page.click('Revisar aviso') && await page.click('Confirmar solicitud de envío'))
@@ -69,7 +76,7 @@ try {
     await page.waitText('Reintentar con la misma referencia'))
   await page.goto(web.href)
   requireCheck('A full reload restores the exact request', await page.nav('Cohortes') && await page.waitText('Matrícula destinataria') &&
-    await page.set('#academic-cohort', cohort) && await page.waitText(topic) &&
+    await page.set('#academic-cohort', cohort) && await page.waitText(topicLabel ?? topic) &&
     await page.ev("document.body.innerText.includes(JSON.parse(sessionStorage.getItem('test-email-dropped')).payload.idempotency_key)"))
   requireCheck('The retry returns the original message', await page.click('Reintentar con la misma referencia') &&
     await page.waitText('Solicitud aceptada en la cola') && await page.ev(`(() => {

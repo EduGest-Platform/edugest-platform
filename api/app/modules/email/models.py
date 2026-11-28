@@ -22,6 +22,7 @@ class EmailOutbox(Base):
     cohort_id: Mapped[str] = mapped_column(ForeignKey("cohort.id"), index=True)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
     enrollment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("enrollment.id", ondelete="SET NULL"))
+    topic_code: Mapped[str | None] = mapped_column(String(40))
     recipient: Mapped[str] = mapped_column(String(320))
     subject: Mapped[str] = mapped_column(String(200))
     text_body: Mapped[str] = mapped_column(Text)

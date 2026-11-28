@@ -55,3 +55,37 @@ def test_idempotency_keys_are_independent_per_sender(db, delivery):
     assert first != second
     assert enqueue(db, created_by=sender.id, **payload) == first
     assert enqueue(db, created_by=admin.id, **payload) == second
+
+
+def test_configured_policy_preserves_exact_recovery_and_enforces_limits(db, delivery, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.config import EmailNotificationPolicy
+    from app.core.errors import UserFacingError
+    from app.modules.email import service
+
+    item, _, _, sender = delivery
+    admin = db.scalar(select(User).where(User.email == ADMIN))
+    now = datetime(2026, 11, 28, 12, tzinfo=UTC)
+    clock = [now]
+    monkeypatch.setattr(service, "utcnow", lambda: clock[0])
+    policy = EmailNotificationPolicy(topics={"academic": "Aviso sintético"}, sender_daily_limit=1,
+                                     enrollment_daily_limit=1, max_advance_minutes=10, past_tolerance_seconds=60)
+    payload = dict(cohort_id=item.cohort_id, enrollment_id=item.enrollment_id,
+                   recipient=item.recipient, rendered=RenderedEmail("Aviso", "Texto", "<p>Texto</p>"),
+                   topic_code="academic", policy=policy)
+    with pytest.raises(UserFacingError) as error:
+        enqueue(db, created_by=sender.id, idempotency_key="future", available_at=now + timedelta(minutes=11), **payload)
+    assert error.value.status_code == 422
+    with pytest.raises(UserFacingError) as error:
+        enqueue(db, created_by=sender.id, idempotency_key="past", available_at=now - timedelta(seconds=61), **payload)
+    assert error.value.status_code == 422
+
+    first = enqueue(db, created_by=sender.id, idempotency_key="first", available_at=now, **payload)
+    clock[0] = now + timedelta(minutes=2)
+    assert enqueue(db, created_by=sender.id, idempotency_key="first", available_at=now, **payload) == first
+
+    for actor in (sender, admin):
+        with pytest.raises(UserFacingError) as error:
+            enqueue(db, created_by=actor.id, idempotency_key="second", available_at=clock[0], **payload)
+        assert error.value.status_code == 429

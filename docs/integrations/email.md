@@ -40,3 +40,14 @@ EN — Proposed order: integrate #278 before #276. When preparing #276 against t
 ES — El worker comprueba antes de enviar que la matrícula original sigue activa en la cohorte, la dirección coincide y quien solicitó el aviso conserva el permiso. Si cambia alguno de esos datos o una fila antigua carece de matrícula verificable, el aviso se cancela con auditoría sin registrar dirección ni contenido. La comprobación se realiza antes de SMTP. La clave es única por remitente, y el reintento del worker conserva la hora solicitada originalmente.
 
 EN — Before sending, the worker verifies the original active enrollment and cohort, the address, and the requesting sender's current permission. It cancels and audits ineligible notifications and legacy rows without a verifiable enrollment, without logging addresses or message content. It checks before SMTP. The key is unique per sender, and worker retries preserve the original requested schedule.
+
+
+### Configurable notification policy / Política configurable de avisos
+
+ES — `GISTAR_EMAIL_NOTIFICATION_POLICY` acepta un objeto JSON con `topics` (código y etiqueta), `sender_daily_limit`, `enrollment_daily_limit`, `max_advance_minutes` y `past_tolerance_seconds`. La cola aplica el catálogo y los límites cuando se configura el conjunto completo. Las cuotas cuentan solicitudes nuevas por día UTC, también las canceladas. Un reintento idéntico conserva la referencia sin consumir otra cuota. La auditoría recoge el código de tema, no el texto ni la dirección.
+
+EN — `GISTAR_EMAIL_NOTIFICATION_POLICY` accepts a JSON object with `topics` (code to label), `sender_daily_limit`, `enrollment_daily_limit`, `max_advance_minutes` and `past_tolerance_seconds`. The queue enforces the catalogue and limits when the full policy is configured. Quotas count new requests per UTC day, including cancelled requests. An identical retry reuses the reference without consuming quota again. The audit records the topic code.
+
+ES — Producto debe aprobar los temas, valores y retención antes de activarlos para uso institucional. La configuración por defecto conserva el flujo sintético y el envío institucional sigue deshabilitado.
+
+EN — Product must approve topics, values and retention before institutional use. Default configuration preserves the synthetic workflow, and institutional delivery remains disabled.

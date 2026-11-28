@@ -26,6 +26,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   const [loading, setLoading] = useState(true)
   const [recipient, setRecipient] = useState('')
   const [topic, setTopic] = useState('')
+  const [topics, setTopics] = useState<Record<string, string>>()
   const [scheduled, setScheduled] = useState(false)
   const [sendAt, setSendAt] = useState('')
   const [draft, setDraft] = useState(() => readPendingEmail(storageKey))
@@ -59,12 +60,16 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   }, [cohortId, revision])
   useEffect(() => {
     const controller = new AbortController()
-    void api.GET('/api/v1/cohorts/{cohort_id}/email/recipients', {
-      params: { path: { cohort_id: cohortId } }, signal: controller.signal,
-    }).then(result => {
+    const options = { params: { path: { cohort_id: cohortId } }, signal: controller.signal }
+    void Promise.all([
+      api.GET('/api/v1/cohorts/{cohort_id}/email/recipients', options),
+      api.GET('/api/v1/cohorts/{cohort_id}/email/topics', options),
+    ]).then(([result, topicResult]) => {
       if (controller.signal.aborted) return
       if (result.data) setRecipients(result.data)
       else setError(errorMessage(result.error))
+      if (topicResult.data) setTopics(topicResult.data)
+      else setError(errorMessage(topicResult.error, 'No se pudo consultar el catálogo de temas.'))
     }).catch(() => {
       if (!controller.signal.aborted) setError('No se pudieron consultar las matrículas.')
     }).finally(() => {
@@ -72,7 +77,8 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     })
     return () => controller.abort()
   }, [cohortId])
-  const valid = (!scheduled || (Number.isFinite(Date.parse(sendAt)) && Date.parse(sendAt) > Date.now())) && recipients.some(item => item.enrollment_id === recipient) && topic.trim().length > 0 && topic.trim().length <= 120 && !Array.from(topic).some(c => c.charCodeAt(0) < 32)
+  const topicOptions = Object.entries(topics ?? {})
+  const valid = topics !== undefined && (!topicOptions.length || topicOptions.some(([code]) => code === topic)) && (!scheduled || (Number.isFinite(Date.parse(sendAt)) && Date.parse(sendAt) > Date.now())) && recipients.some(item => item.enrollment_id === recipient) && topic.trim().length > 0 && topic.trim().length <= 120 && !Array.from(topic).some(c => c.charCodeAt(0) < 32)
   const reviewedRecipient = draft ? recipients.find(item => item.enrollment_id === draft.enrollment_id) : undefined
   async function submit() {
     if (!draft || lock.current) return
@@ -156,7 +162,16 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       </select>
     </Field>
     <Field label="Tema del aviso" htmlFor="email-topic">
-      <input id="email-topic" className={inputCls} maxLength={120} value={topic} disabled={busy || !!draft} onChange={e => { setTopic(e.target.value); setMessage('') }} />
+      {topicOptions.length ? (
+        <select id="email-topic" className={inputCls} value={topic} disabled={busy || !!draft}
+          onChange={e => { setTopic(e.target.value); setMessage('') }}>
+          <option value="">Selecciona un tema</option>
+          {topicOptions.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select>
+      ) : (
+        <input id="email-topic" className={inputCls} maxLength={120} value={topic} disabled={busy || !!draft || !topics}
+          onChange={e => { setTopic(e.target.value); setMessage('') }} />
+      )}
     </Field>
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" checked={scheduled} disabled={busy || !!draft} onChange={e => setScheduled(e.target.checked)} /> Programar envío
@@ -170,7 +185,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       setDraft({ enrollment_id: recipient, topic: topic.trim(), available_at: scheduled ? new Date(sendAt).toISOString() : new Date().toISOString(), idempotency_key: crypto.randomUUID() })
     }}>Revisar aviso</Button> : <>
       <div className="grid gap-2 text-sm">
-        <p><b>Tema solicitado:</b> {draft.topic}</p>
+        <p><b>Tema solicitado:</b> {topicOptions.find(([code]) => code === draft.topic)?.[1] ?? draft.topic}</p>
         <p>Destinatario: {reviewedRecipient
           ? `${reviewedRecipient.display_name} · ${reviewedRecipient.enrollment_id.slice(-8)}`
           : 'No se puede verificar en la lista actual.'}</p>

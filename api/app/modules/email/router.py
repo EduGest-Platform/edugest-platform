@@ -8,7 +8,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from app.core.config import settings
 from app.core.deps import CurrentPrincipal, DB
 from app.core.errors import UserFacingError
-from app.modules.email.access import cancel_notification, enqueue_academic_notification, list_notification_history, list_notification_recipients
+from app.modules.email.access import EMAIL_SEND_PERMISSION, cancel_notification, enqueue_academic_notification, list_notification_history, list_notification_recipients
+
+from app.modules.learning.access import require_cohort
 
 router = APIRouter(tags=["email"])
 
@@ -57,6 +59,15 @@ def notification_recipients(cohort_id: str, p: CurrentPrincipal, db: DB):
     if not settings.email_enabled:
         raise UserFacingError(404, "email_disabled", "Integración no disponible.")
     return list_notification_recipients(db, p, cohort_id=cohort_id)
+
+
+@router.get("/cohorts/{cohort_id}/email/topics", response_model=dict[str, str])
+def notification_topics(cohort_id: str, p: CurrentPrincipal, db: DB):
+    if not settings.email_enabled:
+        raise UserFacingError(404, "email_disabled", "Integración no disponible.")
+    require_cohort(db, p, EMAIL_SEND_PERMISSION, cohort_id)
+    policy = settings.email_notification_policy
+    return policy.topics if policy else {}
 
 
 class NotificationHistoryOut(BaseModel):

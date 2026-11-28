@@ -34,6 +34,7 @@ services:
       # La contraseña de las cuentas sintéticas no tiene valor por defecto: se define en infra/.env.
       GISTAR_DEMO_PASSWORD: ${GISTAR_DEMO_PASSWORD:?Set GISTAR_DEMO_PASSWORD in infra/.env}
       GISTAR_EMAIL_ENABLED: ${GISTAR_EMAIL_ENABLED:-false}
+      GISTAR_EMAIL_NOTIFICATION_POLICY: ${GISTAR_EMAIL_NOTIFICATION_POLICY:-null}
       GISTAR_EMAIL_FROM_ADDRESS: ${GISTAR_EMAIL_FROM_ADDRESS:-}
       GISTAR_EMAIL_TIMEOUT_SECONDS: ${GISTAR_EMAIL_TIMEOUT_SECONDS:-15}
       # Para el código de ML (Abdur): registrar experimentos en el servicio mlflow.

@@ -1,10 +1,28 @@
+import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class EmailNotificationPolicy(BaseModel):
+    topics: dict[str, str] = Field(min_length=1)
+    sender_daily_limit: int = Field(gt=0)
+    enrollment_daily_limit: int = Field(gt=0)
+    max_advance_minutes: int = Field(ge=0, le=525600)
+    past_tolerance_seconds: int = Field(ge=0, le=86400)
+
+    @model_validator(mode="after")
+    def validate_topics(self) -> "EmailNotificationPolicy":
+        for code, label in self.topics.items():
+            if not re.fullmatch(r"[a-z0-9_]{1,40}", code):
+                raise ValueError("Invalid notification topic code")
+            if not label.strip() or len(label) > 120 or any(ord(char) < 32 for char in label):
+                raise ValueError("Invalid notification topic label")
+        return self
 
 
 class Settings(BaseSettings):
@@ -41,6 +59,7 @@ class Settings(BaseSettings):
     # Institutional email is opt-in; SMTP is the initial transport.
     email_enabled: bool = False
     email_delivery_enabled: bool = False
+    email_notification_policy: EmailNotificationPolicy | None = None
     email_smtp_host: str | None = None
     email_smtp_port: int = Field(default=587, ge=1, le=65535)
     email_smtp_security: Literal["starttls", "tls"] = "starttls"

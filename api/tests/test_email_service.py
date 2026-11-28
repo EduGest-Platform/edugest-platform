@@ -25,7 +25,7 @@ def existing(values):
     rendered = data.pop("rendered")
     return SimpleNamespace(**data, id=uuid4(), subject=rendered.subject,
                            text_body=rendered.text, html_body=rendered.html,
-                           enrollment_id=None, requested_available_at=values["available_at"])
+                           enrollment_id=None, topic_code=None, requested_available_at=values["available_at"])
 
 
 def test_enqueue_new():
