@@ -145,3 +145,15 @@ def test_submission_failure_is_not_retryable(error):
         with pytest.raises(DeliveryError) as exc:
             deliver(config())
         assert not isinstance(exc.value, TransientPreSendError)
+
+
+def test_definitive_auth_failure_is_not_quarantined():
+    from app.modules.email.transport import PermanentPreSendError
+
+    with patch("app.modules.email.transport.smtplib.SMTP") as factory:
+        smtp = factory.return_value.__enter__.return_value
+        smtp.login.side_effect = smtplib.SMTPAuthenticationError(535, b"secret details")
+        with pytest.raises(PermanentPreSendError) as exc:
+            deliver(config())
+        assert "secret details" not in str(exc.value)
+        smtp.send_message.assert_not_called()

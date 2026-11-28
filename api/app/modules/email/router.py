@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from app.core.config import settings
 from app.core.deps import CurrentPrincipal, DB
 from app.core.errors import UserFacingError
-from app.modules.email.access import cancel_notification, enqueue_academic_notification, list_notification_history
+from app.modules.email.access import cancel_notification, enqueue_academic_notification, list_notification_history, list_notification_recipients
 
 router = APIRouter(tags=["email"])
 
@@ -44,6 +44,19 @@ def request_academic_notification(
         raise UserFacingError(422, "email_invalid_request",
                               "Solicitud de notificación no válida.") from None
     return NotificationAcceptedOut(message_id=message_id)
+
+
+class NotificationRecipientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    enrollment_id: UUID
+    display_name: str
+
+
+@router.get("/cohorts/{cohort_id}/email/recipients", response_model=list[NotificationRecipientOut])
+def notification_recipients(cohort_id: str, p: CurrentPrincipal, db: DB):
+    if not settings.email_enabled:
+        raise UserFacingError(404, "email_disabled", "Integración no disponible.")
+    return list_notification_recipients(db, p, cohort_id=cohort_id)
 
 
 class NotificationHistoryOut(BaseModel):

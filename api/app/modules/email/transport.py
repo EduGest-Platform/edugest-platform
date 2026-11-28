@@ -11,6 +11,10 @@ class DeliveryError(RuntimeError):
     """Delivery failed or its outcome is unknown; do not blindly retry."""
 
 
+class PermanentPreSendError(DeliveryError):
+    """Definitive failure before SMTP accepted the message."""
+
+
 class TransientPreSendError(DeliveryError):
     """Temporary failure before message submission; safe to retry."""
 
@@ -28,7 +32,7 @@ def send_email(config: Settings, *, recipient: str, subject: str, body: str, htm
     if not config.email_enabled:
         raise DeliveryError("Email integration disabled")
     if not config.email_smtp_host or not config.email_from_address or not config.email_smtp_username or not config.email_smtp_password:
-        raise DeliveryError("Email configuration incomplete")
+        raise PermanentPreSendError("Email configuration incomplete")
     if not subject.strip() or len(subject) > 200 or any(c in subject for c in "\r\n"):
         raise ValueError("Invalid email subject")
     if not body.strip() or len(body.encode("utf-8")) > 100000:
@@ -62,11 +66,14 @@ def send_email(config: Settings, *, recipient: str, subject: str, body: str, htm
             submission_started = True
             refused = smtp.send_message(message)
             if refused:
-                raise DeliveryError("Recipient rejected")
+                raise PermanentPreSendError("Recipient rejected")
+    except smtplib.SMTPRecipientsRefused:
+        raise PermanentPreSendError("Recipient rejected") from None
     except (OSError, smtplib.SMTPException) as exc:
-        if not submission_started and (
-            isinstance(exc, (TimeoutError, ConnectionError))
-            or isinstance(exc, smtplib.SMTPResponseException) and 400 <= exc.smtp_code < 500
-        ):
+        if not submission_started:
+            if isinstance(exc, (ssl.SSLCertVerificationError, smtplib.SMTPNotSupportedError)) or (
+                isinstance(exc, smtplib.SMTPResponseException) and not 400 <= exc.smtp_code < 500
+            ):
+                raise PermanentPreSendError("SMTP configuration or authentication rejected") from None
             raise TransientPreSendError("Temporary SMTP connection failure") from None
         raise DeliveryError("SMTP delivery failed; outcome may be unknown") from None

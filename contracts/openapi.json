@@ -4540,6 +4540,25 @@
         "title": "NotificationHistoryOut",
         "type": "object"
       },
+      "NotificationRecipientOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enrollment_id",
+          "display_name"
+        ],
+        "title": "NotificationRecipientOut",
+        "type": "object"
+      },
       "OverviewAttendance": {
         "properties": {
           "date_from": {
@@ -11481,6 +11500,57 @@
           }
         ],
         "summary": "Cancel Academic Notification",
+        "tags": [
+          "email"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/email/recipients": {
+      "get": {
+        "operationId": "notification_recipients_api_v1_cohorts__cohort_id__email_recipients_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationRecipientOut"
+                  },
+                  "title": "Response Notification Recipients Api V1 Cohorts  Cohort Id  Email Recipients Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Notification Recipients",
         "tags": [
           "email"
         ]

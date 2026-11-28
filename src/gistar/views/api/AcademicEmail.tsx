@@ -22,7 +22,7 @@ export function readPendingEmail(key: string): Notification | null {
 export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   cohortId: string; storageKey: string; onBusyChange: (busy: boolean) => void
 }) {
-  const [recipients, setRecipients] = useState<string[]>([])
+  const [recipients, setRecipients] = useState<Schemas['NotificationRecipientOut'][]>([])
   const [loading, setLoading] = useState(true)
   const [recipient, setRecipient] = useState('')
   const [topic, setTopic] = useState('')
@@ -59,11 +59,11 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   }, [cohortId, revision])
   useEffect(() => {
     const controller = new AbortController()
-    void api.GET('/api/v1/cohorts/{cohort_id}/attendance-summary', {
+    void api.GET('/api/v1/cohorts/{cohort_id}/email/recipients', {
       params: { path: { cohort_id: cohortId } }, signal: controller.signal,
     }).then(result => {
       if (controller.signal.aborted) return
-      if (result.data) setRecipients(result.data.items.map(item => item.enrollment_id))
+      if (result.data) setRecipients(result.data)
       else setError(errorMessage(result.error))
     }).catch(() => {
       if (!controller.signal.aborted) setError('No se pudieron consultar las matrículas.')
@@ -72,7 +72,8 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     })
     return () => controller.abort()
   }, [cohortId])
-  const valid = (!scheduled || (Number.isFinite(Date.parse(sendAt)) && Date.parse(sendAt) > Date.now())) && recipients.includes(recipient) && topic.trim().length > 0 && topic.trim().length <= 120 && !Array.from(topic).some(c => c.charCodeAt(0) < 32)
+  const valid = (!scheduled || (Number.isFinite(Date.parse(sendAt)) && Date.parse(sendAt) > Date.now())) && recipients.some(item => item.enrollment_id === recipient) && topic.trim().length > 0 && topic.trim().length <= 120 && !Array.from(topic).some(c => c.charCodeAt(0) < 32)
+  const reviewedRecipient = draft ? recipients.find(item => item.enrollment_id === draft.enrollment_id) : undefined
   async function submit() {
     if (!draft || lock.current) return
     try {
@@ -149,7 +150,9 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     <Field label="Matrícula destinataria" htmlFor="email-recipient">
       <select id="email-recipient" className={inputCls} value={recipient} disabled={busy || !!draft} onChange={e => { setRecipient(e.target.value); setMessage('') }}>
         <option value="">Selecciona una matrícula</option>
-        {recipients.map(id => <option key={id} value={id}>{id}</option>)}
+        {recipients.map(item => <option key={item.enrollment_id} value={item.enrollment_id}>
+          {item.display_name} · {item.enrollment_id.slice(-8)}
+        </option>)}
       </select>
     </Field>
     <Field label="Tema del aviso" htmlFor="email-topic">
@@ -167,15 +170,15 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       setDraft({ enrollment_id: recipient, topic: topic.trim(), available_at: scheduled ? new Date(sendAt).toISOString() : new Date().toISOString(), idempotency_key: crypto.randomUUID() })
     }}>Revisar aviso</Button> : <>
       <div className="grid gap-2 text-sm">
-        <p><b>Asunto:</b> Aviso académico: {draft.topic}</p>
-        <p>Hay una actualización relacionada con {draft.topic}.</p>
-        <p>Consulta EduGest para conocer los detalles.</p>
-        <p>Destinatario: {draft.enrollment_id}</p>
+        <p><b>Tema solicitado:</b> {draft.topic}</p>
+        <p>Destinatario: {reviewedRecipient
+          ? `${reviewedRecipient.display_name} · ${reviewedRecipient.enrollment_id.slice(-8)}`
+          : 'No se puede verificar en la lista actual.'}</p>
         <p>Referencia: {draft.idempotency_key}</p>
         <p>Disponible para envío: {new Date(draft.available_at).toLocaleString('es-ES', { timeZoneName: 'short' })}</p>
       </div>
       {uncertain && <Notice tone="warning">Resultado no confirmado. Conserva esta referencia y consulta el historial. Si reintentas, se utilizará la misma clave para evitar duplicados.</Notice>}
-      <Button disabled={busy} onClick={() => void submit()}>{uncertain ? 'Reintentar con la misma referencia' : 'Confirmar solicitud de envío'}</Button>
+      <Button disabled={busy || !reviewedRecipient} onClick={() => void submit()}>{uncertain ? 'Reintentar con la misma referencia' : 'Confirmar solicitud de envío'}</Button>
       <Button variant="ghost" disabled={busy || uncertain} onClick={() => { setDraft(null); setError('') }}>Descartar revisión</Button>
     </>}
     <section className="mt-6 grid gap-3">

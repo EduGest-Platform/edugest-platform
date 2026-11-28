@@ -2,12 +2,12 @@
 from app.core.config import Settings
 from app.core.db import SessionLocal, utcnow
 from app.modules.email.queue import claim_next, finish_claim, schedule_retry
-from app.modules.email.transport import DeliveryError, TransientPreSendError, send_email
+from app.modules.email.transport import DeliveryError, PermanentPreSendError, TransientPreSendError, send_email
 
 
 def process_one(config: Settings) -> bool:
     """Return whether a message was claimed, not whether delivery succeeded."""
-    if not config.email_enabled:
+    if not config.email_enabled or not config.email_delivery_enabled:
         return False
 
     # Release the row lock before any network I/O; never send an uncommitted claim.
@@ -27,7 +27,7 @@ def process_one(config: Settings) -> bool:
         send_email(config, **payload)
     except TransientPreSendError:
         outcome = "transient_pre_send"
-    except ValueError:
+    except (ValueError, PermanentPreSendError):
         outcome = "failed"
     except DeliveryError:
         # The transport cannot prove whether the remote server accepted the message.

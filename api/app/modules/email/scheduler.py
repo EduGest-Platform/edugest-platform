@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 def run_cycle(config: Settings, *, batch_size: int = 20) -> int:
     if not 1 <= batch_size <= 100:
         raise ValueError("Invalid batch size")
-    if not config.email_enabled:
+    if not config.email_enabled or not config.email_delivery_enabled:
         return 0
     # Conservative quarantine window; never requeue an abandoned SMTP claim.
     cutoff = utcnow() - timedelta(seconds=max(3600, 20 * config.email_timeout_seconds))
@@ -28,7 +28,7 @@ def run_cycle(config: Settings, *, batch_size: int = 20) -> int:
 
 
 def main() -> None:
-    if not settings.email_enabled:
+    if not settings.email_enabled or not settings.email_delivery_enabled:
         return
     stop = Event()
 

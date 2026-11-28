@@ -4,13 +4,9 @@ KAN-277: implementación inicial de notificaciones académicas individuales por 
 
 ## Configuración local
 
-La integración está desactivada por defecto. La API y el worker comparten las variables GISTAR_EMAIL_ENABLED, GISTAR_EMAIL_SMTP_HOST, GISTAR_EMAIL_SMTP_PORT, GISTAR_EMAIL_SMTP_SECURITY, GISTAR_EMAIL_SMTP_USERNAME, GISTAR_EMAIL_SMTP_PASSWORD, GISTAR_EMAIL_FROM_ADDRESS y GISTAR_EMAIL_TIMEOUT_SECONDS.
+La cola está desactivada por defecto. Para probar la cola con datos sintéticos, habilita solo `GISTAR_EMAIL_ENABLED` y deja el worker desactivado. Las variables SMTP pertenecen al worker.
 
-Para una prueba autorizada con transporte SMTP de captura y datos sintéticos, configurar estas variables en infra/.env (no versionado) y ejecutar:
-
-```sh
-docker compose -f infra/compose.yaml --profile email up --build
-```
+Para una prueba autorizada del transporte, ejecuta `python -m app.modules.email.scheduler` desde `api` en el mismo entorno de red que el capturador SMTP local. Configura `GISTAR_EMAIL_DELIVERY_ENABLED` y las variables SMTP únicamente en el proceso de pruebas.
 
 No habilitar envíos reales hasta aprobar proveedor, credenciales, destinatarios y políticas de privacidad. No guardar secretos en Git.
 
@@ -25,3 +21,15 @@ The tab keeps the exact request and idempotency key in `sessionStorage` for the 
 ## Pendientes / Pending
 
 Invitaciones Zoom (KAN-276), recordatorios automáticos, comunicaciones masivas, borradores IA revisables, preferencias y bajas, política de retención y validación operativa con proveedor institucional.
+
+### Release boundary / Límite de entrega
+
+ES — Habilitar la cola no habilita el envío. El worker exige una segunda opción desactivada por defecto y la configuración solo admite un servidor SMTP local de pruebas. Las credenciales del worker no se pasan a la API. Antes de activar el envío institucional quedan por aprobar contenido y cuotas, definir retención, comprobar identidad y permisos al entregar y resolver la recuperación si se pierde la sesión original del navegador.
+
+EN — Enabling the queue does not enable delivery. The worker requires a separate, default-off setting, and configuration accepts only a local SMTP test sink. Worker credentials are kept out of the API. Institutional delivery still requires approved content and quotas, retention, delivery-time identity and authorization checks, and recovery after loss of the original browser session.
+
+### Migration coordination / Coordinación de migraciones
+
+ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
+
+EN — Proposed order: integrate #278 before #276. When preparing #276 against the updated `dev`, join both Alembic heads, regenerate OpenAPI and the client, and verify upgrade, drift and downgrade on disposable PostgreSQL.

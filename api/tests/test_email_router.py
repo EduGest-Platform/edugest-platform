@@ -127,3 +127,15 @@ def test_cancel_notification_even_when_delivery_disabled(context):
     assert cancel.call_args.kwargs == {"cohort_id": "synthetic-cohort", "message_id": message_id}
     db.commit.assert_called_once()
     enqueue.assert_not_called()
+
+
+def test_recipient_choices_expose_only_display_name_and_reference(context):
+    _, client, _, _, _ = context
+    enrollment_id = uuid4()
+    with patch.object(email, "list_notification_recipients", return_value=[
+        SimpleNamespace(enrollment_id=enrollment_id, display_name="Synthetic recipient", email="hidden@example.test"),
+    ]) as listing:
+        result = client.get("/api/v1/cohorts/synthetic-cohort/email/recipients")
+    assert result.status_code == 200
+    assert result.json() == [{"enrollment_id": str(enrollment_id), "display_name": "Synthetic recipient"}]
+    assert listing.call_args.kwargs == {"cohort_id": "synthetic-cohort"}

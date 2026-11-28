@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from app.modules.email import worker
-from app.modules.email.transport import DeliveryError, TransientPreSendError
+from app.modules.email.transport import DeliveryError, PermanentPreSendError, TransientPreSendError
 
 
 @pytest.mark.parametrize(
@@ -13,6 +13,7 @@ from app.modules.email.transport import DeliveryError, TransientPreSendError
     [
         (None, "sent", False),
         (ValueError("invalid"), "failed", False),
+        (PermanentPreSendError("authentication"), "failed", False),
         (DeliveryError("unknown"), "uncertain", False),
         (TransientPreSendError("temporary"), "transient_pre_send", True),
     ],
@@ -39,7 +40,7 @@ def test_worker_outcomes(error, outcome, retry):
                 raise error
 
         send.side_effect = deliver
-        assert worker.process_one(SimpleNamespace(email_enabled=True))
+        assert worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=True))
         assert finish.call_args.kwargs["outcome"] == outcome
         assert finish.call_args.kwargs["message_id"] == item.id
         assert finish.call_args.kwargs["attempt"] == 1
@@ -59,7 +60,7 @@ def test_empty_queue_never_sends():
         patch.object(worker, "claim_next", return_value=None),
         patch.object(worker, "send_email") as send,
     ):
-        assert not worker.process_one(SimpleNamespace(email_enabled=True))
+        assert not worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=True))
         send.assert_not_called()
 
 
@@ -76,7 +77,7 @@ def test_claim_commit_failure_never_sends():
     ):
         sessions.begin.return_value.__exit__.side_effect = RuntimeError("commit failed")
         with pytest.raises(RuntimeError, match="commit failed"):
-            worker.process_one(SimpleNamespace(email_enabled=True))
+            worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=True))
         send.assert_not_called()
         finish.assert_not_called()
         sessions.begin.assert_called_once_with()
@@ -98,6 +99,12 @@ def test_result_commit_failure_does_not_resend():
         sessions.begin.side_effect = [claim_tx, result_tx]
         result_tx.__exit__.side_effect = RuntimeError("result commit failed")
         with pytest.raises(RuntimeError, match="result commit failed"):
-            worker.process_one(SimpleNamespace(email_enabled=True))
+            worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=True))
         send.assert_called_once()
         retry.assert_not_called()
+
+
+def test_queue_enabled_without_delivery_never_claims():
+    with patch.object(worker, "SessionLocal") as sessions:
+        assert not worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=False))
+        sessions.begin.assert_not_called()

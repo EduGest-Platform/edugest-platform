@@ -40,6 +40,16 @@ def enqueue_academic_notification(
     return message_id
 
 
+def list_notification_recipients(db: Session, principal: Principal, *, cohort_id: str):
+    require_cohort(db, principal, EMAIL_SEND_PERMISSION, cohort_id)
+    return db.execute(
+        select(Enrollment.id.label("enrollment_id"), Person.display_name)
+        .join(Person, Person.id == Enrollment.person_id)
+        .where(Enrollment.cohort_id == cohort_id, Enrollment.estado == "activa")
+        .order_by(Person.display_name, Enrollment.id)
+    ).all()
+
+
 @dataclass(frozen=True)
 class NotificationHistoryItem:
     message_id: UUID

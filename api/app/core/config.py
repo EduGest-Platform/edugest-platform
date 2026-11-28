@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     # Institutional email is opt-in; SMTP is the initial transport.
     email_enabled: bool = False
+    email_delivery_enabled: bool = False
     email_smtp_host: str | None = None
     email_smtp_port: int = Field(default=587, ge=1, le=65535)
     email_smtp_security: Literal["starttls", "tls"] = "starttls"
@@ -50,9 +51,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_email_configuration(self) -> "Settings":
-        if self.email_enabled:
-            if not self.email_smtp_host or not self.email_smtp_host.strip():
-                raise ValueError("Email requires an SMTP host")
+        if self.email_delivery_enabled:
+            if not self.email_enabled or self.environment != "local" or self.email_smtp_host not in {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError("Email delivery is limited to a local SMTP test sink")
             if not self.email_from_address or not self.email_from_address.strip():
                 raise ValueError("Email requires a sender address")
             if any(c in self.email_from_address for c in "\r\n"):

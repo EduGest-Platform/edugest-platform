@@ -10,7 +10,7 @@ NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
 def config(enabled=True, timeout=15):
-    return SimpleNamespace(email_enabled=enabled, email_timeout_seconds=timeout)
+    return SimpleNamespace(email_enabled=enabled, email_delivery_enabled=enabled, email_timeout_seconds=timeout)
 
 
 def test_disabled_cycle_does_not_access_database():
