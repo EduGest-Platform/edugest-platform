@@ -31,7 +31,9 @@ try {
   const page = await newBrowser()
   await page.initScript(`(() => {
     const fetchRequest = window.fetch.bind(window);
-    const intake = window.manualIntakeTest = { delayCalls: false, rejectSubmission: false, summaryReads: 0 };
+    const intake = window.manualIntakeTest = {
+      delayCalls: false, rejectSubmission: false, dropConfirmedResponse: false, committedStatus: null, summaryReads: 0,
+    };
     window.fetch = (request, options) => {
       const path = new URL(request.url ?? request, location.href).pathname;
       if (path.endsWith('/summary')) intake.summaryReads++;
@@ -46,6 +48,15 @@ try {
       if (path === '/api/v1/manual-intake/applications' && intake.rejectSubmission) {
         intake.rejectSubmission = false;
         return Promise.reject(new TypeError('Synthetic connection loss'));
+      }
+      if (path === '/api/v1/manual-intake/applications' && intake.dropConfirmedResponse) {
+        intake.dropConfirmedResponse = false;
+        return fetchRequest(request, options).then(async response => {
+          intake.committedStatus = response.status;
+          if (response.status !== 201) return response;
+          await response.body?.cancel();
+          throw new TypeError('Synthetic connection loss after the API accepted the application');
+        });
       }
       return fetchRequest(request, options);
     };
@@ -147,6 +158,15 @@ try {
       && document.querySelector('[data-intake-result]')?.textContent.includes('confirmar')`))
   requireCheck('An unconfirmed send triggers a fresh indicator read',
     await waitFor(page, `window.manualIntakeTest.summaryReads > ${summaryReads}`))
+  await page.ev('window.manualIntakeTest.dropConfirmedResponse = true')
+  requireCheck('Submit an application whose committed response is lost', await page.click('Registrar'))
+  requireCheck('The API created the application before the response was lost',
+    await waitFor(page, 'window.manualIntakeTest.committedStatus === 201'))
+  requireCheck('Recovery preserves the draft and avoids showing a receipt without a response', await waitFor(page,
+    `document.querySelector('#manual-email').value.startsWith('unconfirmed.') && !${locked}
+      && document.querySelector('[data-intake-result]')?.textContent.includes('confirmar')
+      && !document.querySelector('[data-intake-result]')?.textContent.includes('Candidatura registrada con el código')`))
+  requireCheck('The refreshed totals include the committed application exactly once', await waitFor(page, total(52)))
   requireCheck('No uncaught browser exceptions', errors.length === 0)
 } catch (error) {
   check('Coordination dashboard journey completes', false, error instanceof Error ? error.message : 'Unknown error')
