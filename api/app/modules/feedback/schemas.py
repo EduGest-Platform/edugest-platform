@@ -68,6 +68,8 @@ class FeedbackQueueItem(BaseModel):
     revision: int
     submitted_at: datetime
     has_check_results: bool
+    latest_status: Literal["draft", "approved"] | None
+    latest_revision: int | None
 
 
 class FeedbackQueue(BaseModel):

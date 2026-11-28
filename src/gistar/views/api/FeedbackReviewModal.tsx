@@ -29,8 +29,9 @@ function FeedbackVersionEvidence({ draft }: { draft: Draft }) {
   )
 }
 
-export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
+export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersionsRead }: {
   item: QueueItem; onClose: () => void; onBlockedChange: (blocked: boolean) => void
+  onVersionsRead: (versions: Schemas['FeedbackDraftList']) => void
 }) {
   const [versions, setVersions] = useState<Schemas['FeedbackDraftList']>()
   const [attempt, setAttempt] = useState(0)
@@ -73,6 +74,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
       if (controller.signal.aborted) return
       if (result.data) {
         setVersions(result.data)
+        onVersionsRead(result.data)
         setUncertain(false)
       }
       else setError(problemText(describeApiError(result.response.status, result.error)))
@@ -80,7 +82,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange }: {
       if (!controller.signal.aborted) setError('No se pudieron cargar las versiones del feedback.')
     })
     return () => controller.abort()
-  }, [item.submission_id, attempt])
+  }, [item.submission_id, attempt, onVersionsRead])
 
   function reload() {
     setVersions(undefined)

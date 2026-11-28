@@ -85,7 +85,8 @@ try {
     await page.waitText('Entregas') && await prepareSubmission(enrollmentId))
   requireCheck('The delivery review can be opened', await page.nav('Entregas') &&
     await page.waitText('Entregas para revisar') && await page.set('#feedback-cohort', 'COH-IA') &&
-    await page.waitText(title) && await page.click('Revisar feedback', `(${submissionRow})`) &&
+    await page.waitText(title) && await page.ev(`(${submissionRow})?.textContent.includes('Sin borrador')`) &&
+    await page.click('Revisar feedback', `(${submissionRow})`) &&
     await page.waitText('Generar borrador'))
   requireCheck('Draft generation stays open after the server commits',
     await page.click('Generar borrador', dialog) && await waitForWrite(page, 0) && await tryDismiss(page, '#feedback-cohort'))
@@ -160,6 +161,8 @@ try {
   requireCheck('Reopening reads the committed version without another write',
     await page.click('Revisar feedback', `(${submissionRow})`) &&
     await page.waitText('Versión 2 · Publicada') && await page.ev('window.delayedWrites.length === 3'))
+  requireCheck('The queue shows the published status after reconciliation',
+    await page.ev(`(${submissionRow})?.textContent.includes('Feedback publicado')`))
   requireCheck('After approval the learner sees the exact published version on refresh',
     await learner.click('Actualizar feedback', `(${learnerCard})`) && await learner.waitText(feedbackNote) &&
     await learner.ev(`(() => {

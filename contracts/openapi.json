@@ -3464,6 +3464,32 @@
             "title": "Has Check Results",
             "type": "boolean"
           },
+          "latest_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Revision"
+          },
+          "latest_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Status"
+          },
           "learner_name": {
             "title": "Learner Name",
             "type": "string"
@@ -3489,7 +3515,9 @@
           "learner_name",
           "revision",
           "submitted_at",
-          "has_check_results"
+          "has_check_results",
+          "latest_status",
+          "latest_revision"
         ],
         "title": "FeedbackQueueItem",
         "type": "object"

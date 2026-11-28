@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, errorMessage, type Schemas } from '../../../shared/api/client'
 import { useGistar } from '../../store'
 import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
@@ -8,12 +8,31 @@ import { FeedbackReviewModal } from './FeedbackReviewModal'
 
 const PAGE_SIZE = 25
 
+function feedbackLabel(item: Schemas['FeedbackQueueItem']) {
+  if (!item.latest_status) return 'Sin borrador'
+  if (item.latest_revision !== item.revision) return 'Feedback de una revisión anterior'
+  return item.latest_status === 'approved' ? 'Feedback publicado' : 'Borrador pendiente'
+}
+
 function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBlockedChange: (blocked: boolean) => void }) {
   const [data, setData] = useState<Schemas['FeedbackQueue']>()
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Schemas['FeedbackQueueItem'] | null>(null)
+
+  const updateFeedbackState = useCallback((versions: Schemas['FeedbackDraftList']) => {
+    const latest = versions.items.at(-1)
+    setData(current => current && {
+      ...current,
+      items: current.items.map(item => item.submission_id === versions.submission_id ? {
+        ...item,
+        revision: versions.current_revision,
+        latest_status: latest?.status ?? null,
+        latest_revision: latest?.submission_revision ?? null,
+      } : item),
+    })
+  }, [])
 
   useEffect(() => {
     setData(undefined)
@@ -41,7 +60,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
           {data.items.map(item => <li key={item.submission_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
             <div>
               <p className="font-medium">{item.assignment_title} · {item.learner_name}</p>
-              <p className="text-sm text-muted">Revisión {item.revision}{!item.has_check_results && ' · Sin resultados de tests'}</p>
+              <p className="text-sm text-muted">Revisión {item.revision}{!item.has_check_results && ' · Sin resultados de tests'} · {feedbackLabel(item)}</p>
             </div>
             <Button variant="ghost" onClick={() => setSelected(item)}>Revisar feedback</Button>
           </li>)}
@@ -51,7 +70,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
           <Button variant="ghost" disabled={offset + PAGE_SIZE >= data.total} onClick={() => setOffset(offset + PAGE_SIZE)}>Siguiente</Button>
         </nav>}
       </>}
-      {selected && <FeedbackReviewModal item={selected} onClose={() => setSelected(null)} onBlockedChange={onBlockedChange} />}
+      {selected && <FeedbackReviewModal item={selected} onVersionsRead={updateFeedbackState} onClose={() => setSelected(null)} onBlockedChange={onBlockedChange} />}
     </Card>
   )
 }

@@ -5,7 +5,9 @@ import uuid
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
+from app.core import audit
 from app.core.deps import DB, CurrentPrincipal
+from app.modules.feedback.models import FeedbackDraft
 from app.modules.feedback.schemas import ApproveIn, DraftEdit, FeedbackDraftList, FeedbackDraftOut, FeedbackQueue, FeedbackQueueItem, PublishedFeedback
 from app.modules.feedback.service import approve, draft_out, edit, generate, load_draft, published, published_out, versions
 from app.modules.identity.models import Person
@@ -32,16 +34,39 @@ def list_feedback_queue(p: CurrentPrincipal, db: DB, cohort_id: str, limit: int 
         .join(Assignment, Assignment.id == Submission.assignment_id)
         .join(Enrollment, Enrollment.id == Submission.enrollment_id)
         .join(Person, Person.id == Enrollment.person_id)
-        .where(Assignment.cohort_id == cohort_id, Enrollment.cohort_id == cohort_id, Assignment.status == "published")
+        .where(Assignment.cohort_id == cohort_id, Enrollment.cohort_id == cohort_id,
+               Enrollment.estado == "activa", Assignment.status == "published")
     )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = db.execute(query.order_by(Submission.submitted_at.desc(), Submission.id).offset(offset).limit(limit))
-    return FeedbackQueue(total=total, items=[
-        FeedbackQueueItem(submission_id=submission.id, assignment_title=title, learner_name=name,
-                          revision=submission.revision, submitted_at=submission.submitted_at,
-                          has_check_results=bool((submission.check_results or {}).get("total")))
-        for submission, title, name in rows
-    ])
+    rows = db.execute(query.order_by(Submission.submitted_at.desc(), Submission.id).offset(offset).limit(limit)).all()
+    latest = {}
+    if rows:
+        latest_versions = (
+            select(FeedbackDraft.submission_id, func.max(FeedbackDraft.version).label("version"))
+            .where(FeedbackDraft.submission_id.in_([submission.id for submission, _, _ in rows]))
+            .group_by(FeedbackDraft.submission_id)
+            .subquery()
+        )
+        drafts = db.execute(
+            select(FeedbackDraft.submission_id, FeedbackDraft.status, FeedbackDraft.submission_revision)
+            .join(latest_versions, (FeedbackDraft.submission_id == latest_versions.c.submission_id)
+                  & (FeedbackDraft.version == latest_versions.c.version))
+        )
+        latest = {submission_id: (status, revision) for submission_id, status, revision in drafts}
+
+    items = []
+    for submission, title, name in rows:
+        status, revision = latest.get(submission.id, (None, None))
+        items.append(FeedbackQueueItem(
+            submission_id=submission.id, assignment_title=title, learner_name=name,
+            revision=submission.revision, submitted_at=submission.submitted_at,
+            has_check_results=bool((submission.check_results or {}).get("total")),
+            latest_status=status, latest_revision=revision,
+        ))
+
+    audit.record(db, p, "feedback.queue_viewed", "cohort", cohort_id, offset=offset, limit=limit)
+    db.commit()
+    return FeedbackQueue(total=total, items=items)
 
 
 @router.post("/submissions/{submission_id}/feedback-drafts", response_model=FeedbackDraftOut, status_code=201,

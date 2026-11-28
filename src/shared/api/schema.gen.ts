@@ -3166,6 +3166,10 @@ export interface components {
             assignment_title: string;
             /** Has Check Results */
             has_check_results: boolean;
+            /** Latest Revision */
+            latest_revision: number | null;
+            /** Latest Status */
+            latest_status: ("draft" | "approved") | null;
             /** Learner Name */
             learner_name: string;
             /** Revision */
