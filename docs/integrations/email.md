@@ -24,12 +24,19 @@ Invitaciones Zoom (KAN-276), recordatorios automáticos, comunicaciones masivas,
 
 ### Release boundary / Límite de entrega
 
-ES — Habilitar la cola no habilita el envío. El worker exige una segunda opción desactivada por defecto y la configuración solo admite un servidor SMTP local de pruebas. Las credenciales del worker no se pasan a la API. Antes de activar el envío institucional quedan por aprobar contenido y cuotas, definir retención, comprobar identidad y permisos al entregar y resolver la recuperación si se pierde la sesión original del navegador.
+ES — Habilitar la cola no habilita el envío. El worker exige una segunda opción desactivada por defecto y la configuración solo admite un servidor SMTP local de pruebas. Las credenciales del worker no se pasan a la API. Antes de activar el envío institucional quedan por aprobar contenido y cuotas, definir retención, validar con Producto la política de entrega y resolver la recuperación si se pierde la sesión original del navegador.
 
-EN — Enabling the queue does not enable delivery. The worker requires a separate, default-off setting, and configuration accepts only a local SMTP test sink. Worker credentials are kept out of the API. Institutional delivery still requires approved content and quotas, retention, delivery-time identity and authorization checks, and recovery after loss of the original browser session.
+EN — Enabling the queue does not enable delivery. The worker requires a separate, default-off setting, and configuration accepts only a local SMTP test sink. Worker credentials are kept out of the API. Institutional delivery still requires approved content and quotas, retention, Product acceptance of the delivery policy, and recovery after loss of the original browser session.
 
 ### Migration coordination / Coordinación de migraciones
 
 ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
 
 EN — Proposed order: integrate #278 before #276. When preparing #276 against the updated `dev`, join both Alembic heads, regenerate OpenAPI and the client, and verify upgrade, drift and downgrade on disposable PostgreSQL.
+
+
+### Delivery eligibility and idempotency / Elegibilidad e idempotencia
+
+ES — El worker comprueba antes de enviar que la matrícula original sigue activa en la cohorte, la dirección coincide y quien solicitó el aviso conserva el permiso. Si cambia alguno de esos datos o una fila antigua carece de matrícula verificable, el aviso se cancela con auditoría sin registrar dirección ni contenido. La comprobación se realiza antes de SMTP. La clave es única por remitente, y el reintento del worker conserva la hora solicitada originalmente.
+
+EN — Before sending, the worker verifies the original active enrollment and cohort, the address, and the requesting sender's current permission. It cancels and audits ineligible notifications and legacy rows without a verifiable enrollment, without logging addresses or message content. It checks before SMTP. The key is unique per sender, and worker retries preserve the original requested schedule.

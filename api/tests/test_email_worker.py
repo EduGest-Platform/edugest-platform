@@ -26,6 +26,7 @@ def test_worker_outcomes(error, outcome, retry):
     with (
         patch.object(worker, "SessionLocal") as sessions,
         patch.object(worker, "claim_next", return_value=item),
+        patch.object(worker, "may_deliver", return_value=True),
         patch.object(worker, "finish_claim") as finish,
         patch.object(worker, "schedule_retry") as schedule,
         patch.object(worker, "send_email") as send,
@@ -72,6 +73,7 @@ def test_claim_commit_failure_never_sends():
     with (
         patch.object(worker, "SessionLocal") as sessions,
         patch.object(worker, "claim_next", return_value=item),
+        patch.object(worker, "may_deliver", return_value=True),
         patch.object(worker, "send_email") as send,
         patch.object(worker, "finish_claim") as finish,
     ):
@@ -91,6 +93,7 @@ def test_result_commit_failure_does_not_resend():
     with (
         patch.object(worker, "SessionLocal") as sessions,
         patch.object(worker, "claim_next", return_value=item),
+        patch.object(worker, "may_deliver", return_value=True),
         patch.object(worker, "send_email") as send,
         patch.object(worker, "finish_claim"),
         patch.object(worker, "schedule_retry") as retry,
@@ -108,3 +111,20 @@ def test_queue_enabled_without_delivery_never_claims():
     with patch.object(worker, "SessionLocal") as sessions:
         assert not worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=False))
         sessions.begin.assert_not_called()
+
+
+def test_revoked_delivery_is_cancelled_without_contacting_provider():
+    item = SimpleNamespace(id=uuid4(), cohort_id="synthetic-cohort", attempts=1, claimed_at=object())
+    with (
+        patch.object(worker, "SessionLocal"),
+        patch.object(worker, "claim_next", return_value=item),
+        patch.object(worker, "may_deliver", return_value=False),
+        patch.object(worker.audit, "record") as audit,
+        patch.object(worker, "send_email") as send,
+    ):
+        assert worker.process_one(SimpleNamespace(email_enabled=True, email_delivery_enabled=True))
+    assert item.status == "cancelled"
+    assert item.attempts == 0 and item.claimed_at is None
+    assert item.error_code == "delivery_eligibility_changed"
+    assert audit.call_args.args[2] == "email.delivery_cancelled"
+    send.assert_not_called()

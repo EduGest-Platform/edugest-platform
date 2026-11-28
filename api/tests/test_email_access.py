@@ -12,10 +12,10 @@ from app.modules.email import access
 def setup():
     db = MagicMock()
     principal = SimpleNamespace(user=SimpleNamespace(id=uuid4()))
-    enrollment = SimpleNamespace(cohort_id="synthetic-cohort", estado="activa", person_id=uuid4())
+    enrollment = SimpleNamespace(id=uuid4(), cohort_id="synthetic-cohort", estado="activa", person_id=uuid4())
     person = SimpleNamespace(email="student@example.invalid")
     db.get.side_effect = [enrollment, person]
-    args = dict(cohort_id=enrollment.cohort_id, enrollment_id=uuid4(),
+    args = dict(cohort_id=enrollment.cohort_id, enrollment_id=enrollment.id,
                 idempotency_key="synthetic-notification", topic="Synthetic class",
                 available_at=datetime(2027, 1, 1, tzinfo=timezone.utc))
     return db, principal, enrollment, person, args
@@ -30,6 +30,7 @@ def test_scoped_notification_resolves_recipient_and_audits():
         result = access.enqueue_academic_notification(db, principal, **args)
     require.assert_called_once_with(db, principal, "email.send", enrollment.cohort_id)
     assert enqueue.call_args.kwargs["recipient"] == person.email
+    assert enqueue.call_args.kwargs["enrollment_id"] == enrollment.id
     assert enqueue.call_args.kwargs["created_by"] == principal.user.id
     assert result == enqueue.return_value
     record.assert_called_once_with(db, principal, "email.enqueue_requested", "email_outbox",

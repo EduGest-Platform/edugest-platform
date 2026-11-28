@@ -14,7 +14,7 @@ from app.modules.email.templates import RenderedEmail
 
 def enqueue(
     db: Session, *, idempotency_key: str, cohort_id: str, created_by: UUID,
-    recipient: str, rendered: RenderedEmail, available_at: datetime,
+    recipient: str, rendered: RenderedEmail, available_at: datetime, enrollment_id: UUID | None = None,
 ) -> UUID:
     """Persist a trusted rendered message; caller owns transaction and authorization."""
     if not idempotency_key.strip() or len(idempotency_key) > 128:
@@ -32,21 +32,23 @@ def enqueue(
         raise ValueError("Invalid message body")
     values = dict(
         idempotency_key=idempotency_key, cohort_id=cohort_id, created_by=created_by,
-        recipient=recipient, subject=rendered.subject, text_body=rendered.text,
-        html_body=rendered.html, available_at=available_at,
+        enrollment_id=enrollment_id, recipient=recipient, subject=rendered.subject, text_body=rendered.text,
+        html_body=rendered.html,
     )
     statement = (
         insert(EmailOutbox)
-        .values(**values, id=uuid4(), status="pending", attempts=0, created_at=utcnow())
-        .on_conflict_do_nothing(index_elements=[EmailOutbox.idempotency_key])
+        .values(**values, available_at=available_at, requested_available_at=available_at,
+                id=uuid4(), status="pending", attempts=0, created_at=utcnow())
+        .on_conflict_do_nothing(constraint="uq_email_outbox_sender_key")
         .returning(EmailOutbox.id)
     )
     inserted = db.execute(statement).scalar_one_or_none()
     if inserted is not None:
         return inserted
     existing = db.scalars(
-        select(EmailOutbox).where(EmailOutbox.idempotency_key == idempotency_key)
+        select(EmailOutbox).where(EmailOutbox.created_by == created_by, EmailOutbox.idempotency_key == idempotency_key)
     ).one()
-    if any(getattr(existing, key) != value for key, value in values.items()):
+    original_schedule = existing.requested_available_at or existing.available_at
+    if original_schedule != available_at or any(getattr(existing, key) != value for key, value in values.items()):
         raise ValueError("Idempotency key conflict")
     return existing.id

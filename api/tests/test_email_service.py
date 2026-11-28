@@ -24,7 +24,8 @@ def existing(values):
     data = dict(values)
     rendered = data.pop("rendered")
     return SimpleNamespace(**data, id=uuid4(), subject=rendered.subject,
-                           text_body=rendered.text, html_body=rendered.html)
+                           text_body=rendered.text, html_body=rendered.html,
+                           enrollment_id=None, requested_available_at=values["available_at"])
 
 
 def test_enqueue_new():
@@ -42,6 +43,8 @@ def test_identical_request_reuses_id():
     message = existing(values)
     db.execute.return_value.scalar_one_or_none.return_value = None
     db.scalars.return_value.one.return_value = message
+    assert enqueue(db, **values) == message.id
+    message.available_at = message.available_at.replace(minute=5)
     assert enqueue(db, **values) == message.id
 
 

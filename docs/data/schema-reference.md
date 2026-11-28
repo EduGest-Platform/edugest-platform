@@ -125,6 +125,7 @@ erDiagram
         UUID id PK
         VARCHAR cohort_id FK
         UUID created_by FK
+        UUID enrollment_id FK
     }
     enrollment {
         UUID id PK
@@ -287,6 +288,7 @@ erDiagram
     app_user |o--o{ discussion_thread : resolved_by
     cohort ||--o{ email_outbox : cohort_id
     app_user ||--o{ email_outbox : created_by
+    enrollment |o--o{ email_outbox : enrollment_id
     application |o--o{ enrollment : application_id
     cohort ||--o{ enrollment : cohort_id
     app_user |o--o{ enrollment : documentation_accredited_by
@@ -956,6 +958,7 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | idempotency_key | VARCHAR(128) | no | — | — |
 | cohort_id | VARCHAR(20) | no | cohort.id | — |
 | created_by | UUID | no | app_user.id | — |
+| enrollment_id | UUID | sí / yes | enrollment.id | — |
 | recipient | VARCHAR(320) | no | — | — |
 | subject | VARCHAR(200) | no | — | — |
 | text_body | TEXT | no | — | — |
@@ -963,6 +966,7 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | status | VARCHAR(16) | no | — | application (not evaluated / sin evaluar) |
 | attempts | INTEGER | no | — | application (not evaluated / sin evaluar) |
 | available_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| requested_available_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
 | created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
 | claimed_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
 | sent_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
@@ -976,7 +980,9 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 
 - FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
-- UNIQUE `unnamed`: `idempotency_key`
+- FK `unnamed`: `(enrollment_id) -> (enrollment.id)`; ON DELETE `SET NULL`; ON UPDATE `NO ACTION`
+
+- UNIQUE `uq_email_outbox_sender_key`: `created_by, idempotency_key`
 
 - INDEX `ix_email_outbox_cohort_id`: `email_outbox.cohort_id`
 

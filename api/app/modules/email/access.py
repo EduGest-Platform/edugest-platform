@@ -9,11 +9,12 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.authz import Principal
 from app.core.errors import UserFacingError
+from app.modules.catalog.models import Cohort
 from app.modules.email.models import EmailOutbox
 from app.modules.email.service import enqueue
 from app.modules.email.templates import academic_notification
-from app.modules.identity.models import Person
-from app.modules.learning.access import require_cohort
+from app.modules.identity.models import Person, RoleAssignment, User
+from app.modules.learning.access import cohort_scope, require_cohort
 from app.modules.learning.models import Enrollment
 
 EMAIL_SEND_PERMISSION = "email.send"
@@ -32,12 +33,35 @@ def enqueue_academic_notification(
         raise UserFacingError(404, "recipient_not_found", "No encontramos el destinatario.")
     message_id = enqueue(
         db, idempotency_key=idempotency_key, cohort_id=cohort_id,
-        created_by=principal.user.id, recipient=person.email,
+        created_by=principal.user.id, recipient=person.email, enrollment_id=enrollment.id,
         rendered=academic_notification(topic=topic), available_at=available_at,
     )
     audit.record(db, principal, "email.enqueue_requested", "email_outbox", str(message_id),
                  cohort_id=cohort_id)
     return message_id
+
+
+def may_deliver(db: Session, item: EmailOutbox) -> bool:
+    """Revalidate the original enrollment, address and sender immediately before SMTP."""
+    if item.enrollment_id is None:
+        return False
+    enrollment = db.get(Enrollment, item.enrollment_id)
+    if enrollment is None or enrollment.cohort_id != item.cohort_id or enrollment.estado != "activa":
+        return False
+    person = db.get(Person, enrollment.person_id)
+    if person is None or person.email != item.recipient:
+        return False
+
+    sender = db.get(User, item.created_by)
+    if sender is None or not sender.is_active:
+        return False
+    assignments = list(db.scalars(select(RoleAssignment).where(
+        RoleAssignment.user_id == sender.id, RoleAssignment.revoked_at.is_(None),
+    )))
+    cohort = db.get(Cohort, item.cohort_id)
+    return cohort is not None and Principal(user=sender, assignments=assignments).can(
+        EMAIL_SEND_PERMISSION, cohort_scope(cohort),
+    )
 
 
 def list_notification_recipients(db: Session, principal: Principal, *, cohort_id: str):
