@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardList,
   IdCard,
   ClipboardCheck,
@@ -32,13 +33,13 @@ export const ROLES: Record<Role, string> = {
 }
 
 export const MENUS: Record<Role, View[]> = {
-  admin: ['dashboard', 'calendario', 'programas', 'competencias', 'rubricas', 'auditoria'],
-  docente: ['dashboard', 'cohortes', 'analitica', 'calendario', 'alumnado', 'competencias', 'rubricas', 'entregas', 'asistencia', 'alertas', 'candidaturas', 'asistente'],
-  coder: ['dashboard', 'calendario', 'progreso', 'entregas', 'asistente'],
-  aspirante: ['dashboard', 'calendario', 'inscripcion', 'candidatura'],
-  fundacion: ['dashboard', 'calendario', 'candidaturas', 'alertas'],
-  seleccion: ['dashboard', 'calendario', 'candidaturas'],
-  coordinacion: ['dashboard', 'calendario', 'cohortes'],
+  admin: ['dashboard', 'eventos', 'calendario', 'programas', 'competencias', 'rubricas', 'auditoria'],
+  docente: ['dashboard', 'cohortes', 'analitica', 'eventos', 'calendario', 'alumnado', 'competencias', 'rubricas', 'entregas', 'asistencia', 'alertas', 'candidaturas', 'asistente'],
+  coder: ['dashboard', 'eventos', 'calendario', 'progreso', 'entregas', 'asistente'],
+  aspirante: ['dashboard', 'eventos', 'calendario', 'inscripcion', 'candidatura'],
+  fundacion: ['dashboard', 'eventos', 'calendario', 'candidaturas', 'alertas'],
+  seleccion: ['dashboard', 'eventos', 'calendario', 'candidaturas'],
+  coordinacion: ['dashboard', 'eventos', 'calendario', 'cohortes'],
 }
 
 /** Views reachable by drill-down but not listed in the menu. */
@@ -47,7 +48,9 @@ export const EXTRA_VIEWS: Partial<Record<Role, View[]>> = { docente: ['ficha'] }
 const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
   coder: ['candidatura'],
   // KAN-275 (PO 27/11/2026): administration registers applications from the screen too.
-  admin: ['candidaturas'],
+  admin: ['candidaturas', 'tablero'],
+  fundacion: ['tablero'],
+  seleccion: ['tablero'],
 }
 
 export const menuFor = (role: Role, apiMode: boolean): View[] =>
@@ -60,6 +63,7 @@ export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   dashboard: { label: 'Inicio', icon: Home },
   analitica: { label: 'Analítica del grupo', icon: BarChart3 },
   calendario: { label: 'Calendario', icon: CalendarDays },
+  eventos: { label: 'Eventos', icon: CalendarRange },
   rubricas: { label: 'Rúbricas', icon: ClipboardList },
   ficha: { label: 'Ficha del coder', icon: IdCard },
   programas: { label: 'Programas', icon: LayoutGrid },
@@ -74,6 +78,7 @@ export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   inscripcion: { label: 'Inscripción', icon: PenLine },
   candidatura: { label: 'Mi candidatura', icon: UserRoundCheck },
   candidaturas: { label: 'Candidaturas', icon: GraduationCap },
+  tablero: { label: 'Tablero de programas', icon: ClipboardList },
   cohortes: { label: 'Cohortes', icon: BookOpen },
 }
 

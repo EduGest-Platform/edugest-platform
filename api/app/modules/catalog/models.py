@@ -26,6 +26,7 @@ class Call(Base):
         CheckConstraint("silence_warning_contacts BETWEEN 1 AND silence_max_contacts", name="ck_call_silence_warning_contacts"),
         CheckConstraint("selection_quorum BETWEEN 1 AND 5", name="ck_call_selection_quorum"),
         CheckConstraint("seat_reuse_months BETWEEN 0 AND 24", name="ck_call_seat_reuse_months"),
+        CheckConstraint("released_places_open >= 0", name="ck_call_released_places_open"),
         CheckConstraint("publication_state IN ('draft','published')", name="ck_call_publication_state"),
         CheckConstraint("publication_version >= 1", name="ck_call_publication_version"),
     )
@@ -48,6 +49,8 @@ class Call(Base):
     selection_quorum: Mapped[int] = mapped_column(Integer, default=2, server_default=text("2"))
     # KAN-164 (PO 26/11/2026): months after the start of a cohort during which a released place may be filled.
     seat_reuse_months: Mapped[int] = mapped_column(Integer, default=3, server_default=text("3"))
+    # KAN-164: places freed by a departure and not filled again. They have a reuse deadline; never-filled ones do not.
+    released_places_open: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     # Editorial visibility is independent of whether applications are open or closed.
     publication_state: Mapped[str] = mapped_column(String(10), default="draft", server_default="draft")
     publication_version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))

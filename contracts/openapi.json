@@ -275,6 +275,17 @@
             "title": "Requested By",
             "type": "string"
           },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
           "requested_role": {
             "title": "Requested Role",
             "type": "string"
@@ -358,6 +369,64 @@
         "title": "AccessReview",
         "type": "object"
       },
+      "AccessRevoke": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_id": {
+            "description": "Assignment observed before administrative confirmation.",
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "confirm": {
+            "description": "Explicit administrative confirmation of the echoed role and scope.",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "requested_role": {
+            "enum": [
+              "admin",
+              "captacion",
+              "seleccion",
+              "docente",
+              "coordinacion"
+            ],
+            "title": "Requested Role",
+            "type": "string"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "scope_type": {
+            "enum": [
+              "global",
+              "program",
+              "call",
+              "cohort"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_role",
+          "scope_type",
+          "confirm",
+          "assignment_id"
+        ],
+        "title": "AccessRevoke",
+        "type": "object"
+      },
       "AdmissionWithdrawalOut": {
         "properties": {
           "actor": {
@@ -411,13 +480,13 @@
         },
         "required": [
           "id",
-          "application_id",
           "enrollment_id",
           "cohort_id",
           "kind",
           "reason",
           "actor",
-          "occurred_at"
+          "occurred_at",
+          "application_id"
         ],
         "title": "AdmissionWithdrawalOut",
         "type": "object"
@@ -437,6 +506,26 @@
           "reason"
         ],
         "title": "AdmissionWithdrawalWrite",
+        "type": "object"
+      },
+      "AlertReviewOut": {
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/RiskAlertOut"
+          },
+          "interventions": {
+            "items": {
+              "$ref": "#/components/schemas/InterventionOut"
+            },
+            "title": "Interventions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alert",
+          "interventions"
+        ],
+        "title": "AlertReviewOut",
         "type": "object"
       },
       "ApplicationCreate": {
@@ -1732,6 +1821,130 @@
         "title": "CallOut",
         "type": "object"
       },
+      "CallPlacesChangeOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "plazas_after": {
+            "title": "Plazas After",
+            "type": "integer"
+          },
+          "plazas_before": {
+            "title": "Plazas Before",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plazas_before",
+          "plazas_after",
+          "reason",
+          "actor",
+          "occurred_at"
+        ],
+        "title": "CallPlacesChangeOut",
+        "type": "object"
+      },
+      "CallPlacesOut": {
+        "properties": {
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "changes": {
+            "description": "Historial de cambios del número de plazas, del más antiguo al más reciente",
+            "items": {
+              "$ref": "#/components/schemas/CallPlacesChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "free_places": {
+            "description": "Plazas sin cubrir (nunca negativo)",
+            "title": "Free Places",
+            "type": "integer"
+          },
+          "occupied": {
+            "description": "Plazas ocupadas: admitidas sin renuncia ni baja",
+            "title": "Occupied",
+            "type": "integer"
+          },
+          "plazas": {
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "released_free_places": {
+            "description": "De las libres, las que vienen de una renuncia o baja y tienen plazo para ocuparse",
+            "title": "Released Free Places",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Número de cambios registrados; se envía como expected_version al cambiar las plazas",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "call_id",
+          "plazas",
+          "version",
+          "occupied",
+          "free_places",
+          "released_free_places",
+          "changes"
+        ],
+        "title": "CallPlacesOut",
+        "type": "object"
+      },
+      "CallPlacesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "description": "Versión que veía quien hace el cambio: evita pisar el de otra persona",
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "plazas": {
+            "description": "Número total de plazas de la convocatoria",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Motivo operativo. No incluir datos personales.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plazas",
+          "expected_version",
+          "reason"
+        ],
+        "title": "CallPlacesWrite",
+        "type": "object"
+      },
       "CallRequirementList": {
         "properties": {
           "call_id": {
@@ -2247,6 +2460,100 @@
         "title": "CommentList",
         "type": "object"
       },
+      "CommentMutationOut": {
+        "properties": {
+          "actor_user_id": {
+            "format": "uuid",
+            "title": "Actor User Id",
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo tras borrado lógico; no se expone el texto retenido",
+            "title": "Body"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "thread_id": {
+            "format": "uuid",
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "thread_version": {
+            "title": "Thread Version",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "thread_id",
+          "parent_id",
+          "actor_user_id",
+          "body",
+          "version",
+          "created_at",
+          "edited_at",
+          "deleted_at",
+          "thread_version"
+        ],
+        "title": "CommentMutationOut",
+        "type": "object"
+      },
       "CommentOut": {
         "properties": {
           "actor_user_id": {
@@ -2620,6 +2927,29 @@
           "assessed_at"
         ],
         "title": "CurrentLevel",
+        "type": "object"
+      },
+      "DiscussionProgram": {
+        "properties": {
+          "can_write": {
+            "title": "Can Write",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "can_write"
+        ],
+        "title": "DiscussionProgram",
         "type": "object"
       },
       "DocumentationHistory": {
@@ -3034,6 +3364,65 @@
         "title": "EnrollmentSubmissions",
         "type": "object"
       },
+      "EnrollmentWithdrawalOut": {
+        "description": "Answer of the enrollment route. It has no application id: teachers have no access to application dossiers.",
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.",
+            "enum": [
+              "renuncia",
+              "baja"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "enrollment_id",
+          "cohort_id",
+          "kind",
+          "reason",
+          "actor",
+          "occurred_at"
+        ],
+        "title": "EnrollmentWithdrawalOut",
+        "type": "object"
+      },
       "EventCreate": {
         "properties": {
           "canal": {
@@ -3306,6 +3695,95 @@
           "approved_at"
         ],
         "title": "FeedbackDraftOut",
+        "type": "object"
+      },
+      "FeedbackQueue": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackQueueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "FeedbackQueue",
+        "type": "object"
+      },
+      "FeedbackQueueItem": {
+        "properties": {
+          "assignment_title": {
+            "title": "Assignment Title",
+            "type": "string"
+          },
+          "has_check_results": {
+            "title": "Has Check Results",
+            "type": "boolean"
+          },
+          "latest_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Revision"
+          },
+          "latest_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Status"
+          },
+          "learner_name": {
+            "title": "Learner Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "submission_id": {
+            "format": "uuid",
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "assignment_title",
+          "learner_name",
+          "revision",
+          "submitted_at",
+          "has_check_results",
+          "latest_status",
+          "latest_revision"
+        ],
+        "title": "FeedbackQueueItem",
         "type": "object"
       },
       "FrameworkList": {
@@ -3623,6 +4101,82 @@
         "title": "IdentityReviewOut",
         "type": "object"
       },
+      "InterventionOut": {
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "contact",
+              "support",
+              "closure"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "note",
+          "occurred_at",
+          "actor"
+        ],
+        "title": "InterventionOut",
+        "type": "object"
+      },
+      "InterventionWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_state": {
+            "enum": [
+              "pending",
+              "in_review",
+              "closed"
+            ],
+            "title": "Expected State",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "contact",
+              "support",
+              "closure"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "note",
+          "expected_state"
+        ],
+        "title": "InterventionWrite",
+        "type": "object"
+      },
       "InvitationAccept": {
         "additionalProperties": false,
         "properties": {
@@ -3639,6 +4193,52 @@
           "token"
         ],
         "title": "InvitationAccept",
+        "type": "object"
+      },
+      "InvitationAccount": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "latest_invitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvitationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "active"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile State"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "profile_state",
+          "latest_invitation"
+        ],
+        "title": "InvitationAccount",
         "type": "object"
       },
       "InvitationCreate": {
@@ -3661,6 +4261,27 @@
           "user_id"
         ],
         "title": "InvitationCreate",
+        "type": "object"
+      },
+      "InvitationDirectory": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationAccount"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "InvitationDirectory",
         "type": "object"
       },
       "InvitationIssued": {
@@ -5834,6 +6455,166 @@
           "changed_at"
         ],
         "title": "RevisionOut",
+        "type": "object"
+      },
+      "RiskAlertList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RiskAlertOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "RiskAlertList",
+        "type": "object"
+      },
+      "RiskAlertOut": {
+        "properties": {
+          "abstention_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstention Reason"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "attendance_unknown_fraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Unknown Fraction"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "experimental_support_signal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experimental Support Signal"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "justified_absence_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justified Absence Days"
+          },
+          "learner_name": {
+            "title": "Learner Name",
+            "type": "string"
+          },
+          "mean_competency_level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Competency Level"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "review_state": {
+            "enum": [
+              "pending",
+              "in_review",
+              "closed"
+            ],
+            "title": "Review State",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scored",
+              "abstained"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "synthetic_only": {
+            "const": true,
+            "default": true,
+            "title": "Synthetic Only",
+            "type": "boolean"
+          },
+          "unjustified_absence_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unjustified Absence Days"
+          }
+        },
+        "required": [
+          "id",
+          "learner_name",
+          "model_version",
+          "cutoff",
+          "status",
+          "experimental_support_signal",
+          "abstention_reason",
+          "unjustified_absence_days",
+          "justified_absence_days",
+          "attendance_unknown_fraction",
+          "mean_competency_level",
+          "review_state",
+          "assigned_to"
+        ],
+        "title": "RiskAlertOut",
         "type": "object"
       },
       "RoleAssignmentOut": {
@@ -9681,6 +10462,125 @@
         ]
       }
     },
+    "/api/v1/calls/{call_id}/places": {
+      "get": {
+        "operationId": "get_call_places_api_v1_calls__call_id__places_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallPlacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Plazas de la convocatoria, cuántas están libres y el historial de cambios con su motivo",
+        "tags": [
+          "selection"
+        ]
+      },
+      "put": {
+        "operationId": "put_call_places_api_v1_calls__call_id__places_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallPlacesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallPlacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Menos plazas que las ocupadas, o cambiadas entretanto por otra persona"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cambiar el número de plazas, también con la cohorte en marcha. No promueve a nadie",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
     "/api/v1/calls/{call_id}/preselection-policy": {
       "get": {
         "operationId": "get_preselection_policy_api_v1_calls__call_id__preselection_policy_get",
@@ -11076,6 +11976,82 @@
         ]
       }
     },
+    "/api/v1/cohorts/{cohort_id}/feedback-queue": {
+      "get": {
+        "operationId": "list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Entregas de una cohorte para revisión de feedback docente",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
     "/api/v1/cohorts/{cohort_id}/progress-overview": {
       "get": {
         "operationId": "get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get",
@@ -11158,6 +12134,242 @@
         "summary": "Aggregate-only academic overview, never learner-level rows",
         "tags": [
           "learning"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/risk-alerts": {
+      "get": {
+        "operationId": "list_risk_alerts_api_v1_cohorts__cohort_id__risk_alerts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "in_review",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAlertList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o alerta no encontrada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Alertas sintéticas de una cohorte autorizada",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/risk-alerts/{alert_id}": {
+      "get": {
+        "operationId": "get_risk_alert_api_v1_cohorts__cohort_id__risk_alerts__alert_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o alerta no encontrada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evidencia e intervenciones de una alerta sintética",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/risk-alerts/{alert_id}/interventions": {
+      "post": {
+        "operationId": "record_intervention_api_v1_cohorts__cohort_id__risk_alerts__alert_id__interventions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterventionWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o alerta no encontrada"
+          },
+          "409": {
+            "description": "Alerta cerrada o estado de revisión desfasado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar intervención humana de apoyo o cerrar una alerta de revisión",
+        "tags": [
+          "risk"
         ]
       }
     },
@@ -11501,7 +12713,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommentOut"
+                  "$ref": "#/components/schemas/CommentMutationOut"
                 }
               }
             },
@@ -11566,7 +12778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommentOut"
+                  "$ref": "#/components/schemas/CommentMutationOut"
                 }
               }
             },
@@ -11598,6 +12810,42 @@
           }
         ],
         "summary": "Editar el comentario propio o moderar como administración con versión observada",
+        "tags": [
+          "discussions"
+        ]
+      }
+    },
+    "/api/v1/discussion-programs": {
+      "get": {
+        "operationId": "discussion_programs_api_v1_discussion_programs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscussionProgram"
+                  },
+                  "title": "Response Discussion Programs Api V1 Discussion Programs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso en el ámbito"
+          },
+          "404": {
+            "description": "Hilo o ámbito no encontrado"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Programas en los que la cuenta puede leer conversaciones generales",
         "tags": [
           "discussions"
         ]
@@ -11676,6 +12924,22 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "resolved",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resolved"
             }
           }
         ],
@@ -11927,7 +13191,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommentOut"
+                  "$ref": "#/components/schemas/CommentMutationOut"
                 }
               }
             },
@@ -12061,7 +13325,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdmissionWithdrawalOut"
+                  "$ref": "#/components/schemas/EnrollmentWithdrawalOut"
                 }
               }
             },
@@ -12071,7 +13335,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdmissionWithdrawalOut"
+                  "$ref": "#/components/schemas/EnrollmentWithdrawalOut"
                 }
               }
             },
@@ -12589,7 +13853,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {
@@ -12656,7 +13920,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {
@@ -13595,6 +14859,39 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "pending_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Pending Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "requested",
+                    "approved",
+                    "rejected",
+                    "applied",
+                    "revoked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
           }
         ],
         "responses": {
@@ -13925,6 +15222,154 @@
           }
         ],
         "summary": "Revisión administrativa distinta de quien solicita; aprobar no aplica roles",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/access-requests/{request_id}/revoke-access": {
+      "post": {
+        "operationId": "revoke_access_api_v1_staff_access_requests__request_id__revoke_access_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRevoke"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Global administration required"
+          },
+          "404": {
+            "description": "Request not found"
+          },
+          "409": {
+            "description": "Confirmation mismatch or revocation blocked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revocar de forma explícita la asignación verificada de una solicitud aplicada",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/invitation-accounts": {
+      "get": {
+        "operationId": "invitation_accounts_api_v1_staff_invitation_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDirectory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Administración global requerida"
+          },
+          "404": {
+            "description": "Invitación no encontrada"
+          },
+          "409": {
+            "description": "Cuenta/ficha no elegible o invitación ya utilizada"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Buscar cuentas internas elegibles y consultar su última invitación sin revelar el código",
         "tags": [
           "staff"
         ]
@@ -14332,7 +15777,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {

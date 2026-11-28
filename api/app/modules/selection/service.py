@@ -16,7 +16,7 @@ from app.modules.learning.models import Enrollment
 from app.modules.preselection.service import SELECTION_STAGES, STAGE_LABELS
 from app.modules.requirements.service import require_access
 from app.modules.selection.models import AdmissionWithdrawal, SelectionApproval, SelectionDecision
-from app.modules.selection.places import check_free_place, occupied_places
+from app.modules.selection.places import check_free_place, occupied_places, take_place
 from app.modules.selection.withdrawal_service import vacancy_notices
 from app.modules.selection.authority import signature_authority
 from app.modules.selection.schemas import (
@@ -268,6 +268,7 @@ def _apply(db: Session, actor: Principal, application: Application, call: Call, 
 
     enrollment: Enrollment | None = None
     if cohort:
+        take_place(db, call)
         enrollment = Enrollment(person_id=application.person_id, cohort_id=cohort.id, application_id=application.id, estado="activa")
         db.add(enrollment)
         db.flush()

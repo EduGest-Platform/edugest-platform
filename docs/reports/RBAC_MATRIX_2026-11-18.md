@@ -47,6 +47,15 @@ Authorization is **role + scope** (`Principal.can`, `Principal.require`, `Princi
 | `GET /manual-intake/calls` (KAN-275) | 401 | 403 | 403 | scope (filtered) | ✓ (global) | 403 | ✓ |
 | `POST /manual-intake/applications` (KAN-275) | 401 | 403 | 403 | scope | ✓ (global) | 403 | ✓ |
 
+**KAN-164 (27/11/2026):** pruebas en `api/tests/test_admission_withdrawal.py`, `test_seat_reuse.py` y `test_call_places.py` (no en la suite de matriz). La salida nunca la registra la propia persona admitida. / Tests live in those suites, not in the matrix suite. Nobody records their own departure.
+
+| Endpoint | Anonymous | Aspirante / Coder | Captación | Selección | Coordinación | Docente | Admin |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `POST /applications/{id}/admission-withdrawals` (KAN-164) | 401 | 403 | 403 | scope | ✓ (global) | scope (cohort) | ✓ |
+| `POST /enrollments/{id}/admission-withdrawals` (KAN-164) | 401 | 403 | 403 | scope | ✓ (global) | scope (cohort) | ✓ |
+| `GET` / `PUT /calls/{id}/seat-reuse-policy` (KAN-164) | 401 | 403 | scope | scope | ✓ (global) | 403 | ✓ |
+| `GET` / `PUT /calls/{id}/places` (KAN-164) | 401 | 403 | scope | scope | ✓ (global) | 403 | ✓ |
+
 Las filas de KAN-275 son posteriores a la verificación citada en la cabecera y en 3.3: su evidencia es el CI de la PR 277. / The KAN-275 rows postdate the verification cited in the header and in 3.3: their evidence is the CI of PR 277.
 
 Server-side rules worth keeping / Reglas de servidor a conservar:

@@ -28,13 +28,24 @@ def occupied_places(db: Session, call_id: str) -> int:
     )
 
 
-def released_places(db: Session, call_id: str) -> int:
-    """Admissions of the call that ended with a resignation or a withdrawal."""
-    return db.scalar(
-        select(func.count(func.distinct(Application.id))).select_from(Application)
-        .join(Enrollment, Enrollment.application_id == Application.id)
-        .where(Application.call_id == call_id, Enrollment.estado == "baja_voluntaria")
-    )
+def open_released_places(call: Call, occupied: int) -> int:
+    """Free places that come from a departure. Never more than the free places there are."""
+    return max(min(call.released_places_open, call.plazas - occupied), 0)
+
+
+def release_place(call: Call) -> None:
+    """Call with the call row locked."""
+    call.released_places_open += 1
+
+
+def take_place(db: Session, call: Call) -> None:
+    """Records an admission, before it is written. Never-filled places are used first. Call with the call row locked."""
+    if _needs_released_place(call, occupied_places(db, call.id)):
+        call.released_places_open = max(call.released_places_open - 1, 0)
+
+
+def _needs_released_place(call: Call, occupied: int) -> bool:
+    return occupied + open_released_places(call, occupied) >= call.plazas
 
 
 def add_months(day: date, months: int) -> date:
@@ -58,10 +69,9 @@ def check_free_place(db: Session, call: Call, cohort: Cohort, now: datetime) -> 
             f"La convocatoria ya tiene todas sus plazas cubiertas ({occupied} de {call.plazas}). "
             "Puedes dejar a la persona en lista de espera.",
         )
-    needs_released_place = occupied + released_places(db, call.id) >= call.plazas
     today = now.astimezone(ZoneInfo(cohort.timezone)).date()
     deadline = reuse_deadline(call, cohort)
-    if needs_released_place and today > deadline:
+    if _needs_released_place(call, occupied) and today > deadline:
         raise _conflict(
             "seat_reuse_closed",
             f"La plaza libre viene de una renuncia o baja, y el plazo para ocuparla en esta cohorte terminó el {deadline:%d/%m/%Y}. "

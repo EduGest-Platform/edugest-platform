@@ -22,6 +22,7 @@ EXPECTED_CALL_COLUMNS = {
     "silence_days", "silence_max_contacts", "silence_warning_contacts",  # KAN-153: per-call silence policy (30 days / 4 attempts / light alert at 2)
     "selection_quorum",  # Melissa round 3 Q11: people who must agree on a selection decision (default 2)
     "publication_state", "publication_version",  # KAN-226: editorial visibility, not application form versioning
+    "released_places_open",  # KAN-164: places freed by a departure and still vacant (a count, no personal data)
     "seat_reuse_months",  # KAN-164: months from the cohort start to fill a released place (default 3)
 }
 EXPECTED_APPLICATION_CREATE_FIELDS = {"call_id", "nombre", "email", "motivacion", "disponibilidad", "acepta_datos_sinteticos"}

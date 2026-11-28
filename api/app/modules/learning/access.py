@@ -63,5 +63,5 @@ def require_not_withdrawn(db: Session, enrollment: Enrollment) -> None:
     if reread_enrollment_locked(db, enrollment).estado == "baja_voluntaria":
         raise UserFacingError(
             status.HTTP_409_CONFLICT, "enrollment_withdrawn",
-            "Esta matrícula está de baja, así que no se registran evaluaciones ni entregas nuevas. El historial se conserva.",
+            "Esta matrícula está de baja, así que no se registran evaluaciones, entregas ni feedback nuevos. El historial se conserva.",
         )

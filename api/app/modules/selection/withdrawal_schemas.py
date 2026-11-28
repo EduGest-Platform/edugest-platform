@@ -18,9 +18,10 @@ class AdmissionWithdrawalWrite(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
-class AdmissionWithdrawalOut(BaseModel):
+class EnrollmentWithdrawalOut(BaseModel):
+    """Answer of the enrollment route. It has no application id: teachers have no access to application dossiers."""
+
     id: uuid.UUID
-    application_id: uuid.UUID
     enrollment_id: uuid.UUID
     cohort_id: str
     kind: WithdrawalKind = Field(
@@ -29,6 +30,10 @@ class AdmissionWithdrawalOut(BaseModel):
     reason: str
     actor: str | None
     occurred_at: datetime
+
+
+class AdmissionWithdrawalOut(EnrollmentWithdrawalOut):
+    application_id: uuid.UUID
 
 
 class VacancyNotice(BaseModel):

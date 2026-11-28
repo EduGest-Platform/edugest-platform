@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, Uuid, text
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, utcnow
@@ -57,6 +57,23 @@ class AdmissionWithdrawal(Base):
     enrollment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enrollment.id"))
     cohort_id: Mapped[str] = mapped_column(ForeignKey("cohort.id"))
     kind: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(String(500))
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CallPlacesChange(Base):
+    """KAN-164: append-only history of who changed the number of places of a call, when and why."""
+
+    __tablename__ = "call_places_change"
+    __table_args__ = (
+        CheckConstraint("plazas_before >= 0 AND plazas_after >= 0", name="ck_call_places_change_values"),
+        CheckConstraint("length(btrim(reason)) > 0", name="ck_call_places_change_reason"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    call_id: Mapped[str] = mapped_column(ForeignKey("call.id"), index=True)
+    plazas_before: Mapped[int] = mapped_column(Integer)
+    plazas_after: Mapped[int] = mapped_column(Integer)
     reason: Mapped[str] = mapped_column(String(500))
     actor_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

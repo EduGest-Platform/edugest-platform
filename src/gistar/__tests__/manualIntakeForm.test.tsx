@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { canOpen, menuFor } from '../config'
 import { emptyManualIntake, sendManualApplication, type IntakeOutcome } from '../manualIntake'
+import { GistarProvider } from '../store'
 import { ApiCoordinationDashboard } from '../views/api/ApiCoordinationDashboard'
 import { ManualIntakeFields } from '../views/api/ServerManualIntake'
 
@@ -95,15 +96,20 @@ describe('where each registrar finds the form', () => {
     expect(canOpen('admin', 'candidaturas')).toBe(false)
   })
 
-  it('does not change the menu of the other roles in server mode', () => {
-    for (const role of ['seleccion', 'coordinacion', 'docente', 'fundacion', 'aspirante'] as const) expect(menuFor(role, true)).toEqual(menuFor(role, false))
+  it('keeps manual intake access unchanged and adds the server board only to its roles', () => {
+    for (const role of ['coordinacion', 'docente', 'aspirante'] as const) {
+      expect(menuFor(role, true)).toEqual(menuFor(role, false))
+    }
+    for (const role of ['seleccion', 'fundacion'] as const) {
+      expect(menuFor(role, true)).toEqual([...menuFor(role, false), 'tablero'])
+    }
   })
 })
 
 describe('coordination dashboard', () => {
   // The refresh itself is checked in a browser by e2e/coordination-dashboard.mjs, which CI runs.
   it('is told about each registration', () => {
-    renderToStaticMarkup(<ApiCoordinationDashboard />)
+    renderToStaticMarkup(<GistarProvider><ApiCoordinationDashboard /></GistarProvider>)
     expect(dashboard.onRegistered).toBeTypeOf('function')
   })
 })

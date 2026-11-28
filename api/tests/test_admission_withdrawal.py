@@ -19,9 +19,11 @@ from app.main import app
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.attendance.models import AttendanceRecord, AttendanceSession
 from app.modules.attendance.schemas import RecordWrite
+from app.modules.attendance import service as attendance_service
 from app.modules.attendance.service import save_record
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Cohort
+from app.modules.competencies import service as competencies_service
 from app.modules.competencies.models import CohortCompetencyFramework, Competency, CompetencyAssessment, CompetencyFramework
 from app.modules.identity.models import RoleAssignment, User
 from app.modules.learning import documentation_service
@@ -30,6 +32,7 @@ from app.modules.selection import service as selection_service
 from app.modules.selection import withdrawal_service
 from app.modules.selection.models import AdmissionWithdrawal, SelectionDecision
 from app.modules.selection.places import add_months
+from app.modules.submissions import service as submissions_service
 from app.modules.submissions.models import Assignment, Submission
 from tests.conftest import ADMIN, ASPIRANTE, CAPT_IA, CODER, COORD, DOCENTE, SEL_IA, login
 from tests.test_selection_decisions import (  # noqa: F401  (the autouse fixture sets quorum 1 for single-person admissions)
@@ -497,6 +500,10 @@ def test_a_cohort_teacher_finds_the_enrollment_and_records_the_departure_without
     response = withdraw_by_enrollment(client, teacher, enrollment.id)
     assert response.status_code == 201, response.text
     assert (response.json()["kind"], stage_of(db, application)) == ("renuncia", "retirada")
+    replay = withdraw_by_enrollment(client, teacher, enrollment.id)
+    assert replay.status_code == 200
+    for answer in (response, replay):
+        assert str(application.id) not in answer.text and "application_id" not in answer.json()
     assert client.get(f"/api/v1/applications/{application.id}", headers=teacher).status_code == 403
 
 
@@ -599,3 +606,77 @@ def test_a_finished_enrollment_is_not_affected_by_the_withdrawn_rule(client, db)
     assert deliver(client, teacher, assignment_id, enrollment_id).status_code == 200
     assert assess_competency(client, teacher, enrollment_id, competency_id).status_code == 201
 
+
+# record kind -> (module that takes the shared lock, function it calls, status when the record goes first)
+ACADEMIC_WRITES = {
+    "delivery": (submissions_service, "require_not_withdrawn", 200),
+    "assessment": (competencies_service, "require_not_withdrawn", 201),
+    "attendance": (attendance_service, "reread_enrollment_locked", 200),
+}
+
+
+def academic_write(db, kind, enrollment_id, assignment_id, competency_id):
+    """Returns the request a teacher sends to create the first record of that kind."""
+    if kind == "delivery":
+        return lambda c, who: deliver(c, who, assignment_id, enrollment_id)
+    if kind == "assessment":
+        return lambda c, who: assess_competency(c, who, enrollment_id, competency_id)
+    session = AttendanceSession(cohort_id=IA_COHORT, session_date=date(2020, 1, 15), shift="manana", duration_fraction=Decimal("0.5"),
+                                created_by=db.scalar(select(User.id).where(User.email == ADMIN)))
+    db.add(session)
+    db.commit()
+    path = f"/api/v1/attendance-sessions/{session.id}/records/{enrollment_id}"
+    return lambda c, who: c.put(path, json={"status": "presente", "modality": "presencial"}, headers=who)
+
+
+@pytest.mark.parametrize("kind", ACADEMIC_WRITES)
+def test_a_new_record_waits_for_a_departure_in_progress_and_is_refused(client, db, monkeypatch, kind):
+    _, enrollment_id, assignment_id, competency_id = learner_with_a_task(client, db)
+    write = academic_write(db, kind, enrollment_id, assignment_id, competency_id)
+    teacher, admin = login(client, make_user(db, "docente", "cohort", IA_COHORT)), login(client, ADMIN)
+    release, record, waited = while_paused_at(
+        monkeypatch, withdrawal_service, "_apply",
+        lambda c: withdraw_by_enrollment(c, admin, enrollment_id), lambda c: write(c, teacher),
+    )
+    assert waited
+    assert (release.status_code, record.status_code) == (201, 409), record.text
+    assert (count(db, Submission), count(db, CompetencyAssessment), count(db, AttendanceRecord, AttendanceRecord.enrollment_id == enrollment_id)) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("kind", ACADEMIC_WRITES)
+def test_a_departure_waits_for_a_record_in_progress(client, db, monkeypatch, kind):
+    _, enrollment_id, assignment_id, competency_id = learner_with_a_task(client, db)
+    write = academic_write(db, kind, enrollment_id, assignment_id, competency_id)
+    teacher, admin = login(client, make_user(db, "docente", "cohort", IA_COHORT)), login(client, ADMIN)
+    module, function, created = ACADEMIC_WRITES[kind]
+    record, release, waited = while_paused_at(
+        monkeypatch, module, function,
+        lambda c: write(c, teacher), lambda c: withdraw_by_enrollment(c, admin, enrollment_id),
+    )
+    assert waited
+    assert (record.status_code, release.status_code) == (created, 201), record.text
+
+
+def test_no_feedback_is_generated_edited_or_approved_after_leaving_and_drafts_stay(client, db):
+    _, enrollment_id, assignment_id, _ = learner_with_a_task(client, db)
+    teacher = login(client, make_user(db, "docente", "cohort", IA_COHORT))
+    delivered = client.put(
+        f"/api/v1/assignments/{assignment_id}/submissions/{enrollment_id}", headers=teacher,
+        json={"portfolio_url": "https://github.com/synthetic-org/synthetic-repo", "check_results": {"passed": 1, "total": 2}},
+    )
+    assert delivered.status_code == 200, delivered.text
+    drafts = f"/api/v1/submissions/{delivered.json()['id']}/feedback-drafts"
+    first = client.post(drafts, headers=teacher)
+    assert first.status_code == 201, first.text
+    assert withdraw_by_enrollment(client, teacher, enrollment_id).status_code == 201
+    draft = first.json()
+    for response in (
+        client.post(drafts, headers=teacher),
+        client.put(f"/api/v1/feedback-drafts/{draft['id']}", headers=teacher,
+                   json={"body": "Texto sintético posterior", "expected_version": draft["version"]}),
+        client.post(f"/api/v1/feedback-drafts/{draft['id']}/approve", headers=teacher,
+                    json={"expected_revision": draft["submission_revision"]}),
+    ):
+        assert (response.status_code, response.json()["code"]) == (409, "enrollment_withdrawn"), response.text
+    kept = client.get(drafts, headers=teacher).json()["items"]
+    assert [(item["version"], item["status"]) for item in kept] == [(draft["version"], "draft")]

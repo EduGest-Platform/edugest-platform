@@ -1,13 +1,15 @@
 import type { ReactElement } from 'react'
 import type { View } from './types'
+import { ApiRiskAlerts } from './views/api/ApiRiskAlerts'
 import { ApiCoordinationDashboard } from './views/api/ApiCoordinationDashboard'
+import { ApiProgramDiscussionBoard } from './views/api/ServerDiscussions'
 import { ApiCompetencies, ApiRubrics } from './views/api/ApiCompetencies'
 import { ApiCohorts } from './views/api/ApiCohorts'
 import { ApiCohortOverview } from './views/api/ApiCohortOverview'
 import { ApiAttendance } from './views/api/ApiAttendance'
 import { ApiAssistant } from './views/api/ApiAssistant'
 import { ApiLearnerProgress } from './views/api/ApiLearnerProgress'
-import { ApiLearnerDeliveries } from './views/api/ApiLearnerDeliveries'
+import { ApiFeedbackDeliveries } from './views/api/ApiFeedbackDeliveries'
 import { ApiApplications, ApiAudit, ApiInscription, ApiMyApplications } from './views/api/ApiAdmissions'
 
 /**
@@ -21,11 +23,13 @@ export const API_SCREENS: Partial<Record<View, () => ReactElement>> = {
   rubricas: ApiRubrics,
   analitica: ApiCohortOverview,
   asistencia: ApiAttendance,
+  alertas: ApiRiskAlerts,
   asistente: ApiAssistant,
   progreso: ApiLearnerProgress,
-  entregas: ApiLearnerDeliveries,
+  entregas: ApiFeedbackDeliveries,
   inscripcion: ApiInscription,
   candidatura: ApiMyApplications,
   candidaturas: ApiApplications,
+  tablero: ApiProgramDiscussionBoard,
   auditoria: ApiAudit,
 }

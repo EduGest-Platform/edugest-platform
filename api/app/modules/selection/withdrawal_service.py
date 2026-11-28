@@ -19,7 +19,7 @@ from app.modules.catalog.models import Call, Cohort
 from app.modules.learning.access import cohort_scope
 from app.modules.learning.models import Enrollment
 from app.modules.selection.models import AdmissionWithdrawal
-from app.modules.selection.places import reuse_deadline
+from app.modules.selection.places import release_place, reuse_deadline
 from app.modules.selection.withdrawal_schemas import AdmissionWithdrawalWrite, VacancyNotice
 
 # Fixed CRM text: the free-text reason stays in the withdrawal record, never in the history other profiles read.
@@ -48,6 +48,7 @@ def withdraw_admission(
         return existing, False
     _check_can_leave(application, enrollment)
     withdrawal = _apply(db, actor, application, enrollment, body.reason)
+    release_place(call)
     db.commit()
     return withdrawal, True
 

@@ -18,6 +18,7 @@ from app.modules.assistant_tools.router import router as assistant_tools_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.audit.router import router as audit_router
 from app.modules.discussions.router import router as discussion_router
+from app.modules.risk.router import router as risk_router
 from app.modules.feedback.router import router as feedback_router
 from app.modules.automation.router import router as automation_router
 from app.modules.catalog.router import router as catalog_router
@@ -36,6 +37,7 @@ from app.modules.learning.learner_router import router as learner_enrollments_ro
 from app.modules.learning.overview_router import router as progress_overview_router
 from app.modules.selection.appointments import router as selection_appointments_router
 from app.modules.selection.router import router as selection_router
+from app.modules.selection.capacity_router import router as capacity_router
 from app.modules.selection.withdrawal_router import router as withdrawal_router
 from app.modules.submissions.router import router as submissions_router
 from app.modules.staff.router import router as staff_router
@@ -75,12 +77,14 @@ for r in (
     selection_router,
     selection_appointments_router,
     withdrawal_router,
+    capacity_router,
     automation_router,
     attendance_router,
     competencies_router,
     submissions_router,
     feedback_router,
     assistant_router,
+    risk_router,
     assistant_tools_router,
     teaching_team_router,
     academic_directory_router,

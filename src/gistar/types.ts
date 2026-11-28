@@ -4,6 +4,7 @@ export type View =
   | 'dashboard'
   | 'analitica'
   | 'calendario'
+  | 'eventos'
   | 'programas'
   | 'competencias'
   | 'rubricas'
@@ -18,6 +19,7 @@ export type View =
   | 'inscripcion'
   | 'candidatura'
   | 'candidaturas'
+  | 'tablero'
   | 'cohortes'
 
 export type Level = 1 | 2 | 3

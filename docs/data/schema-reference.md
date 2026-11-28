@@ -83,6 +83,11 @@ erDiagram
         VARCHAR id PK
         VARCHAR program_id FK
     }
+    call_places_change {
+        UUID id PK
+        VARCHAR call_id FK
+        UUID actor_user_id FK
+    }
     call_requirement {
         UUID id PK
         VARCHAR call_id FK
@@ -269,6 +274,8 @@ erDiagram
     call ||--o{ automation_execution : call_id
     app_user ||--o{ automation_execution : recorded_by
     program ||--o{ call : program_id
+    app_user ||--o{ call_places_change : actor_user_id
+    call ||--o{ call_places_change : call_id
     call ||--o{ call_requirement : call_id
     app_user ||--o{ call_requirement : created_by
     call |o--o{ cohort : call_id
@@ -740,6 +747,7 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | silence_warning_contacts | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | selection_quorum | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | seat_reuse_months | INTEGER | no | — | server: 3; application (not evaluated / sin evaluar) |
+| released_places_open | INTEGER | no | — | server: 0; application (not evaluated / sin evaluar) |
 | publication_state | VARCHAR(10) | no | — | server: draft; application (not evaluated / sin evaluar) |
 | publication_version | INTEGER | no | — | server: 1; application (not evaluated / sin evaluar) |
 
@@ -748,6 +756,8 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - CHECK `ck_call_publication_state`: `publication_state IN ('draft','published')`
 
 - CHECK `ck_call_publication_version`: `publication_version >= 1`
+
+- CHECK `ck_call_released_places_open`: `released_places_open >= 0`
 
 - CHECK `ck_call_seat_reuse_months`: `seat_reuse_months BETWEEN 0 AND 24`
 
@@ -764,6 +774,28 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - UNIQUE `unnamed`: `codigo_prefix`
 
 - INDEX `ix_call_program_id`: `call.program_id`
+
+### call_places_change
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| call_id | VARCHAR(30) | no | call.id | — |
+| plazas_before | INTEGER | no | — | — |
+| plazas_after | INTEGER | no | — | — |
+| reason | VARCHAR(500) | no | — | — |
+| actor_user_id | UUID | no | app_user.id | — |
+| occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_call_places_change_reason`: `length(btrim(reason)) > 0`
+
+- CHECK `ck_call_places_change_values`: `plazas_before >= 0 AND plazas_after >= 0`
+
+- FK `unnamed`: `(actor_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(call_id) -> (call.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_call_places_change_call_id`: `call_places_change.call_id`
 
 ### call_requirement
 
@@ -1350,9 +1382,9 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 
 - FK `unnamed`: `(user_id) -> (app_user.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
 
-- UNIQUE `uq_role_assignment`: `user_id, role, scope_type, scope_id`
-
 - INDEX `ix_role_assignment_user_id`: `role_assignment.user_id`
+
+- UNIQUE INDEX `uq_active_role_assignment`: `role_assignment.user_id, role_assignment.role, role_assignment.scope_type, role_assignment.scope_id` WHERE `revoked_at IS NULL`
 
 ### selection_appointment
 

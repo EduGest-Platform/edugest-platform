@@ -129,8 +129,8 @@ def test_the_deadline_uses_the_date_in_the_cohort_time_zone(db):
     cohort = Cohort(id="COH-TZ", program_id="P-IA", nombre="Cohorte sintética", inicio=date(2027, 3, 1), fin=date(2027, 9, 30),
                     timezone="Europe/Madrid")
     call = db.get(Call, IA_CALL)
-    call.plazas, call.seat_reuse_months = 1, 0
-    with patch.object(places, "occupied_places", return_value=0), patch.object(places, "released_places", return_value=1):
+    call.plazas, call.seat_reuse_months, call.released_places_open = 1, 0, 1
+    with patch.object(places, "occupied_places", return_value=0):
         places.check_free_place(db, call, cohort, datetime(2027, 3, 1, 22, 59, tzinfo=timezone.utc))
         with pytest.raises(UserFacingError):
             places.check_free_place(db, call, cohort, datetime(2027, 3, 1, 23, 0, tzinfo=timezone.utc))

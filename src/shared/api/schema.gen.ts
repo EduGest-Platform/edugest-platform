@@ -478,6 +478,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calls/{call_id}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plazas de la convocatoria, cuántas están libres y el historial de cambios con su motivo */
+        get: operations["get_call_places_api_v1_calls__call_id__places_get"];
+        /** Cambiar el número de plazas, también con la cohorte en marcha. No promueve a nadie */
+        put: operations["put_call_places_api_v1_calls__call_id__places_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calls/{call_id}/preselection-policy": {
         parameters: {
             query?: never;
@@ -757,6 +775,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cohorts/{cohort_id}/feedback-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entregas de una cohorte para revisión de feedback docente */
+        get: operations["list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cohorts/{cohort_id}/progress-overview": {
         parameters: {
             query?: never;
@@ -768,6 +803,57 @@ export interface paths {
         get: operations["get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/risk-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alertas sintéticas de una cohorte autorizada */
+        get: operations["list_risk_alerts_api_v1_cohorts__cohort_id__risk_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/risk-alerts/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidencia e intervenciones de una alerta sintética */
+        get: operations["get_risk_alert_api_v1_cohorts__cohort_id__risk_alerts__alert_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/risk-alerts/{alert_id}/interventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar intervención humana de apoyo o cerrar una alerta de revisión */
+        post: operations["record_intervention_api_v1_cohorts__cohort_id__risk_alerts__alert_id__interventions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -859,6 +945,23 @@ export interface paths {
         head?: never;
         /** Editar el comentario propio o moderar como administración con versión observada */
         patch: operations["patch_comment_api_v1_discussion_comments__comment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/discussion-programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programas en los que la cuenta puede leer conversaciones generales */
+        get: operations["discussion_programs_api_v1_discussion_programs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/discussion-threads": {
@@ -1395,6 +1498,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/access-requests/{request_id}/revoke-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revocar de forma explícita la asignación verificada de una solicitud aplicada */
+        post: operations["revoke_access_api_v1_staff_access_requests__request_id__revoke_access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/invitation-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar cuentas internas elegibles y consultar su última invitación sin revelar el código */
+        get: operations["invitation_accounts_api_v1_staff_invitation_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/invitations": {
         parameters: {
             query?: never;
@@ -1746,6 +1883,8 @@ export interface components {
              * Format: uuid
              */
             requested_by: string;
+            /** Requested By Name */
+            requested_by_name?: string | null;
             /** Requested Role */
             requested_role: string;
             /** Reviewed At */
@@ -1768,6 +1907,32 @@ export interface components {
         AccessReview: {
             /** Approved */
             approved: boolean;
+        };
+        /** AccessRevoke */
+        AccessRevoke: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             * @description Assignment observed before administrative confirmation.
+             */
+            assignment_id: string;
+            /**
+             * Confirm
+             * @description Explicit administrative confirmation of the echoed role and scope.
+             */
+            confirm: boolean;
+            /**
+             * Requested Role
+             * @enum {string}
+             */
+            requested_role: "admin" | "captacion" | "seleccion" | "docente" | "coordinacion";
+            /** Scope Id */
+            scope_id?: string | null;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "global" | "program" | "call" | "cohort";
         };
         /** AdmissionWithdrawalOut */
         AdmissionWithdrawalOut: {
@@ -1811,6 +1976,12 @@ export interface components {
              * @description Motivo operativo. No incluir datos de salud ni situación personal.
              */
             reason: string;
+        };
+        /** AlertReviewOut */
+        AlertReviewOut: {
+            alert: components["schemas"]["RiskAlertOut"];
+            /** Interventions */
+            interventions: components["schemas"]["InterventionOut"][];
         };
         /**
          * ApplicationCreate
@@ -2382,6 +2553,72 @@ export interface components {
             /** Program Nombre */
             program_nombre: string;
         };
+        /** CallPlacesChangeOut */
+        CallPlacesChangeOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Plazas After */
+            plazas_after: number;
+            /** Plazas Before */
+            plazas_before: number;
+            /** Reason */
+            reason: string;
+        };
+        /** CallPlacesOut */
+        CallPlacesOut: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Changes
+             * @description Historial de cambios del número de plazas, del más antiguo al más reciente
+             */
+            changes: components["schemas"]["CallPlacesChangeOut"][];
+            /**
+             * Free Places
+             * @description Plazas sin cubrir (nunca negativo)
+             */
+            free_places: number;
+            /**
+             * Occupied
+             * @description Plazas ocupadas: admitidas sin renuncia ni baja
+             */
+            occupied: number;
+            /** Plazas */
+            plazas: number;
+            /**
+             * Released Free Places
+             * @description De las libres, las que vienen de una renuncia o baja y tienen plazo para ocuparse
+             */
+            released_free_places: number;
+            /**
+             * Version
+             * @description Número de cambios registrados; se envía como expected_version al cambiar las plazas
+             */
+            version: number;
+        };
+        /** CallPlacesWrite */
+        CallPlacesWrite: {
+            /**
+             * Expected Version
+             * @description Versión que veía quien hace el cambio: evita pisar el de otra persona
+             */
+            expected_version: number;
+            /**
+             * Plazas
+             * @description Número total de plazas de la convocatoria
+             */
+            plazas: number;
+            /**
+             * Reason
+             * @description Motivo operativo. No incluir datos personales.
+             */
+            reason: string;
+        };
         /** CallRequirementList */
         CallRequirementList: {
             /** Call Id */
@@ -2572,6 +2809,44 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CommentMutationOut */
+        CommentMutationOut: {
+            /**
+             * Actor User Id
+             * Format: uuid
+             */
+            actor_user_id: string;
+            /**
+             * Body
+             * @description Nulo tras borrado lógico; no se expone el texto retenido
+             */
+            body: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Edited At */
+            edited_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Thread Version */
+            thread_version: number;
+            /** Version */
+            version: number;
+        };
         /** CommentOut */
         CommentOut: {
             /**
@@ -2722,6 +2997,15 @@ export interface components {
             level: (1 | 2 | 3) | null;
             /** Nombre */
             nombre: string;
+        };
+        /** DiscussionProgram */
+        DiscussionProgram: {
+            /** Can Write */
+            can_write: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** DocumentationHistory */
         DocumentationHistory: {
@@ -2923,6 +3207,39 @@ export interface components {
              */
             rule: string;
         };
+        /**
+         * EnrollmentWithdrawalOut
+         * @description Answer of the enrollment route. It has no application id: teachers have no access to application dossiers.
+         */
+        EnrollmentWithdrawalOut: {
+            /** Actor */
+            actor: string | null;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+        };
         /** EventCreate */
         EventCreate: {
             /** Canal */
@@ -3047,6 +3364,38 @@ export interface components {
             submission_revision: number;
             /** Version */
             version: number;
+        };
+        /** FeedbackQueue */
+        FeedbackQueue: {
+            /** Items */
+            items: components["schemas"]["FeedbackQueueItem"][];
+            /** Total */
+            total: number;
+        };
+        /** FeedbackQueueItem */
+        FeedbackQueueItem: {
+            /** Assignment Title */
+            assignment_title: string;
+            /** Has Check Results */
+            has_check_results: boolean;
+            /** Latest Revision */
+            latest_revision: number | null;
+            /** Latest Status */
+            latest_status: ("draft" | "approved") | null;
+            /** Learner Name */
+            learner_name: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
         };
         /** FrameworkList */
         FrameworkList: {
@@ -3178,6 +3527,43 @@ export interface components {
              */
             submitted_name?: string | null;
         };
+        /** InterventionOut */
+        InterventionOut: {
+            /** Actor */
+            actor: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contact" | "support" | "closure";
+            /** Note */
+            note: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** InterventionWrite */
+        InterventionWrite: {
+            /**
+             * Expected State
+             * @enum {string}
+             */
+            expected_state: "pending" | "in_review" | "closed";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contact" | "support" | "closure";
+            /** Note */
+            note: string;
+        };
         /** InvitationAccept */
         InvitationAccept: {
             /**
@@ -3185,6 +3571,19 @@ export interface components {
              * Format: password
              */
             token: string;
+        };
+        /** InvitationAccount */
+        InvitationAccount: {
+            /** Display Name */
+            display_name: string;
+            latest_invitation: components["schemas"]["InvitationOut"] | null;
+            /** Profile State */
+            profile_state: ("pending" | "active") | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** InvitationCreate */
         InvitationCreate: {
@@ -3198,6 +3597,13 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** InvitationDirectory */
+        InvitationDirectory: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["InvitationAccount"][];
         };
         /** InvitationIssued */
         InvitationIssued: {
@@ -4121,6 +4527,60 @@ export interface components {
             status: "presente" | "retraso" | "ausente";
             /** Version */
             version: number;
+        };
+        /** RiskAlertList */
+        RiskAlertList: {
+            /** Items */
+            items: components["schemas"]["RiskAlertOut"][];
+            /** Total */
+            total: number;
+        };
+        /** RiskAlertOut */
+        RiskAlertOut: {
+            /** Abstention Reason */
+            abstention_reason: string | null;
+            /** Assigned To */
+            assigned_to: string | null;
+            /** Attendance Unknown Fraction */
+            attendance_unknown_fraction: number | null;
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            /** Experimental Support Signal */
+            experimental_support_signal: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Justified Absence Days */
+            justified_absence_days: number | null;
+            /** Learner Name */
+            learner_name: string;
+            /** Mean Competency Level */
+            mean_competency_level: number | null;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Review State
+             * @enum {string}
+             */
+            review_state: "pending" | "in_review" | "closed";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scored" | "abstained";
+            /**
+             * Synthetic Only
+             * @default true
+             * @constant
+             */
+            synthetic_only: true;
+            /** Unjustified Absence Days */
+            unjustified_absence_days: number | null;
         };
         /** RoleAssignmentOut */
         RoleAssignmentOut: {
@@ -6456,6 +6916,107 @@ export interface operations {
             };
         };
     };
+    get_call_places_api_v1_calls__call_id__places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallPlacesOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_call_places_api_v1_calls__call_id__places_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallPlacesWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallPlacesOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Menos plazas que las ocupadas, o cambiadas entretanto por otra persona */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_preselection_policy_api_v1_calls__call_id__preselection_policy_get: {
         parameters: {
             query?: never;
@@ -7502,6 +8063,54 @@ export interface operations {
             };
         };
     };
+    list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackQueue"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get: {
         parameters: {
             query?: {
@@ -7547,6 +8156,158 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_risk_alerts_api_v1_cohorts__cohort_id__risk_alerts_get: {
+        parameters: {
+            query?: {
+                state?: ("pending" | "in_review" | "closed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAlertList"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o alerta no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_risk_alert_api_v1_cohorts__cohort_id__risk_alerts__alert_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertReviewOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o alerta no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_intervention_api_v1_cohorts__cohort_id__risk_alerts__alert_id__interventions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAlertOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o alerta no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alerta cerrada o estado de revisión desfasado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -7830,7 +8591,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommentOut"];
+                    "application/json": components["schemas"]["CommentMutationOut"];
                 };
             };
             /** @description Sin permiso en el ámbito */
@@ -7886,7 +8647,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommentOut"];
+                    "application/json": components["schemas"]["CommentMutationOut"];
                 };
             };
             /** @description Sin permiso en el ámbito */
@@ -7921,6 +8682,40 @@ export interface operations {
             };
         };
     };
+    discussion_programs_api_v1_discussion_programs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscussionProgram"][];
+                };
+            };
+            /** @description Sin permiso en el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hilo o ámbito no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_threads_api_v1_discussion_threads_get: {
         parameters: {
             query: {
@@ -7929,6 +8724,7 @@ export interface operations {
                 program_id?: string | null;
                 limit?: number;
                 offset?: number;
+                resolved?: boolean | null;
             };
             header?: never;
             path?: never;
@@ -8131,7 +8927,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommentOut"];
+                    "application/json": components["schemas"]["CommentMutationOut"];
                 };
             };
             /** @description Sin permiso en el ámbito */
@@ -8243,7 +9039,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                    "application/json": components["schemas"]["EnrollmentWithdrawalOut"];
                 };
             };
             /** @description Successful Response */
@@ -8252,7 +9048,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                    "application/json": components["schemas"]["EnrollmentWithdrawalOut"];
                 };
             };
             /** @description Sin permiso sobre el ámbito */
@@ -8676,7 +9472,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8732,7 +9528,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9375,6 +10171,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                pending_only?: boolean;
+                state?: ("requested" | "approved" | "rejected" | "applied" | "revoked") | null;
             };
             header?: never;
             path?: never;
@@ -9681,6 +10479,116 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    revoke_access_api_v1_staff_access_requests__request_id__revoke_access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRevoke"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessApplicationOut"];
+                };
+            };
+            /** @description Global administration required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Confirmation mismatch or revocation blocked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invitation_accounts_api_v1_staff_invitation_accounts_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDirectory"];
+                };
+            };
+            /** @description Administración global requerida */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitación no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cuenta/ficha no elegible o invitación ya utilizada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -10051,7 +10959,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
