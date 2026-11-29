@@ -24,6 +24,8 @@ Fecha / Date: 2026-11-28 · Base: `dev@c1bfce0` · Datos sintéticos / Synthetic
 
 - `OwnSelectionOutcome.communication` (contrato OpenAPI y `schema.gen.ts` regenerados / contract and generated client regenerated).
 - `ApplicantSelectionOutcome.tsx` usa `communication`.
+- Tras una renuncia o baja, la API conserva la decisión registrada cuando corresponde y devuelve `communication: null`. La vista informa de que la admisión terminó. / After resignation or withdrawal, the API keeps the recorded decision where applicable and returns `communication: null`. The view says that the admission ended.
+- El recorrido HTTP de lista de espera verifica los mensajes públicos antes y después de la promoción, la ausencia del motivo interno y el aislamiento entre cuentas. / The HTTP waitlist journey verifies public messages before and after promotion, excludes the internal reason and checks account isolation.
 - Pruebas / Tests: `api/tests/test_selection_external_message.py` (nuevo), `test_own_selection_outcome.py` y `test_selection_reason_privacy.py` (contrato completo del resultado propio, que ahora incluye `communication`); `applicantSelectionOutcome.test.tsx`.
 
 ## Evidencia / Evidence (2026-11-28)

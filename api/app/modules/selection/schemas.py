@@ -106,7 +106,7 @@ class OwnSelectionOutcome(BaseModel):
     decided_at: datetime | None
     enrollment: OwnOutcomeEnrollment | None = Field(description="Matrícula vinculada y verificada de la persona solicitante.")
     communication: ExternalCommunication | None = Field(
-        description="Mensaje externo genérico del resultado vigente; nulo mientras no exista una decisión aplicada."
+        description="Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja."
     )
 
 

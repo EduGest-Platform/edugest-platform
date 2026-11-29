@@ -4,8 +4,11 @@ PO decision 2026-11-22 (generic external communication) and 2026-11-28 (the word
 future e-mail channel must reuse). The free-text reason of a decision must never reach the message.
 """
 
+from uuid import UUID
+
 import pytest
 
+from app.modules.learning.models import Enrollment
 from app.modules.selection.external_message import NON_ADMISSION_SUPPORT, external_communication
 from app.modules.selection.schemas import Decision
 from tests.conftest import COORD, SEL_IA, login
@@ -55,3 +58,27 @@ def test_applicant_receives_the_generic_message_and_never_the_internal_reason(cl
     assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
     assert response.json()["communication"] == external_communication("no_admitida").model_dump()
     assert PRIVATE_REASON not in response.text
+
+
+def test_a_withdrawn_enrollment_keeps_the_decision_without_the_admission_message(client, db):
+    make_cohort(db)
+    application = make_application(db)
+    applicant = login(client, create_applicant_account(db, application))
+    path = own_outcome_path(application.id)
+
+    assert decide(client, login(client, SEL_IA), application.id, "admitida").status_code == 202
+    assert decide(client, login(client, COORD), application.id, "admitida").status_code == 201
+    admitted = client.get(path, headers=applicant)
+    assert admitted.status_code == 200
+    assert admitted.json()["communication"]["code"] == "admitted"
+    enrollment = db.get(Enrollment, UUID(admitted.json()["enrollment"]["enrollment_id"]))
+    # A formalised withdrawal changes the enrollment but preserves the applied admission.
+    enrollment.estado = "baja_voluntaria"
+    db.commit()
+
+    withdrawn = client.get(path, headers=applicant)
+    assert withdrawn.status_code == 200
+    body = withdrawn.json()
+    assert body["stage"] == body["outcome"] == "admitida"
+    assert body["enrollment"]["status"] == "baja_voluntaria"
+    assert body["communication"] is None

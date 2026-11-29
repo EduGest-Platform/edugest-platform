@@ -3735,7 +3735,7 @@ export interface components {
              * Format: uuid
              */
             application_id: string;
-            /** @description Mensaje externo genérico del resultado vigente; nulo mientras no exista una decisión aplicada. */
+            /** @description Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja. */
             communication: components["schemas"]["ExternalCommunication"] | null;
             /** Decided At */
             decided_at: string | null;

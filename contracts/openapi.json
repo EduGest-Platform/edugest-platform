@@ -4787,7 +4787,7 @@
                 "type": "null"
               }
             ],
-            "description": "Mensaje externo genérico del resultado vigente; nulo mientras no exista una decisión aplicada."
+            "description": "Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja."
           },
           "decided_at": {
             "anyOf": [
