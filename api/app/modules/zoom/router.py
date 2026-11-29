@@ -15,7 +15,7 @@ from app.core.errors import UserFacingError
 from app.modules.attendance.models import AttendanceSession
 from app.modules.learning.access import require_cohort
 from app.modules.zoom.ai_schemas import MeetingNotesDraft, SessionAISettings
-from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomError, ZoomTokenCache
+from app.modules.zoom.client import AuthenticationMode, ZoomClient, ZoomCreateRejected, ZoomError, ZoomTokenCache
 from app.modules.zoom.meeting_service import provision_institutional_meeting, reconcile_meeting
 from app.modules.zoom.models import ZoomMeeting, ZoomNotesVersion, ZoomProvisioningIntent
 from app.modules.zoom.notes_repository import approve_latest, edit_latest
@@ -117,7 +117,8 @@ def meeting_out(row: ZoomMeeting) -> MeetingOut:
     )
 
 
-@router.post("/attendance-sessions/{session_id}/zoom/meeting", response_model=MeetingOut, status_code=201)
+@router.post("/attendance-sessions/{session_id}/zoom/meeting", response_model=MeetingOut, status_code=201,
+             responses={424: {"description": "Zoom did not create a meeting; provisioning can be retried"}})
 def create_meeting(session_id: uuid.UUID, body: MeetingCreateIn, p: CurrentPrincipal, db: DB):
     try:
         with httpx.Client() as transport:
@@ -126,6 +127,10 @@ def create_meeting(session_id: uuid.UUID, body: MeetingCreateIn, p: CurrentPrinc
                 topic=body.topic, start_at=body.start_at, duration_minutes=body.duration_minutes,
                 mode=body.authentication_mode,
             ))
+    except ZoomCreateRejected:
+        db.rollback()
+        raise UserFacingError(424, "zoom_creation_rejected",
+                              "Zoom no creó la reunión. Revisa la configuración antes de reintentar.") from None
     except ZoomError:
         db.rollback()
         raise UserFacingError(502, "zoom_provider_error", "No se pudo confirmar la reunión. Requiere revisión antes de reintentar.") from None

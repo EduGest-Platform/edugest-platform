@@ -10,7 +10,7 @@ export function ZoomMeeting({ sessions }: { sessions: Schemas["SessionOut"][] })
   const [mode, setMode] = useState<"open" | "authenticated" | "institutional">("authenticated")
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [blocked, setBlocked] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
   const [providerId, setProviderId] = useState("")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -79,9 +79,16 @@ export function ZoomMeeting({ sessions }: { sessions: Schemas["SessionOut"][] })
     }
   }
   const checked = lookup?.id === sessionId && !lookup.error && !lookup.meeting && !lookup.intent
+  const blocked = needsVerification && !(lookup?.id === sessionId && lookup.meeting)
   const valid = checked && sessions.some(s => s.id === sessionId) && !!topic.trim() &&
     Number.isFinite(Date.parse(start)) && Date.parse(start) > Date.now() &&
     Number.isInteger(Number(duration)) && Number(duration) >= 1 && Number(duration) <= 1440
+  function verifyOutcome() {
+    setNeedsVerification(true)
+    setReview(false)
+    setLookup(null)
+    setLookupAttempt(n => n + 1)
+  }
   async function create() {
     if (!valid || !review || lock.current || blocked) return
     lock.current = true
@@ -98,11 +105,13 @@ export function ZoomMeeting({ sessions }: { sessions: Schemas["SessionOut"][] })
         setLookup({ id: sessionId, meeting: result.data, intent: null, error: "" })
       } else {
         setError(errorMessage(result.error))
-        if (result.response.status >= 500 || result.response.status === 409 || result.response.status === 408) setBlocked(true)
+        const code = (result.error as { code?: string } | undefined)?.code
+        if (result.response.status >= 500 || result.response.status === 408 ||
+          (result.response.status === 409 && code !== "zoom_profile_unavailable")) verifyOutcome()
       }
     } catch {
       setError("Resultado no confirmado. Solicita revisión antes de repetir la creación.")
-      setBlocked(true)
+      verifyOutcome()
     } finally {
       lock.current = false
       setBusy(false)
@@ -121,7 +130,7 @@ export function ZoomMeeting({ sessions }: { sessions: Schemas["SessionOut"][] })
       })
       if (result.data) {
         setLookup({ id: sessionId, meeting: result.data, intent: null, error: "" })
-        setBlocked(false)
+        setNeedsVerification(false)
         setReview(false)
         setMessage("Reunión verificada y registrada.")
       } else setError(errorMessage(result.error))
@@ -144,7 +153,7 @@ export function ZoomMeeting({ sessions }: { sessions: Schemas["SessionOut"][] })
       <Button variant="ghost" disabled={busy || lookup === null} onClick={() => { setLookup(null); setLookupAttempt(n => n + 1) }}>Comprobar registro de reunión</Button>
     </>}
     <Field label="Sesión académica" htmlFor="zoom-session">
-      <select id="zoom-session" className={inputCls} disabled={disabled} value={sessionId} onChange={e => { setSessionId(e.target.value); setProviderId(""); setNotes(null); setNotesError(""); setLookup(null); setMessage(""); setError(""); setTopic(""); setStart(""); setDuration("60"); setMode("authenticated") }}>
+      <select id="zoom-session" className={inputCls} disabled={disabled} value={sessionId} onChange={e => { setSessionId(e.target.value); setNeedsVerification(false); setProviderId(""); setNotes(null); setNotesError(""); setLookup(null); setMessage(""); setError(""); setTopic(""); setStart(""); setDuration("60"); setMode("authenticated") }}>
         <option value="">Selecciona una sesión</option>
         {sessions.map(s => <option key={s.id} value={s.id}>{s.session_date} · {s.shift}</option>)}
       </select>

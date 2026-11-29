@@ -47,7 +47,9 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
     base = f"/api/v1/attendance-sessions/{session_id}/zoom"
     body = {"topic": "Synthetic lesson", "start_at": "2027-01-02T13:00:00.432+01:00", "duration_minutes": 60}
     provider.create_meeting.side_effect = ZoomCreateRejected("Known rejection")
-    assert client.post(base + "/meeting", headers=teacher, json=body).status_code == 502
+    rejected = client.post(base + "/meeting", headers=teacher, json=body)
+    assert rejected.status_code == 424
+    assert rejected.json()["code"] == "zoom_creation_rejected"
     assert client.get(base + "/provisioning", headers=teacher).json() is None
     provider.create_meeting.reset_mock(side_effect=True)
     provider.create_meeting.side_effect = accepted_then_disconnected
@@ -62,7 +64,9 @@ def test_provisioning_survives_lost_response_and_is_reconciled_once(client, monk
             assert client.post(base + "/meeting", headers=teacher, json=body).status_code == 409
         finally:
             release.set()
-        assert future.result(timeout=10).status_code == 502
+        unknown = future.result(timeout=10)
+        assert unknown.status_code == 502
+        assert unknown.json()["code"] == "zoom_provider_error"
 
     uncertain = client.get(base + "/provisioning", headers=teacher).json()
     assert uncertain == {**pending.json(), "state": "uncertain"}

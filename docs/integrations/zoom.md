@@ -40,6 +40,10 @@ ES — EduGest envía la hora de inicio en UTC con precisión de segundos. Los f
 
 EN — EduGest sends the start time in UTC to second precision. Authentication failures before creation and definitive provider rejections release the intent and record the rejection. An ambiguous result remains blocked until a matching meeting is verified. Reconciliation does not hold the session lock while waiting for the provider.
 
+ES — Ante un rechazo definitivo la API devuelve `zoom_creation_rejected` (424) y la pantalla permite reintentar después de revisar la configuración. Ante una respuesta incierta, la pantalla vuelve a consultar la reunión y la intención registradas. La creación sigue bloqueada y la navegación se restablece cuando ya aparece una reunión confirmada.
+
+EN — A definitive rejection returns `zoom_creation_rejected` (424), and the screen allows a retry after the configuration is reviewed. Following an uncertain response, the screen checks the stored meeting and intent. Creation stays blocked and navigation becomes available when a confirmed meeting is found.
+
 ### Migration coordination / Coordinación de migraciones
 
 ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
