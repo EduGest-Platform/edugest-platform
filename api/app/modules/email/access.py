@@ -99,14 +99,32 @@ def list_notification_history(
     if not 1 <= limit <= 100:
         raise ValueError("Invalid history limit")
     statement = (
-        select(EmailOutbox.id, EmailOutbox.status, EmailOutbox.attempts,
-               EmailOutbox.created_at, EmailOutbox.available_at, EmailOutbox.sent_at)
-        .where(EmailOutbox.cohort_id == cohort_id,
-               EmailOutbox.created_by == principal.user.id)
+        _notification_metadata(cohort_id, principal.user.id)
         .order_by(EmailOutbox.created_at.desc(), EmailOutbox.id.desc())
         .limit(limit)
     )
     return [NotificationHistoryItem(*row) for row in db.execute(statement)]
+
+
+def _notification_metadata(cohort_id: str, sender_id: UUID):
+    return select(
+        EmailOutbox.id, EmailOutbox.status, EmailOutbox.attempts,
+        EmailOutbox.created_at, EmailOutbox.available_at, EmailOutbox.sent_at,
+    ).where(EmailOutbox.cohort_id == cohort_id, EmailOutbox.created_by == sender_id)
+
+
+def recover_notification(
+    db: Session, principal: Principal, *, cohort_id: str, reference: str,
+) -> NotificationHistoryItem:
+    """Read the original request without attempting to enqueue it again."""
+    require_cohort(db, principal, EMAIL_SEND_PERMISSION, cohort_id)
+    statement = _notification_metadata(cohort_id, principal.user.id).where(
+        EmailOutbox.idempotency_key == reference,
+    )
+    row = db.execute(statement).one_or_none()
+    if row is None:
+        raise UserFacingError(404, "email_not_found", "No encontramos una solicitud con esa referencia en esta cohorte.")
+    return NotificationHistoryItem(*row)
 
 
 def cancel_notification(db: Session, principal: Principal, *, cohort_id: str, message_id: UUID) -> None:

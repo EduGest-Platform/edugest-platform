@@ -130,6 +130,10 @@ jobs:
           WEB_URL: http://localhost:8443/
           GISTAR_API: http://localhost:8000
         run: node e2e/learner-deliveries.mjs
+      - name: Feedback write dismissal and recovery (KAN-197)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/feedback-pending.mjs
       - name: Staff invitation rotation and acceptance (KAN-232)
         env:
           WEB_URL: http://localhost:8443/
@@ -145,6 +149,15 @@ jobs:
         env:
           WEB_URL: http://localhost:8443/
         run: node e2e/risk-pending.mjs
+      - name: Email queue recovery without SMTP (KAN-277)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+          GISTAR_EMAIL_ENABLED: "true"
+          GISTAR_EMAIL_DELIVERY_ENABLED: "false"
+        run: |
+          docker compose -f infra/compose.yaml up -d --no-deps --wait api
+          node e2e/email-recovery.mjs
       - name: Capture Docker diagnostics on failure
         if: failure()
         run: |

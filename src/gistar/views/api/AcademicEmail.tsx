@@ -4,6 +4,12 @@ import { useLeaveGuard } from '../../useLeaveGuard'
 import { Button, Card, Field, Notice, inputCls } from '../../ui'
 
 type Notification = Schemas['AcademicNotificationIn']
+type HistoryItem = Schemas['NotificationHistoryOut']
+
+const statusLabels: Record<string, string> = {
+  pending: 'Pendiente', sending: 'En proceso', sent: 'Aceptado por SMTP',
+  failed: 'Fallido', uncertain: 'Resultado incierto', cancelled: 'Cancelado',
+}
 
 export function pendingEmailKey(accountId: string, cohortId: string) {
   return `edugest.pending-email:${accountId}:${cohortId}`
@@ -37,10 +43,32 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const lock = useRef(false)
-  const [history, setHistory] = useState<Schemas['NotificationHistoryOut'][]>([])
+  const [history, setHistory] = useState<HistoryItem[]>([])
   const [historyError, setHistoryError] = useState('')
   const [historyLoading, setHistoryLoading] = useState(true)
   const [revision, setRevision] = useState(0)
+  const [reference, setReference] = useState('')
+  const [recovered, setRecovered] = useState<HistoryItem | null>(null)
+  const [recoveryError, setRecoveryError] = useState('')
+  const [recovering, setRecovering] = useState(false)
+
+  async function recover() {
+    if (!reference.trim() || recovering) return
+    setRecovered(null)
+    setRecoveryError('')
+    setRecovering(true)
+    try {
+      const result = await api.POST('/api/v1/cohorts/{cohort_id}/email/notifications/recover', {
+        params: { path: { cohort_id: cohortId } }, body: { reference: reference.trim() },
+      })
+      if (result.data) setRecovered(result.data)
+      else setRecoveryError(errorMessage(result.error, 'No se pudo consultar la referencia.'))
+    } catch {
+      setRecoveryError('No se pudo consultar la referencia. Vuelve a consultar antes de registrar otro aviso.')
+    } finally {
+      setRecovering(false)
+    }
+  }
   useEffect(() => {
     const controller = new AbortController()
     setHistoryLoading(true)
@@ -198,12 +226,23 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     </>}
     <section className="mt-6 grid gap-3">
       <h3 className="font-semibold">Mis comunicaciones recientes</h3>
+      <form className="grid gap-2" onSubmit={event => { event.preventDefault(); void recover() }}>
+        <Field label="Referencia de la solicitud" htmlFor="email-recovery-reference">
+          <input id="email-recovery-reference" className={inputCls} maxLength={128} value={reference}
+            disabled={recovering} onChange={event => { setReference(event.target.value); setRecovered(null); setRecoveryError('') }} />
+        </Field>
+        <Button type="submit" variant="ghost" disabled={recovering || !reference.trim()}>Consultar referencia</Button>
+        {recoveryError && <Notice tone="warning" live="polite">{recoveryError}</Notice>}
+        {recovered && <Notice live="polite">
+          Solicitud encontrada. Estado: {statusLabels[recovered.status] ?? recovered.status}. ID del aviso: {recovered.message_id}.
+        </Notice>}
+      </form>
       <Button variant="ghost" disabled={historyLoading} onClick={() => setRevision(n => n + 1)}>Actualizar historial</Button>
       {historyLoading && <Notice live="polite">Consultando historial…</Notice>}
       {historyError && <Notice tone="warning">{historyError}</Notice>}
       {!historyLoading && !historyError && !history.length && <Notice>No hay solicitudes registradas.</Notice>}
       {!historyLoading && !historyError && history.map(item => <div key={item.message_id} className="grid gap-1 text-sm">
-        <b>{{ pending: 'Pendiente', sending: 'En proceso', sent: 'Aceptado por SMTP', failed: 'Fallido', uncertain: 'Resultado incierto', cancelled: 'Cancelado' }[item.status as 'pending'] ?? item.status}</b>
+        <b>{statusLabels[item.status] ?? item.status}</b>
         <span>Intentos: {item.attempts} · {new Date(item.created_at).toLocaleString('es-ES')}</span>
         <span>Disponible desde: {new Date(item.available_at).toLocaleString('es-ES')}</span>
         {item.sent_at && <span>Aceptado por SMTP: {new Date(item.sent_at).toLocaleString('es-ES', { timeZoneName: 'short' })}</span>}

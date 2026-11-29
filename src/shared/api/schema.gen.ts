@@ -740,6 +740,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cohorts/{cohort_id}/email/notifications/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notification Recovery */
+        post: operations["notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cohorts/{cohort_id}/email/notifications/{message_id}/cancel": {
         parameters: {
             query?: never;
@@ -783,6 +800,23 @@ export interface paths {
         };
         /** Notification Topics */
         get: operations["notification_topics_api_v1_cohorts__cohort_id__email_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/feedback-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entregas de una cohorte para revisión de feedback docente */
+        get: operations["list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3222,6 +3256,38 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FeedbackQueue */
+        FeedbackQueue: {
+            /** Items */
+            items: components["schemas"]["FeedbackQueueItem"][];
+            /** Total */
+            total: number;
+        };
+        /** FeedbackQueueItem */
+        FeedbackQueueItem: {
+            /** Assignment Title */
+            assignment_title: string;
+            /** Has Check Results */
+            has_check_results: boolean;
+            /** Latest Revision */
+            latest_revision: number | null;
+            /** Latest Status */
+            latest_status: ("draft" | "approved") | null;
+            /** Learner Name */
+            learner_name: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+        };
         /** FrameworkList */
         FrameworkList: {
             /** Items */
@@ -3698,6 +3764,11 @@ export interface components {
              * Format: uuid
              */
             enrollment_id: string;
+        };
+        /** NotificationRecoveryIn */
+        NotificationRecoveryIn: {
+            /** Reference */
+            reference: string;
         };
         /** OverviewAttendance */
         OverviewAttendance: {
@@ -7679,6 +7750,48 @@ export interface operations {
             };
         };
     };
+    notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationRecoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationHistoryOut"];
+                };
+            };
+            /** @description No request with this reference for the current sender and cohort */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post: {
         parameters: {
             query?: never;
@@ -7763,6 +7876,54 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackQueue"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

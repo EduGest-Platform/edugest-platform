@@ -71,6 +71,26 @@ try {
     await page.ev("!!document.querySelector('#academic-cohort')"))
   await page.ev('window.emailWrites[0].release()')
   requireCheck('A lost response shows the original request', await page.waitText('Reintentar con la misma referencia'))
+  const committed = await page.ev("JSON.parse(sessionStorage.getItem('test-email-dropped'))")
+  const fresh = await newBrowser()
+  await fresh.initScript(`(() => {
+    const fetch = window.fetch.bind(window)
+    window.emailWrites = 0
+    window.fetch = (input, init) => {
+      const path = new URL(input.url ?? input, location.href).pathname
+      if ((init?.method ?? input.method) === 'POST' && path.endsWith('/email/notifications')) window.emailWrites++
+      return fetch(input, init)
+    }
+  })()`)
+  await fresh.goto(web.href)
+  requireCheck('The recovery browser starts without the original request', await fresh.waitText('Iniciar sesión') &&
+    await fresh.ev("!Object.keys(sessionStorage).some(key => key.startsWith('edugest.pending-email:'))"))
+  await fresh.login('docente@gistar.example')
+  requireCheck('The sender finds the committed request in a fresh browser without enqueuing',
+    await fresh.nav('Cohortes') && await fresh.waitText('Referencia de la solicitud') &&
+    await fresh.set('#academic-cohort', cohort) && await fresh.set('#email-recovery-reference', committed.payload.idempotency_key) &&
+    await fresh.click('Consultar referencia') && await fresh.waitText('Solicitud encontrada. Estado: Pendiente.') &&
+    await fresh.waitText(`ID del aviso: ${committed.message_id}`) && await fresh.ev('window.emailWrites === 0'))
   requireCheck('A cohort change and return restores the reference', await page.set('#academic-cohort', other) &&
     await page.waitText('Matrícula destinataria') && await page.set('#academic-cohort', cohort) &&
     await page.waitText('Reintentar con la misma referencia'))

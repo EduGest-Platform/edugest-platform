@@ -1,15 +1,17 @@
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 
 from app.core.db import utcnow
 from app.modules.email.access import may_deliver
+from app.modules.email.models import EmailOutbox
 from app.modules.email.service import enqueue
 from app.modules.email.templates import RenderedEmail
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
-from tests.conftest import ADMIN, DOCENTE
+from tests.conftest import ADMIN, DOCENTE, login
 
 
 @pytest.fixture
@@ -55,6 +57,35 @@ def test_idempotency_keys_are_independent_per_sender(db, delivery):
     assert first != second
     assert enqueue(db, created_by=sender.id, **payload) == first
     assert enqueue(db, created_by=admin.id, **payload) == second
+
+
+def test_recovery_from_a_new_session_reads_only_the_senders_original_request(client, db, delivery):
+    item, _, _, sender = delivery
+    admin = db.scalar(select(User).where(User.email == ADMIN))
+    original = login(client, DOCENTE)
+    reference = str(uuid4())
+    message_id = enqueue(
+        db, idempotency_key=reference, cohort_id=item.cohort_id,
+        enrollment_id=item.enrollment_id, recipient=item.recipient, created_by=sender.id,
+        rendered=RenderedEmail("Synthetic subject", "Synthetic text", "<p>Synthetic text</p>"),
+        available_at=utcnow(),
+    )
+    db.add(RoleAssignment(user_id=admin.id, role="docente", scope_type="cohort", scope_id=item.cohort_id))
+    db.commit()
+
+    new_session = login(client, DOCENTE)
+    assert original != new_session
+    path = f"/api/v1/cohorts/{item.cohort_id}/email/notifications/recover"
+    response = client.post(path, headers=new_session, json={"reference": reference})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert set(data) == {"message_id", "status", "attempts", "created_at", "available_at", "sent_at"}
+    assert (data["message_id"], data["status"], data["attempts"]) == (str(message_id), "pending", 0)
+    other_sender = client.post(path, headers=login(client, ADMIN), json={"reference": reference})
+    assert other_sender.status_code == 404 and other_sender.json()["code"] == "email_not_found"
+    outside = client.post(path.replace(item.cohort_id, "COH-IA-2027A"), headers=new_session, json={"reference": reference})
+    assert outside.status_code == 403
+    assert db.scalars(select(EmailOutbox.id)).all() == [message_id]
 
 
 def test_configured_policy_preserves_exact_recovery_and_enforces_limits(db, delivery, monkeypatch):

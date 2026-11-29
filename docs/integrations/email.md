@@ -14,9 +14,11 @@ No habilitar envíos reales hasta aprobar proveedor, credenciales, destinatarios
 
 La pestaña conserva en `sessionStorage` la petición original por cuenta y cohorte (matrícula, asunto, programación y referencia). Tras un error de comunicación, la interfaz muestra esa petición y permite volver a intentarla con la misma referencia. Cambiar de cohorte, desmontar la pantalla o recargar la misma pestaña conserva la petición. Otra pestaña independiente, otro navegador o el borrado del almacenamiento pueden dejarla inaccesible.
 
-Si se pierde esa copia, consulta el historial de la cohorte con una cuenta autorizada y escala la incidencia antes de crear otro aviso. La lista no permite identificar de forma fiable una petición incierta sin su referencia original. Un futuro mecanismo de recuperación debería buscar una operación persistida con un identificador verificable y comprobar en servidor el actor y el ámbito antes de reutilizarla. No se puede deducir la identidad de una operación a partir del asunto o de la hora.
+Si pierdes esa copia y conservas la referencia original, abre la misma cohorte con la cuenta remitente y usa **Consultar referencia**. El servidor comprueba el remitente y su ámbito actual, y devuelve solo el estado y los metadatos de la solicitud. La consulta no encola ni reenvía avisos. Si la referencia no aparece o no se conservó, revisa el historial y escala antes de crear otro aviso.
 
-The tab keeps the exact request and idempotency key in `sessionStorage` for the account and cohort. Reloading the same tab keeps the record; an independent tab, a different browser or cleared storage may lose access to it. Review authorised cohort history and escalate before creating another notice. A future server lookup needs a verifiable operation identifier and server-side actor and scope checks. A subject or timestamp cannot identify the request.
+The tab keeps the exact request and idempotency key in `sessionStorage` for the account and cohort. If that copy is lost, open the same cohort with the original sender account and use **Consultar referencia** with the saved request reference. The server checks the sender and current scope, and returns status metadata only. The lookup never queues or resends email. If the reference is missing or no longer available, review cohort history and escalate before creating another notice.
+
+El recorrido `e2e/email-recovery.mjs` comprueba en CI la consulta desde un navegador aislado tras perder la respuesta, con una sola fila en la cola y sin intentos SMTP. / The CI browser journey verifies lookup in an isolated browser after a lost response, with one outbox row and zero SMTP attempts.
 
 ## Pendientes / Pending
 
@@ -24,9 +26,9 @@ Invitaciones Zoom (KAN-276), recordatorios automáticos, comunicaciones masivas,
 
 ### Release boundary / Límite de entrega
 
-ES — Habilitar la cola no habilita el envío. El worker exige una segunda opción desactivada por defecto y la configuración solo admite un servidor SMTP local de pruebas. Las credenciales del worker no se pasan a la API. Antes de activar el envío institucional quedan por aprobar contenido y cuotas, definir retención, validar con Producto la política de entrega y resolver la recuperación si se pierde la sesión original del navegador.
+ES — Habilitar la cola no habilita el envío. El worker exige una segunda opción desactivada por defecto y la configuración solo admite un servidor SMTP local de pruebas. Las credenciales del worker no se pasan a la API. Antes de activar el envío institucional quedan por aprobar contenido, cuotas, retención y la política de entrega.
 
-EN — Enabling the queue does not enable delivery. The worker requires a separate, default-off setting, and configuration accepts only a local SMTP test sink. Worker credentials are kept out of the API. Institutional delivery still requires approved content and quotas, retention, Product acceptance of the delivery policy, and recovery after loss of the original browser session.
+EN — Enabling the queue does not enable delivery. The worker requires a separate, default-off setting, and configuration accepts only a local SMTP test sink. Worker credentials are kept out of the API. Institutional delivery still requires approval for content, quotas, retention and the delivery policy.
 
 ### Migration coordination / Coordinación de migraciones
 

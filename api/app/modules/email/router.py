@@ -8,7 +8,10 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from app.core.config import settings
 from app.core.deps import CurrentPrincipal, DB
 from app.core.errors import UserFacingError
-from app.modules.email.access import EMAIL_SEND_PERMISSION, cancel_notification, enqueue_academic_notification, list_notification_history, list_notification_recipients
+from app.modules.email.access import (
+    EMAIL_SEND_PERMISSION, cancel_notification, enqueue_academic_notification, list_notification_history,
+    list_notification_recipients, recover_notification,
+)
 
 from app.modules.learning.access import require_cohort
 
@@ -84,6 +87,17 @@ class NotificationHistoryOut(BaseModel):
             response_model=list[NotificationHistoryOut])
 def notification_history(cohort_id: str, p: CurrentPrincipal, db: DB):
     return list_notification_history(db, p, cohort_id=cohort_id)
+
+
+class NotificationRecoveryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reference: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/cohorts/{cohort_id}/email/notifications/recover", response_model=NotificationHistoryOut,
+             responses={404: {"description": "No request with this reference for the current sender and cohort"}})
+def notification_recovery(cohort_id: str, body: NotificationRecoveryIn, p: CurrentPrincipal, db: DB):
+    return recover_notification(db, p, cohort_id=cohort_id, reference=body.reference)
 
 
 @router.post("/cohorts/{cohort_id}/email/notifications/{message_id}/cancel",

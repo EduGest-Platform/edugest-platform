@@ -3468,6 +3468,95 @@
         "title": "FeedbackDraftOut",
         "type": "object"
       },
+      "FeedbackQueue": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackQueueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "FeedbackQueue",
+        "type": "object"
+      },
+      "FeedbackQueueItem": {
+        "properties": {
+          "assignment_title": {
+            "title": "Assignment Title",
+            "type": "string"
+          },
+          "has_check_results": {
+            "title": "Has Check Results",
+            "type": "boolean"
+          },
+          "latest_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Revision"
+          },
+          "latest_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "approved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Status"
+          },
+          "learner_name": {
+            "title": "Learner Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "submission_id": {
+            "format": "uuid",
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "assignment_title",
+          "learner_name",
+          "revision",
+          "submitted_at",
+          "has_check_results",
+          "latest_status",
+          "latest_revision"
+        ],
+        "title": "FeedbackQueueItem",
+        "type": "object"
+      },
       "FrameworkList": {
         "properties": {
           "items": {
@@ -4557,6 +4646,22 @@
           "display_name"
         ],
         "title": "NotificationRecipientOut",
+        "type": "object"
+      },
+      "NotificationRecoveryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "title": "NotificationRecoveryIn",
         "type": "object"
       },
       "OverviewAttendance": {
@@ -11448,6 +11553,66 @@
         ]
       }
     },
+    "/api/v1/cohorts/{cohort_id}/email/notifications/recover": {
+      "post": {
+        "operationId": "notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationRecoveryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No request with this reference for the current sender and cohort"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Notification Recovery",
+        "tags": [
+          "email"
+        ]
+      }
+    },
     "/api/v1/cohorts/{cohort_id}/email/notifications/{message_id}/cancel": {
       "post": {
         "operationId": "cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post",
@@ -11604,6 +11769,82 @@
         "summary": "Notification Topics",
         "tags": [
           "email"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/feedback-queue": {
+      "get": {
+        "operationId": "list_feedback_queue_api_v1_cohorts__cohort_id__feedback_queue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Entregas de una cohorte para revisión de feedback docente",
+        "tags": [
+          "feedback"
         ]
       }
     },
