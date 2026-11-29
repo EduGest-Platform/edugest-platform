@@ -18,6 +18,8 @@ Persona y fecha las pone el servidor; un cuerpo con `reviewer` o `reviewed_at` s
 
 **Permisos** (decisión de la PO, 18/11/2026): administración, captación, selección, coordinación y docente leen y registran excepciones; aspirante y coder no tienen acceso. Solo administración, captación y selección registran `met` y `not_met`. Tomar o deshacer una excepción exige `requirements.exception`, separado de `requirements.review`. El ámbito se comprueba en el servidor: captación y selección por programa o convocatoria; el docente, por las cohortes que alimenta la convocatoria de la candidatura (en los datos de ejemplo, las convocatorias 2026B).
 
+**Aclaración de la PO (27/11/2026, KAN-154):** deshacer una excepción incluye dejarla en `not_met`, así que coordinación y docente pueden hacerlo en su ámbito; fuera de una excepción no registran `met` ni `not_met`. Evidencia: [KAN-154](KAN-154-exception-ethics-evidence.md).
+
 **Cambios de resultado permitidos:** sin revisar → `met`, `not_met` o `exception_under_review`; `met` → `not_met`; `not_met` → `met` o `exception_under_review`; `exception_under_review` → `exception_approved` o `not_met`; `exception_approved` → `not_met`. Repetir el mismo resultado con otro motivo es una enmienda.
 
 **Límites tras la revisión del 18/11:** (1) un resultado guardado con un `requirement_ref` aún no verificado **no es una validación oficial del requisito**; la API lo indica en su descripción y el uso funcional queda bloqueado por KAN-135 (lista de requisitos por convocatoria). (2) `reason` es texto libre que ven todos los perfiles con `requirements.read` en su ámbito; un test comprueba que no sale por expedientes, listados ni auditoría. Si hay que separar motivos estructurados de detalles restringidos (grupos G3/G6 de KAN-107), es **decisión pendiente de la PO**, no se ha cambiado. (3) Los permisos de excepciones para coordinación y docente siguen la decisión de la PO recogida en el comentario de KAN-128 del 18/11; no hay otra confirmación escrita en Jira.
@@ -37,6 +39,8 @@ A team member records the result of each requirement of an application (`met`, `
 The server sets person and date; a body with `reviewer` or `reviewed_at` is rejected (422). The reason is trimmed before validation (1–500 characters). Errors: 401 no session, 403 no permission or scope, 404 unknown application, 409 stale version or disallowed change.
 
 **Permissions** (PO decision, 18/11/2026): administration, recruitment, selection, coordination and teacher read and record exceptions; applicant and coder have no access. Only administration, recruitment and selection record `met` and `not_met`. Taking or undoing an exception needs `requirements.exception`, separate from `requirements.review`. Scope is checked on the server: recruitment and selection by program or call; the teacher by the cohorts the application's call feeds (in the sample data, the 2026B calls).
+
+**PO clarification (27/11/2026, KAN-154):** undoing an exception includes leaving it as `not_met`, so coordination and teachers may do it within their scope; outside an exception they cannot record `met` or `not_met`. Evidence: [KAN-154](KAN-154-exception-ethics-evidence.md).
 
 **Allowed result changes:** unreviewed → `met`, `not_met` or `exception_under_review`; `met` → `not_met`; `not_met` → `met` or `exception_under_review`; `exception_under_review` → `exception_approved` or `not_met`; `exception_approved` → `not_met`. Saving the same result with a new reason is an amendment.
 
