@@ -40,9 +40,15 @@ try {
       if (path === '/api/v1/manual-intake/calls' && intake.delayCalls) {
         intake.delayCalls = false;
         return new Promise(resolve => {
-          intake.releaseCalls = () => resolve(new Response('{"detail":"Stale synthetic response"}', {
-            status: 503, headers: { 'Content-Type': 'application/json' },
-          }));
+          const response = new Response(null, { status: 503, headers: { 'Content-Type': 'application/json' } });
+          response.text = () => new Promise(deliver => {
+            intake.deliverStaleBody = () => deliver('{"detail":"Stale synthetic response"}');
+          });
+          intake.releaseCalls = () => {
+            intake.staleRequestAborted = request.signal?.aborted === true;
+            // Simulate a response that is delivered despite cancellation.
+            resolve(response);
+          };
         });
       }
       if (path === '/api/v1/manual-intake/applications' && intake.rejectSubmission) {
@@ -117,11 +123,17 @@ try {
   requireCheck('Reopen the form to start a new call list request', await page.click('Ocultar') && await page.click('Registrar candidatura'))
   const validCalls = "document.querySelectorAll('#manual-call option').length > 1"
   requireCheck('Calls load in the form', await waitFor(page, validCalls))
+  await page.ev('window.manualIntakeTest.releaseCalls()')
+  requireCheck('The superseded request was aborted', await page.ev('window.manualIntakeTest.staleRequestAborted'))
+  requireCheck('The client has started reading the superseded response body',
+    await waitFor(page, 'typeof window.manualIntakeTest.deliverStaleBody === "function"'))
   await page.ev(`(async () => {
-    window.manualIntakeTest.releaseCalls();
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.manualIntakeTest.deliverStaleBody();
+    // Let the completed body promise and React's queued updates run before checking the DOM.
+    await new Promise(resolve => setTimeout(resolve, 0));
   })()`)
-  requireCheck('The older response cannot replace the call list', await page.ev(validCalls))
+  requireCheck('The older response cannot replace the call list',
+    await page.ev(`(${validCalls}) && !document.body.innerText.includes('Stale synthetic response')`))
   requireCheck('Choose call and origin', await page.set('#manual-call', 'CONV-IA-2027A') && await page.set('#manual-origin', 'telefono'))
   requireCheck('Type synthetic data', await page.set('#manual-name', 'Persona Sintética Manual')
     && await page.set('#manual-email', `manual.${Date.now()}@example.test`)
