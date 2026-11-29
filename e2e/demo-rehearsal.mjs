@@ -1,6 +1,6 @@
 /** KAN-221: run the release walkthrough and failure cases within the demo slot. */
-import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { runRehearsalStage } from './rehearsal-stage.mjs'
 
 function loopbackOrigin(raw) {
   const url = new URL(raw)
@@ -76,16 +76,11 @@ for (const stage of stages) {
   const env = { ...process.env, WEB_URL: web.href, GISTAR_API: api.origin }
   delete env.E2E_FIXTURE_ID
   if (stage.fixture) env.E2E_FIXTURE_ID = stage.fixture
-  const result = spawnSync(process.execPath, [fileURLToPath(new URL(stage.script, import.meta.url))], {
-    env,
-    stdio: 'inherit',
-    timeout: remaining,
-    killSignal: 'SIGKILL',
-  })
-  const failed = Boolean(result.error || result.status !== 0 || performance.now() - start > durationMs)
+  const result = await runRehearsalStage(fileURLToPath(new URL(stage.script, import.meta.url)), { env, timeoutMs: remaining })
+  const failed = Boolean(result.timedOut || result.error || result.status !== 0 || performance.now() - start > durationMs)
   completed.push({ seconds: (performance.now() - stageStart) / 1000, status: failed ? 'FAILED' : 'PASSED' })
   if (failed) {
-    console.error(result.error?.code === 'ETIMEDOUT'
+    console.error(result.timedOut
       ? 'The demo slot expired during this step.'
       : 'Rehearsal stopped at this step. Read the failed check above.')
     if (result.error?.code) console.error('Process error: ' + result.error.code)

@@ -43,3 +43,7 @@ The automated rehearsal passed in **23 seconds**, with **67** registration check
 El comando muestra la duración y el resultado de cada etapa ejecutada, junto con el presupuesto restante, incluso si una etapa falla. Las etapas que no llegaron a iniciarse figuran como `NOT_RUN` en el acta. Los tiempos no incluyen la preparación de servicios ni sustituyen el ensayo humano.
 
 The command reports elapsed time and outcome for each attempted stage and the remaining budget, including on failure. Stages that never started appear as `NOT_RUN` in the record. Timings exclude service preparation and do not replace the live rehearsal.
+
+**ES** — Si vence el plazo, el ejecutor termina el árbol de procesos de la etapa, incluido Chromium, y elimina su directorio temporal y el perfil del navegador.
+
+**EN** — On timeout, the runner stops the stage process tree, including Chromium, and removes its temporary directory and browser profile.
