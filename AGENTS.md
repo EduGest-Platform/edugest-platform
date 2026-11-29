@@ -49,6 +49,7 @@ Use explicit status labels: `VERIFIED_RUNNING`, `CODE_PRESENT_NOT_RUN`, `MOCK`, 
 
 ## 4. Product model and non-negotiable flows
 
+- **Applying needs no account** (PO 2026-11-17, [ADR-0009](docs/adr/0009-application-without-account-and-secure-recovery.md)): the receipt code identifies an application but never authorises access, and a matching email alone links nothing. Secure recovery is not implemented. / **Inscribirse no exige cuenta:** el código de recibo identifica, pero no autoriza, y coincidir el correo no une nada. La recuperación segura no está implementada.
 - `Person` is unique; `Application` belongs to person+call; `AdmissionDecision` is human-approved and linked to `Enrollment`; `Coder` and `Aspirant` are lifecycle states/experiences, not automatically privileged staff roles.
 - **Preselection:** interest, contact, information session, review of eligibility in parallel, **non-excluding** preparatory exercises/workshops, controlled reminders; ends on withdrawal or invitation to selection. No automatic rejection when evidence is ambiguous.
 - **Selection:** group selection day, individual interview, deliberation against programme capacity; outcomes admitted, waiting list, not admitted (with accountable reasons and support recommendations); formalisation after decision.

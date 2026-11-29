@@ -5,9 +5,11 @@ privilege change. An invitation never grants a role, and a delegated issuer neve
 """
 
 import uuid
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
+from app.core.db import utcnow
 from app.modules.audit.models import AuditEvent
 from app.modules.identity.models import RoleAssignment, User
 from app.modules.staff.models import Invitation, StaffProfile
@@ -83,6 +85,27 @@ def test_a_delegated_issuer_cannot_touch_an_invitation_issued_by_someone_else(cl
     replaced = issue(client, db, foundation, SEL_IA)
     assert replaced.status_code == 409 and replaced.json()['code'] == 'invitation_pending_by_other'
     assert db.get(Invitation, uuid.UUID(admins_invitation)).revoked_at is None
+
+
+def test_delegated_issuance_preserves_expired_invitation_history(client, db):
+    foundation = active_profile(client, db, CAPT_IA)
+    admin = login(client, ADMIN)
+    admin_issue = issue(client, db, admin, SEL_IA)
+    assert admin_issue.status_code == 201
+    old_id = uuid.UUID(admin_issue.json()['invitation']['id'])
+    expired = db.get(Invitation, old_id)
+    expired.expires_at = utcnow() - timedelta(days=1)
+    expired.created_at = expired.expires_at - timedelta(hours=1)
+    expiry = expired.expires_at
+    db.commit()
+
+    replacement = issue(client, db, foundation, SEL_IA)
+    assert replacement.status_code == 201, replacement.text
+    assert replacement.json()['invitation']['id'] != str(old_id)
+    db.refresh(expired)
+    assert expired.expires_at == expiry
+    assert expired.revoked_at is None
+    assert expired.used_at is None
 
 
 def test_a_delegated_issuer_manages_its_own_invitation_and_administration_may_override_it(client, db):

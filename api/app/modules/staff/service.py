@@ -45,7 +45,8 @@ def issue(db, actor, profile, hours, authority=ADMIN_AUTHORITY):
                    Invitation.used_at.is_(None), Invitation.revoked_at.is_(None)).order_by(Invitation.id).with_for_update()))
     require_no_foreign_pending_invitation(actor, authority, pending, now)
     for old in pending:
-        old.revoked_at = now
+        if authority == ADMIN_AUTHORITY or old.created_by == actor.user.id:
+            old.revoked_at = now
     token, digest = new_token()
     row = Invitation(staff_profile_id=profile.id, token_hash=digest, created_by=actor.user.id,
                      created_at=now, expires_at=now + timedelta(hours=hours))
