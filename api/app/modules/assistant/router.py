@@ -171,7 +171,9 @@ def _documents_answer(db: DB, p: CurrentPrincipal, scope: KnowledgeScope, as_of:
         except talk.InvalidAnswer as exc:
             fallback = f"rejected_{exc.code}"
         else:
-            cited = [h for h in result.hits if h.source_key in composed.cited]
+            # One source card per document: its best-ranked passage. Hits are already ordered by relevance.
+            best = {h.source_key: h for h in reversed(result.hits)}
+            cited = [best[key] for key in composed.cited if key in best]
             outcome = "no_source" if composed.support == "none" else "answered"
             audit.record(db, p, "assistant.ask", "knowledge", None, result=outcome, mode="generated",
                          retrieval=result.mode, documents=sorted({h.source_key for h in cited}), support=composed.support,
@@ -204,6 +206,7 @@ def _answer(body: AskIn, p: CurrentPrincipal, db: DB, scope: KnowledgeScope) -> 
     try:
         history = _history(body.history, names)
         understanding = talk.understand(chat, history, body.question)
+        fallback = fallback or understanding.error
         model = chat.model if chat is not None and understanding.by_model else None
         if understanding.kind == "help":
             titles = eligible_titles(db, scope, as_of)

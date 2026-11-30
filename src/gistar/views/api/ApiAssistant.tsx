@@ -28,14 +28,18 @@ export function historyFrom(turns: { question: string; result?: Answer }[]): Sch
 export function AnswerMode({ result }: { result: Answer }) {
   if (result.source_kind === "records")
     return <p className="text-xs text-muted">Datos de registros, sin IA.</p>
-  if (result.mode === "generated" || result.model)
+  if (result.mode === "generated" || (result.model && result.source_kind === "conversation"))
     return (
       <p className="flex items-center gap-1.5 text-xs font-semibold text-blue">
         <Sparkles className="size-3.5 shrink-0" aria-hidden />
-        {result.mode === "generated" ? "Redactado con IA a partir de tus documentos" : "Respondido con IA"}
+        {result.mode !== "generated" ? "Respondido con IA"
+          : result.status === "no_source" ? "Respondido con IA · no consta en tus documentos"
+            : "Redactado con IA a partir de tus documentos"}
         {result.model ? ` · ${result.model}` : ""}
       </p>
     )
+  if (result.source_kind === "conversation" && !result.fallback)
+    return <p className="text-xs text-muted">Respuesta automática, sin IA.</p>
   if (result.fallback === "personal_data")
     return <p className="text-xs text-muted">Por privacidad, este mensaje no se ha enviado a la IA.</p>
   const unavailable = !!result.fallback && result.fallback !== "llm_disabled"

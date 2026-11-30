@@ -65,6 +65,24 @@ describe("documental API answers", () => {
     expect(html).not.toContain("No la uses como evidencia documental")
     expect(html).toContain("Modo básico, sin IA")
   })
+  it("never says the AI answered when the literal text is shown", () => {
+    const html = renderToStaticMarkup(<DocumentAnswer result={{ ...answer, model: "gemini-test", fallback: "rejected_uncited_answer" }} />)
+    expect(html).not.toContain("Respondido con IA")
+    expect(html).toContain("la IA no está disponible ahora mismo")
+  })
+  it("does not claim documents behind an AI answer that found none", () => {
+    const html = renderToStaticMarkup(
+      <DocumentAnswer result={{ ...answer, status: "no_source", mode: "generated", model: "gemini-test", citations: [], answer: "No consta en los documentos." }} />,
+    )
+    expect(html).toContain("no consta en tus documentos")
+    expect(html).not.toContain("a partir de tus documentos")
+  })
+  it("labels an instant greeting as automatic when the AI is on", () => {
+    const html = renderToStaticMarkup(
+      <DocumentAnswer result={{ ...answer, source_kind: "conversation", mode: "template", retrieval: null, citations: [], answer: "¡Hola!", fallback: null }} />,
+    )
+    expect(html).toContain("Respuesta automática, sin IA")
+  })
   it("sends only the last three exchanges as history", () => {
     const turns = [1, 2, 3, 4].map(n => ({ question: `q${n}`, result: { ...answer, answer: `a${n}` } }))
     expect(historyFrom(turns)).toEqual([

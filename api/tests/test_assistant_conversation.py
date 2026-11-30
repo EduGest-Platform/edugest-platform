@@ -1,9 +1,10 @@
 """KAN-63: the conversation layer understands messages and only accepts grounded, correctly cited answers."""
 
+import httpx
 import pytest
 
 from app.modules.assistant import conversation as talk
-from app.modules.assistant.llm import FakeChat, LlmError
+from app.modules.assistant.llm import FakeChat, GeminiChat, LlmError, Message
 
 PASSAGES = [
     talk.Passage("A4", "Normas de asistencia", "Las faltas se justifican en un plazo de 48 horas."),
@@ -35,16 +36,63 @@ def test_model_rewrites_a_follow_up_as_a_standalone_question():
     assert [m.role for m in messages] == ["user", "model", "user"] and messages[-1].text == "¿Y en qué aula?"
 
 
-@pytest.mark.parametrize("reply", [LlmError("http_429"), {"kind": "dance"}, {}])
-def test_a_failing_or_malformed_model_falls_back_to_the_rules(reply):
-    understanding = talk.understand(FakeChat([reply]), [], "Hola")
-    assert understanding.kind == "smalltalk" and not understanding.by_model
+@pytest.mark.parametrize("reply,code", [(LlmError("http_503"), "http_503"), ({"kind": "dance"}, "rejected_malformed"),
+                                        ({}, "rejected_malformed")])
+def test_a_failing_or_malformed_model_falls_back_to_the_rules_and_says_why(reply, code):
+    understanding = talk.understand(FakeChat([reply]), [], "¿Cuándo se entrega el proyecto?")
+    assert understanding.kind == "question" and not understanding.by_model and understanding.error == code
+
+
+@pytest.mark.parametrize("message", ["Hola", "Muchas gracias", "¿Qué puedes hacer?"])
+def test_greetings_thanks_and_help_never_wait_for_the_model(message):
+    chat = FakeChat([{"kind": "question", "standalone_question": "x", "reply": ""}])
+    understanding = talk.understand(chat, [], message)
+    assert not understanding.by_model and understanding.error is None and chat.calls == []
+
+
+def test_a_timeout_is_not_retried():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        raise httpx.ReadTimeout("slow", request=request)
+
+    chat = GeminiChat("synthetic-key", "gemini-test", client=httpx.Client(transport=httpx.MockTransport(handler)),
+                      sleep=lambda _: None)
+    with pytest.raises(LlmError) as raised:
+        chat.generate_json("s", [Message("user", "hola")], {"type": "OBJECT"})
+    assert raised.value.code == "timeout" and len(calls) == 1
+
+
+def test_a_busy_model_is_retried_once():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
+
+    chat = GeminiChat("synthetic-key", "gemini-test", client=httpx.Client(transport=httpx.MockTransport(handler)),
+                      sleep=lambda _: None)
+    with pytest.raises(LlmError) as raised:
+        chat.generate_json("s", [Message("user", "hola")], {"type": "OBJECT"})
+    assert raised.value.code == "http_503" and len(calls) == 2
 
 
 def test_off_topic_reply_never_carries_citations():
     chat = FakeChat([{"kind": "off_topic", "standalone_question": "receta", "reply": "Mira el Recetario [A1]."}])
     understanding = talk.understand(chat, [], "Dame una receta de tortilla")
     assert understanding.kind == "off_topic" and understanding.reply == talk.OFF_TOPIC_REPLY
+
+
+@pytest.mark.parametrize("listed", [["[A2]"], ["A2 · v2"], ["A2"]])
+def test_the_citation_list_may_be_written_loosely(listed):
+    composed = talk.check({"support": "full", "answer": "Lunes y martes [A2].", "citations": listed}, ALLOWED)
+    assert composed.cited == ("A2",)
+
+
+def test_a_loosely_written_unknown_reference_is_still_rejected():
+    with pytest.raises(talk.InvalidAnswer, match="unknown_citation"):
+        talk.check({"support": "full", "answer": "Lunes y martes [A2].", "citations": ["[A9]"]}, ALLOWED)
 
 
 def test_grounded_answer_keeps_its_citations_in_order():

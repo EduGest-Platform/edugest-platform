@@ -108,6 +108,26 @@ def test_greetings_work_without_a_model_and_say_so(client):
     assert body["model"] is None and body["fallback"] == "llm_disabled" and body["citations"] == []
 
 
+def test_with_the_model_on_a_greeting_is_instant_and_labelled_automatic(client, monkeypatch):
+    chat = use_chat(monkeypatch)
+    body = ask(client, login(client, CODER), "Hola").json()
+    assert body["source_kind"] == "conversation" and body["model"] is None and body["fallback"] is None
+    assert chat.calls == []
+
+
+def test_when_the_model_is_busy_the_answer_says_so(client, monkeypatch):
+    use_chat(monkeypatch, LlmError("http_503"), LlmError("http_503"))
+    body = ask(client, login(client, CODER), PRESENTIAL).json()
+    assert body["mode"] == "extractive" and body["fallback"] == "http_503"
+
+
+def test_each_cited_document_shows_a_single_source_card(client, monkeypatch):
+    use_chat(monkeypatch, understood("¿Cuánto puedo faltar?"),
+             {"support": "full", "answer": "No hay baja automática [A4]; con 3 faltas hay tutoría [A4].", "citations": ["A4"]})
+    body = ask(client, login(client, CODER), "¿Cuánto puedo faltar?").json()
+    assert body["mode"] == "generated" and [c["source_key"] for c in body["citations"]] == ["A4"]
+
+
 def test_help_lists_the_documents_the_person_can_ask_about(client):
     body = ask(client, login(client, CODER), "¿Qué puedes hacer?").json()
     assert body["source_kind"] == "conversation"

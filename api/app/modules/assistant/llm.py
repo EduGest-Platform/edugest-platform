@@ -78,7 +78,7 @@ class GeminiChat:
             try:
                 response = self._client.post(GEMINI_URL.format(model=self.model), json=body, headers=self._headers)
             except httpx.TimeoutException:
-                code = "timeout"
+                raise LlmError("timeout") from None  # waiting again would double the delay for the person asking
             except httpx.TransportError:
                 code = "network_error"
             else:

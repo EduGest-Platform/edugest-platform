@@ -113,7 +113,8 @@ All metrics are published, including the bad ones.
 
 ## Update of 30/11/2026 · answers written by Gemini (KAN-63)
 
-- **Change:** Gemini (`gemini-3.6-flash`, setting `GISTAR_LLM_MODEL`) writes the answer instead of Llama 3.3 on Groq. The team agreed on 29/11: it uses the same key as the embeddings (`GEMINI_API_KEY`), so no other account or secret is needed. No second backup model is added: if Gemini fails, the answer goes back to extractive, as this ADR already said.
+- **Change:** Gemini (`gemini-3.5-flash-lite`, setting `GISTAR_LLM_MODEL`) writes the answer instead of Llama 3.3 on Groq. The team agreed on 29/11: it uses the same key as the embeddings (`GEMINI_API_KEY`), so no other account or secret is needed. No second backup model is added: if Gemini fails, the answer goes back to extractive, as this ADR already said.
+- **Light model:** on 30/11, in the local test, `gemini-3.6-flash` returned 503 ("high demand") on the free tier, while `gemini-3.5-flash-lite` answered in 1 second. The light model is enough for short answers over passages already retrieved.
 - **Writing rules:** only from the passages retrieved within the asker's scope; every claim carries its citation; if the model cites a document it was not given, or answers without a citation, the server discards the answer and returns the extractive one.
 - **Conversation:** the assistant receives the last 6 messages to understand follow-up questions ("and in which room?"). Messages with personal data are not sent to the model.
 - **Visible to the user:** every answer shows whether the AI wrote it (and with which model) or whether it is the basic mode without AI.

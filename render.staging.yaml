@@ -54,7 +54,7 @@ services:
       - key: GISTAR_LLM_ENABLED
         value: "true" # Asistente conversacional (KAN-63): Gemini redacta solo con los documentos recuperados y citados. Si falla, respuesta extractiva.
       - key: GISTAR_LLM_MODEL
-        value: gemini-3.6-flash # Modelo de redacción; se puede cambiar aquí sin tocar el código.
+        value: gemini-3.5-flash-lite # Modelo de redacción; se puede cambiar aquí sin tocar el código.
 
   - type: web
     name: edugest-web-staging

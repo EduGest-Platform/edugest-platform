@@ -73,8 +73,8 @@ class Settings(BaseSettings):
     # Assistant answers written by an LLM from the retrieved passages only (KAN-63). Off by default, so tests and CI
     # never call the network; without it, or when the provider fails, the assistant answers extractively as before.
     llm_enabled: bool = False
-    llm_model: str = Field(default="gemini-3.6-flash", pattern=r"^[a-z0-9][a-z0-9.\-]{1,62}$")
-    llm_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
+    llm_model: str = Field(default="gemini-3.5-flash-lite", pattern=r"^[a-z0-9][a-z0-9.\-]{1,62}$")
+    llm_timeout_seconds: float = Field(default=12.0, gt=0, le=60)
 
     # Zoom integration is opt-in; credentials remain server-side.
     zoom_enabled: bool = False
