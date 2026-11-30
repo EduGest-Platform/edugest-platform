@@ -4,11 +4,23 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class HistoryTurn(BaseModel):
+    """One earlier message of the same conversation. The browser keeps it; the server never stores it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=1500)
+
+
 class AskIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=3, max_length=500, description="Pregunta sobre la documentación del curso")
     cohort_id: str | None = Field(default=None, max_length=20, description="Opcional: busca solo en una de tus cohortes")
+    history: list[HistoryTurn] = Field(
+        default_factory=list, max_length=6,
+        description="Hasta 6 mensajes anteriores de la conversación, para entender los seguimientos. No se guardan")
 
     @field_validator("question", mode="before")
     @classmethod
@@ -35,15 +47,23 @@ class RecordSource(BaseModel):
 
 class AskOut(BaseModel):
     status: Literal["answered", "no_source"] = Field(description="no_source = abstención: no hay fuente o no hay registros")
-    mode: Literal["extractive", "template"] = Field(
-        description="extractive = fragmento literal del documento; template = frase fija con los totales de una herramienta")
+    mode: Literal["generated", "extractive", "template"] = Field(
+        description="generated = redactada por la IA solo con los documentos citados; extractive = fragmento literal del "
+                    "documento; template = frase fija (totales de una herramienta, saludo o ayuda)")
     retrieval: Literal["hybrid", "keyword"] | None = Field(
         description="hybrid = palabras y significado; keyword = solo palabras; nulo si la respuesta sale de registros")
     answer: str
     citations: list[Citation]
     as_of: date = Field(description="Fecha de corte: la vigencia de los documentos se comprueba en esta fecha")
     scope_cohorts: list[str] = Field(description="Cohortes en las que se ha buscado")
-    source_kind: Literal["documents", "records"] = Field(
-        default="documents", description="documents = documentos del curso; records = registros operativos actuales")
+    source_kind: Literal["documents", "records", "conversation"] = Field(
+        default="documents",
+        description="documents = documentos del curso; records = registros operativos actuales; "
+                    "conversation = saludo, ayuda o mensaje fuera de tema, sin datos del curso")
     record: RecordSource | None = Field(
         default=None, description="Solo si source_kind = records: herramienta, fuente, regla y momento de la consulta")
+    model: str | None = Field(default=None, description="Modelo de IA que ha redactado o entendido el mensaje; nulo sin IA")
+    fallback: str | None = Field(
+        default=None,
+        description="Por qué no se ha usado la IA (llm_disabled, personal_data, un error del proveedor o una respuesta "
+                    "rechazada por no citar bien); nulo si se ha usado o no hacía falta")

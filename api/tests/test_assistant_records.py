@@ -118,4 +118,4 @@ def test_submissions_and_competencies_route_to_their_tools(client, db, question,
 
 def test_every_answer_says_where_it_comes_from():
     source_kind = app.openapi()["components"]["schemas"]["AskOut"]["properties"]["source_kind"]
-    assert source_kind["enum"] == ["documents", "records"] and source_kind["default"] == "documents"
+    assert source_kind["enum"] == ["documents", "records", "conversation"] and source_kind["default"] == "documents"
