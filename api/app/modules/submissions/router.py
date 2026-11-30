@@ -14,6 +14,7 @@ from app.modules.submissions.schemas import (
     AssignmentList,
     AssignmentOut,
     AssignmentWrite,
+    CheckResultsWrite,
     EnrollmentDelivery,
     EnrollmentSubmissions,
     ReviewWrite,
@@ -26,6 +27,7 @@ from app.modules.submissions.service import (
     load_assignment,
     lock_submission,
     published_assignments,
+    record_check_results,
     review_submission,
     save_submission,
     submission_out,
@@ -81,6 +83,15 @@ def put_submission(assignment_id: uuid.UUID, enrollment_id: uuid.UUID, body: Sub
     else:
         require_cohort(db, p, "submissions.review", assignment.cohort_id)
     return submission_out(save_submission(db, p, assignment, enrollment, body), assignment)
+
+
+@router.put("/submissions/{submission_id}/check-results", response_model=SubmissionOut, responses={**_ERRORS, **_CONFLICT},
+            summary="Registrar a mano los resultados de las pruebas de una entrega (equipo docente). La plataforma no ejecuta código")
+def put_check_results(submission_id: uuid.UUID, body: CheckResultsWrite, p: CurrentPrincipal, db: DB) -> SubmissionOut:
+    submission = lock_submission(db, submission_id)
+    assignment = load_assignment(db, submission.assignment_id)
+    require_cohort(db, p, "submissions.review", assignment.cohort_id)
+    return submission_out(record_check_results(db, p, submission, body), assignment)
 
 
 @router.post("/submissions/{submission_id}/review", response_model=SubmissionOut, responses={**_ERRORS, **_CONFLICT},

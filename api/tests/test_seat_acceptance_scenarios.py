@@ -13,7 +13,7 @@ from app.modules.admissions.models import ApplicationEvent
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Call
 from tests.conftest import ADMIN, SEL_IA, login
-from tests.test_admission_withdrawal import accreditation, admitted_application, count, overview, withdraw
+from tests.test_admission_withdrawal import accreditation, admitted_application, overview, withdraw
 from tests.test_selection_decisions import (  # noqa: F401  (the autouse fixture sets quorum 1 for single-person admissions)
     IA_CALL,
     _single_signature_calls,
@@ -37,6 +37,11 @@ def leave(client, db, application, formalised):
     """Brings the admission to the state before leaving: with the enrollment formalised (a withdrawal) or not (a resignation)."""
     if formalised:
         accreditation(client, db, application, "accredit")
+
+
+def event_ids(db, application) -> set:
+    db.expire_all()
+    return set(db.scalars(select(ApplicationEvent.id).where(ApplicationEvent.application_id == application.id)))
 
 
 def places(client, who) -> tuple[int, int]:
@@ -114,7 +119,7 @@ def test_scenario_10_the_history_survives_a_withdrawal(client, db, formalised):
     application = admitted_application(client, db)
     admin, selector = login(client, ADMIN), login(client, SEL_IA)
     leave(client, db, application, formalised)
-    events_before = count(db, ApplicationEvent, ApplicationEvent.application_id == application.id)
+    events_before = event_ids(db, application)
     assert withdraw(client, admin, application.id).status_code == 201
 
     history = client.get(f"/api/v1/applications/{application.id}/selection-decisions", headers=selector)
@@ -122,6 +127,6 @@ def test_scenario_10_the_history_survives_a_withdrawal(client, db, formalised):
     assert [row["decision"] for row in history.json()["items"]] == ["admitida"]
     (enrollment,) = enrollments_of(db, application)
     assert enrollment.estado == "baja_voluntaria", "The enrollment is kept, marked as left, never deleted."
-    assert count(db, ApplicationEvent, ApplicationEvent.application_id == application.id) > events_before
+    assert events_before < event_ids(db, application), "Every earlier event is kept and the departure adds more."
     actions = set(db.scalars(select(AuditEvent.action).where(AuditEvent.target_id == str(application.id))))
     assert {"selection.decided", "admission.withdrawn"} <= actions

@@ -1,5 +1,9 @@
 # KAN-156 · Contrato de decisión y lista de espera / Decision and waiting-list contract
 
+> **Actualización 30/11/2026** — PR #344 está fusionado en `dev` (`03a8cf4`). Las menciones inferiores a código sin publicar o a esa condición son históricas. La lista de tablas y la cabecera Alembic `0026` describen las versiones inspeccionadas; `dev` añade `admission_withdrawal` y `call_places_change`, y su cabecera es `0027_merge_withdrawal_zoom`.
+>
+> **Update 2026-11-30** — PR #344 is merged into `dev` (`03a8cf4`). Mentions below of unpublished code or of that condition are historical. The table list and the Alembic head `0026` describe the inspected versions; `dev` adds `admission_withdrawal` and `call_places_change`, and its head is `0027_merge_withdrawal_zoom`.
+
 Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386` (`api/app/modules/selection/`, `contracts/openapi.json`). Datos sintéticos / Synthetic data only.
 
 **ES** — El título habla de `AdmissionDecision` y `WaitlistEntry`. En el código son `SelectionDecision` y `WaitingListEntry`.
@@ -44,7 +48,7 @@ Responden a las cinco preguntas de abajo (histórico). / They answer the five qu
 
 **ES**
 
-1. **Lista de espera calculada: aceptada para el MVP.** `WaitingListEntry` se deriva de las decisiones `selection_decision` (solo adición), así que no puede desincronizarse y no duplica estado. Se persistirá solo si hace falta un orden almacenado.
+1. **Lista de espera calculada: aceptada para el MVP.** `WaitingListEntry` se calcula en cada lectura a partir de las etapas actuales y las decisiones registradas, así que no hay una lista aparte que sincronizar. Se persistirá solo si hace falta un orden almacenado.
 2. **Admisión y matrícula en una transacción: aceptado.** La plaza se ocupa con la admisión definitiva (política del 22/11). El paso posterior de formalización documental (acreditar/revocar) actúa sobre esa matrícula y **no consume otra plaza**: lo demuestra `test_seat_acceptance_scenarios.py::test_scenario_2_*`.
 3. **Orden de espera:** por entrada en la lista, como referencia. Se puede promover fuera de orden con motivo obligatorio; la auditoría marca `out_of_waiting_order`. `waiting_order_confirmed` sigue en `false` porque la fundación aún no ha confirmado el criterio: no se le atribuye aprobación.
 4. **Liberación de plaza:** aceptada tal como la implementa #344 (una plaza, un aviso, nadie promovido), condicionada a que #344 se fusione. Matriz de pruebas: [KAN-163-acceptance-matrix.md](KAN-163-acceptance-matrix.md).
@@ -52,7 +56,7 @@ Responden a las cinco preguntas de abajo (histórico). / They answer the five qu
 
 **EN**
 
-1. **Computed waiting list: accepted for the MVP.** `WaitingListEntry` is derived from the append-only `selection_decision` records, so it cannot drift and duplicates no state. It will be stored only if a stored rank is needed.
+1. **Computed waiting list: accepted for the MVP.** `WaitingListEntry` is computed on each read from current application stages and recorded decisions, so there is no separate stored list to keep in sync. It will be stored only if a stored rank is needed.
 2. **Admission and enrollment in one transaction: accepted.** The place is taken at definitive admission (22/11 policy). The later documentary formalisation (accredit/revoke) acts on that enrollment and **takes no second place**, proven by `test_seat_acceptance_scenarios.py::test_scenario_2_*`.
 3. **Waiting order:** entry into the list, as a reference. Out-of-order promotion needs the mandatory reason; the audit flags `out_of_waiting_order`. `waiting_order_confirmed` stays `false` because the foundation has not confirmed the criterion; no approval is attributed to it.
 4. **Place release:** accepted as #344 implements it (one place, one notice, nobody promoted), conditional on #344 being merged. Test matrix: [KAN-163-acceptance-matrix.md](KAN-163-acceptance-matrix.md).
