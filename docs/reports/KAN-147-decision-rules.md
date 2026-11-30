@@ -1,5 +1,9 @@
 # KAN-147 · Autoridad de decisión y reglas de cupos / Decision authority and capacity rules
 
+> **Actualización 30/11/2026** — PR #344 está fusionado en `dev` (`03a8cf4`). Las menciones inferiores a código sin publicar o a esperar esa fusión son históricas: esa condición ya se cumple. Este documento no registra revisiones cruzadas posteriores a su fecha.
+>
+> **Update 2026-11-30** — PR #344 is merged into `dev` (`03a8cf4`). Mentions below of unpublished code or of waiting for that merge are historical: that condition is now met. This document records no cross-review after its date.
+
 Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386`.
 
 **ES** — Este documento recoge reglas ya registradas en Jira y las contrasta con el código. No crea reglas nuevas.
