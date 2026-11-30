@@ -20,7 +20,7 @@ from app.modules.submissions.service import load_assignment, load_submission, lo
 router = APIRouter(tags=["feedback"])
 
 _ERRORS = {403: {"description": "Sin permiso sobre la cohorte"}, 404: {"description": "No encontrado"}}
-_CONFLICT = {409: {"description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"}}
+_CONFLICT = {409: {"description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"}}
 REVIEW = "submissions.review"
 
 

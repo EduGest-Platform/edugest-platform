@@ -20,7 +20,7 @@ from app.modules.requirements.service import require_access
 PRESELECTION_STAGES = ("enviada", "requisitos_en_revision")
 SELECTION_STAGES = ("convocada", "evaluacion_en_curso", "pendiente_decision_humana")
 # PO decision 19/11/2026: a person can withdraw at any point of pre-selection or selection. After admission,
-# leaving is an enrollment withdrawal (baja de matrícula), recorded on the enrollment, not here.
+# leaving is a resignation or withdrawal of the admission (KAN-164), which releases the place; it is not recorded here.
 WITHDRAWAL_STAGES = PRESELECTION_STAGES + SELECTION_STAGES
 STAGE_LABELS = {
     "enviada": "enviada", "requisitos_en_revision": "requisitos en revisión", "convocada": "convocada a selección",
@@ -97,7 +97,7 @@ def _check_stage(application: Application, decision: str) -> None:
         if stage == "admitida":
             raise _conflict(
                 "withdrawal_after_admission",
-                "Esta persona ya está admitida. Si deja la formación, registra la baja en su matrícula, no aquí.",
+                "Esta persona ya está admitida. Si deja la plaza o la formación, registra la renuncia o baja de su admisión (cierra también la matrícula), no aquí.",
             )
         raise _conflict(
             "withdrawal_not_available",
