@@ -31,11 +31,11 @@ export function AppliedSelectionDecision({ outcome }: { outcome: Outcome }) {
           {decidedDate.format(new Date(outcome.decided_at))}
         </time>}
       </div>
-      {outcome.outcome === 'lista_espera' && (
-        <p className="text-sm">Estás en lista de espera. Consulta este resultado si cambia tu situación.</p>
-      )}
-      {outcome.outcome === 'no_admitida' && (
-        <p className="text-sm">No has obtenido una plaza en esta convocatoria. Puedes consultar otras convocatorias o contactar con el equipo de admisión.</p>
+      {outcome.communication && (
+        <div className="grid gap-1 text-sm">
+          <p>{outcome.communication.message}</p>
+          {outcome.communication.support_recommendation && <p>{outcome.communication.support_recommendation}</p>}
+        </div>
       )}
       {outcome.outcome === 'admitida' && (outcome.enrollment ? (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
