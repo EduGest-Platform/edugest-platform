@@ -31,7 +31,7 @@ Este documento define los indicadores que usa Coordinación para entender el vol
 - KPI-04: el servidor entrega los componentes y la proporción se obtiene de ellos. Un valor alto indica un problema de registro, no faltas del alumnado.
 - KPI-06: no existe un «porcentaje de avance» global. Se lee competencia a competencia.
 
-**Ejemplo con el seed sintético** (comprobado por `e2e/coordination-dashboard.mjs`): en el programa IA, 50 candidaturas para 25 plazas (KPI-01 = 2,0 candidaturas por plaza). En el embudo, 16 están en «enviada» y 12 en «convocada»; «admitida» aparece oculta por ser una cifra pequeña, y «lista de espera» muestra un 0 real. Una convocatoria con menos de 5 candidaturas oculta el total y todo el desglose.
+**Ejemplo con el seed sintético recién cargado** (lo comprueba `e2e/coordination-dashboard.mjs`, primer recorrido del workflow `e2e-f1` sobre una base desechable, en cada push a `dev`): en el programa IA, 50 candidaturas para 25 plazas (KPI-01 = 2,0 candidaturas por plaza). En el embudo, 16 están en «enviada» y 12 en «convocada»; «admitida» aparece oculta por ser una cifra pequeña, y «lista de espera» muestra un 0 real. Una convocatoria con menos de 5 candidaturas oculta el total y todo el desglose.
 
 ## 4. Criterios de filtro
 
@@ -65,6 +65,13 @@ Por la norma 7 del equipo, estas ampliaciones quedan como trabajo futuro: mostra
 **Manual**
 
 Con `coordinacion@gistar.example`, abrir Inicio, cambiar Programa y Convocatoria, y comprobar las plazas, el total y el desglose por etapa.
+
+Comprobado el 30/11/2026 en local, sobre una base de desarrollo cargada con un seed anterior (por eso las cifras difieren del ejemplo):
+
+- El menú de Coordinación muestra Inicio, Eventos, Calendario y Cohortes, sin «Analítica del grupo».
+- En «Desarrollo IA Aplicada», convocatoria de primavera de 2027: 25 plazas y 6 candidaturas (KPI-01 = 0,24). Las etapas con 1 o 2 candidaturas aparecen como «Oculta» y los ceros reales como 0.
+- En el programa de datos, con menos de 5 candidaturas, se ocultan el total y el desglose.
+- Cohortes muestra solo el directorio, sin indicadores académicos.
 
 ## 7. Pendiente de validación
 

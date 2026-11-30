@@ -31,7 +31,7 @@ This document defines the indicators Coordination uses to understand volume, sta
 - KPI-04: the server returns the components and the ratio is derived from them. A high value signals a recording problem, not learner absences.
 - KPI-06: there is no overall "progress percentage". Read it competency by competency.
 
-**Example with the synthetic seed** (checked by `e2e/coordination-dashboard.mjs`): in the IA programme, 50 applications for 25 places (KPI-01 = 2.0 applications per place). In the funnel, 16 are "enviada" (submitted) and 12 "convocada" (invited); "admitida" (admitted) is hidden as a small figure, and "lista espera" (waiting list) shows a real 0. A call with fewer than 5 applications hides its total and the whole breakdown.
+**Example with a freshly loaded synthetic seed** (checked by `e2e/coordination-dashboard.mjs`, the first journey of the `e2e-f1` workflow on a disposable database, on every push to `dev`): in the IA programme, 50 applications for 25 places (KPI-01 = 2.0 applications per place). In the funnel, 16 are "enviada" (submitted) and 12 "convocada" (invited); "admitida" (admitted) is hidden as a small figure, and "lista espera" (waiting list) shows a real 0. A call with fewer than 5 applications hides its total and the whole breakdown.
 
 ## 4. Filter criteria
 
@@ -65,6 +65,13 @@ Under team rule 7, these extensions are future work: showing the KPI-01 ratio an
 **Manual**
 
 With `coordinacion@gistar.example`, open Home, change Programme and Call, and check the places, the total and the stage breakdown.
+
+Checked on 2026-11-30 locally, on a development database loaded with an earlier seed (hence the figures differ from the example):
+
+- The Coordination menu shows Home, Events, Calendar and Cohorts, without "Analítica del grupo".
+- In "Desarrollo IA Aplicada", spring 2027 call: 25 places and 6 applications (KPI-01 = 0.24). Stages with 1 or 2 applications show as "Oculta" (hidden) and real zeros as 0.
+- In the data programme, with fewer than 5 applications, the total and the breakdown are hidden.
+- Cohorts shows only the directory, without academic indicators.
 
 ## 7. Pending validation
 
