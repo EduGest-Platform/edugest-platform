@@ -1,15 +1,15 @@
 """KAN-42: private read-only links to an application's status, for applicants without a dashboard
 
-Revision ID: 0029_application_status_link
-Revises: 0028_intake_profile_check
+Revision ID: 0033_application_status_link
+Revises: 0032_intake_profile_check
 """
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0029_application_status_link"
-down_revision: str = "0028_intake_profile_check"
+revision: str = "0033_application_status_link"
+down_revision: str = "0032_intake_profile_check"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

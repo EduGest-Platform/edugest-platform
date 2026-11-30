@@ -14,37 +14,50 @@ function requireCheck(label, ok) {
 }
 
 try {
+  await page.emulateMotion(360, 844, false)
+  await page.emulateColorScheme('dark')
   await page.goto(web.href)
   requireCheck('The public login exposes appearance preferences', await page.waitText('Iniciar sesión') &&
     await page.click('EN') && await page.waitText('Demo account') && await page.waitText('Password'))
-  const nightAlreadyActive = await page.ev("document.documentElement.dataset.theme === 'dark'")
-  requireCheck('The login applies the selected dark theme',
-    (nightAlreadyActive || await page.click('Night mode')) &&
+  requireCheck('Public sign-in starts light even with the OS in dark mode',
+    await page.ev("matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme === 'light'"))
+  const toggleTheme = () => page.ev(`document.querySelector('button[aria-label="Night mode"]')?.click()`)
+  await toggleTheme()
+  requireCheck('Night mode is available from the public header',
     await page.ev("document.documentElement.dataset.theme === 'dark'"))
-  await page.goto(web.href)
-  requireCheck('English and dark mode persist before sign-in', await page.waitText('Demo account') &&
+  await page.reload()
+  requireCheck('Reload preserves English and starts light again', await page.waitText('Demo account') &&
     await page.ev(`(() => {
       const field = document.getElementById('lg-pass')
-      return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'dark' &&
+      return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'light' &&
         field?.closest('[lang]')?.lang === 'en' && !!document.querySelector('nav[aria-label="Public access"]')
     })()`))
-  requireCheck('Other public pages retain their Spanish fallback',
+  requireCheck('The selected language reaches the catalogue heading and filters',
     await page.click('Browse courses', "document.querySelector('nav[aria-label=\"Public access\"]')") &&
-    await page.ev(`(() => {
-      const main = document.querySelector('main')
-      return document.documentElement.lang === 'es' && !main.hasAttribute('lang') &&
-        !document.getElementById('lg-pass')
-    })()`))
+    await page.waitText('Available courses') && await page.waitText('Intake status'))
+  requireCheck('Public application form also switches to English',
+    await page.click('Apply for a course') && await page.waitText('Demo email') && await page.waitText('Submit application'))
+  await toggleTheme()
   requireCheck('The translated form submits with unchanged synthetic credentials',
     await page.click('Sign in', "document.querySelector('nav[aria-label=\"Public access\"]')") &&
     await page.set('#lg-email', 'docente@gistar.example') && await page.set('#lg-pass', password) &&
     await page.click('Sign in', 'document.querySelector("form")'))
-  requireCheck('The authenticated layout inherits both preferences', await page.waitText('Supporting every learning journey') &&
+  requireCheck('The authenticated layout inherits both preferences', await page.waitText('Teacher dashboard') &&
     await page.ev(`document.documentElement.dataset.theme === 'dark' &&
       !!document.querySelector('nav[aria-label="Main navigation"]')`))
   await page.ev("document.querySelector('[aria-label=\"Sign out\"]').click()")
   requireCheck('Signing out preserves language and theme', await page.waitText('Demo account') &&
     await page.ev("document.documentElement.dataset.theme === 'dark'"))
+  requireCheck('Coordination dashboard and its cards switch to English',
+    await page.set('#lg-email', 'coordinacion@gistar.example') && await page.set('#lg-pass', password) &&
+    await page.click('Sign in', 'document.querySelector("form")') &&
+    await page.waitText('Admissions dashboard') && await page.waitText('Places offered') &&
+    await page.waitText('Manual application entry'))
+  const selectedIntake = await page.ev("document.querySelector('#coordination-call')?.value")
+  requireCheck('Language changes preserve the selected intake and dark theme',
+    await page.click('ES') && await page.waitText('Seguimiento de convocatorias') &&
+    await page.ev(`document.querySelector('#coordination-call')?.value === ${JSON.stringify(selectedIntake)} &&
+      document.documentElement.dataset.theme === 'dark'`))
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)

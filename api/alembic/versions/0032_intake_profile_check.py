@@ -1,7 +1,7 @@
 """KAN-42/KAN-231: intake details of a public application and the knowledge check of the chosen course
 
-Revision ID: 0028_intake_profile_check
-Revises: 0027_merge_withdrawal_zoom
+Revision ID: 0032_intake_profile_check
+Revises: 0031_merge_email_withdrawal
 """
 from collections.abc import Sequence
 
@@ -9,8 +9,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0028_intake_profile_check"
-down_revision: str = "0027_merge_withdrawal_zoom"
+revision: str = "0032_intake_profile_check"
+down_revision: str = "0031_merge_email_withdrawal"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -44,7 +44,7 @@ try {
     requireCheck(`Keyboard reaches the ${label} appearance control`, await page.ev(`(() => {
       const control = document.activeElement;
       return control?.closest('[aria-label="Preferencias de apariencia"]')
-        && control.textContent.trim() === ${JSON.stringify(label)} && control.matches(':focus-visible')
+        && (control.getAttribute('aria-label') ?? control.textContent.trim()) === ${JSON.stringify(label)} && control.matches(':focus-visible')
     })()`))
   }
   await page.tab()

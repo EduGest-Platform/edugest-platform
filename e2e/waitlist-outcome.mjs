@@ -62,14 +62,17 @@ try {
     const waiting = { decision: 'lista_espera', reason }
     await request(staffPath, 202, { method: 'POST', token: selector, body: waiting })
     const pending = (await request(ownPath, 200, { token: owner })).data
-    check(pending.outcome === null && pending.enrollment === null, 'One waitlist signature exposes no applied decision')
+    check(pending.outcome === null && pending.enrollment === null && pending.communication === null,
+      'One waitlist signature exposes no applied decision or message')
     await request(staffPath, 201, { method: 'POST', token: coordinator, body: waiting })
     await checkQueue(selector, applicationId, true)
     const queued = (await request(ownPath, 200, { token: owner })).data
-    check(queued.outcome === 'lista_espera' && queued.enrollment === null, 'Waitlisted applicant has no enrollment')
+    check(queued.outcome === 'lista_espera' && queued.enrollment === null && queued.communication?.code === 'waiting_list',
+      'Waitlisted applicant receives the public waitlist message and has no enrollment')
     await request(staffPath, 202, { method: 'POST', token: selector, body: admission })
     const promoting = (await request(ownPath, 200, { token: owner })).data
-    check(promoting.outcome === queued.outcome && promoting.decided_at === queued.decided_at && promoting.enrollment === null,
+    check(promoting.outcome === queued.outcome && promoting.decided_at === queued.decided_at && promoting.enrollment === null &&
+      promoting.communication?.message === queued.communication.message,
       'One promotion signature preserves the applied waitlist outcome')
     await request(staffPath, 201, { method: 'POST', token: coordinator, body: admission })
   }
@@ -79,10 +82,14 @@ try {
     'Staff history preserves the two applied human decisions')
   const promotion = history.items[1]
   const published = (await request(ownPath, 200, { token: owner })).data
-  const fields = ['application_id', 'decided_at', 'enrollment', 'outcome', 'stage']
+  const fields = ['application_id', 'communication', 'decided_at', 'enrollment', 'outcome', 'stage']
   check(Object.keys(published).sort().join(',') === fields.join(',') && published.outcome === 'admitida' &&
     published.enrollment?.enrollment_id === promotion.enrollment_id && published.enrollment?.cohort_id === cohort &&
     published.enrollment?.status === 'activa', 'Applicant receives only the verified own enrollment and outcome')
+  const communication = published.communication
+  check(communication?.code === 'admitted' && typeof communication.message === 'string' && communication.message.trim().length > 0 &&
+    communication.support_recommendation === null && Object.keys(communication).sort().join(',') === 'code,message,support_recommendation' &&
+    !JSON.stringify(published).includes(reason), 'The admission message exposes only the public wording')
   const submissions = (await request(`/enrollments/${published.enrollment.enrollment_id}/submissions`, 200, { token: owner })).data
   check(submissions.enrollment_id === published.enrollment.enrollment_id, 'The same account can use its existing academic read route')
   await checkQueue(selector, applicationId, false)

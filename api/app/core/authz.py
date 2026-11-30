@@ -44,6 +44,8 @@ ACADEMIC_AGGREGATE_PERMISSIONS = {ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AG
 # ADR-0005 (KAN-151): course documents for the RAG assistant, inside the caller's scope. Coders do not need a role:
 # they read the documents of the cohorts where they have an active enrollment (app/modules/knowledge/scope.py).
 KNOWLEDGE_READ_PERMISSION = "knowledge.read"
+# KAN-277: academic notifications; proposed teacher grant limited to explicit cohort assignments.
+EMAIL_SEND_PERMISSION = "email.send"
 
 # KAN-222 (PO decision 2026-11-28): Foundation staff may issue staff invitations; administration keeps registration and
 # every privilege change. Granting it to a role is the only way to allow it. It never implies a role or an elevation.
@@ -71,7 +73,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     # KAN-164: records that an admitted person of its cohorts resigns or withdraws.
     "docente": {*REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *ATTENDANCE_PERMISSIONS, *COMPETENCY_PERMISSIONS, *SUBMISSION_PERMISSIONS,
                 *ACADEMIC_AGGREGATE_PERMISSIONS, TEAM_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION,
-                ADMISSION_WITHDRAW_PERMISSION, "risk.read", "risk.review"},
+                EMAIL_SEND_PERMISSION, ADMISSION_WITHDRAW_PERMISSION, "risk.read", "risk.review"},
 }
 
 
@@ -92,6 +94,8 @@ class Principal:
         return sorted({a.role for a in self.assignments})
 
     def _grants(self, a: RoleAssignment, perm: str) -> bool:
+        if perm == EMAIL_SEND_PERMISSION and a.role == "docente" and a.scope_type != "cohort":
+            return False
         perms = ROLE_PERMISSIONS.get(a.role, set())
         return "*" in perms or perm in perms
 

@@ -878,6 +878,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cohorts/{cohort_id}/email/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification History */
+        get: operations["notification_history_api_v1_cohorts__cohort_id__email_notifications_get"];
+        put?: never;
+        /** Request Academic Notification */
+        post: operations["request_academic_notification_api_v1_cohorts__cohort_id__email_notifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/notifications/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notification Recovery */
+        post: operations["notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/notifications/{message_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Academic Notification */
+        post: operations["cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification Recipients */
+        get: operations["notification_recipients_api_v1_cohorts__cohort_id__email_recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification Topics */
+        get: operations["notification_topics_api_v1_cohorts__cohort_id__email_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cohorts/{cohort_id}/feedback-queue": {
         parameters: {
             query?: never;
@@ -1954,6 +2040,23 @@ export interface components {
             program_id: string;
             /** Timezone */
             timezone: string;
+        };
+        /** AcademicNotificationIn */
+        AcademicNotificationIn: {
+            /**
+             * Available At
+             * Format: date-time
+             */
+            available_at: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Topic */
+            topic: string;
         };
         /** AccessApplicationOut */
         AccessApplicationOut: {
@@ -3567,6 +3670,24 @@ export interface components {
             /** Start Seconds */
             start_seconds: number;
         };
+        /**
+         * ExternalCommunication
+         * @description Fixed, generic wording for the applicant. Never built from the internal reason of a decision.
+         */
+        ExternalCommunication: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "admitted" | "waiting_list" | "not_admitted";
+            /** Message */
+            message: string;
+            /**
+             * Support Recommendation
+             * @description Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual.
+             */
+            support_recommendation: string | null;
+        };
         /** FeedbackDraftList */
         FeedbackDraftList: {
             /**
@@ -4286,6 +4407,53 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** NotificationAcceptedOut */
+        NotificationAcceptedOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+        };
+        /** NotificationHistoryOut */
+        NotificationHistoryOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Available At
+             * Format: date-time
+             */
+            available_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Status */
+            status: string;
+        };
+        /** NotificationRecipientOut */
+        NotificationRecipientOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+        };
+        /** NotificationRecoveryIn */
+        NotificationRecoveryIn: {
+            /** Reference */
+            reference: string;
+        };
         /** OverviewAttendance */
         OverviewAttendance: {
             /** Date From */
@@ -4383,6 +4551,8 @@ export interface components {
              * Format: uuid
              */
             application_id: string;
+            /** @description Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja. */
+            communication: components["schemas"]["ExternalCommunication"] | null;
             /** Decided At */
             decided_at: string | null;
             /** @description Matrícula vinculada y verificada de la persona solicitante. */
@@ -8840,6 +9010,210 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_history_api_v1_cohorts__cohort_id__email_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationHistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_academic_notification_api_v1_cohorts__cohort_id__email_notifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademicNotificationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationAcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationRecoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationHistoryOut"];
+                };
+            };
+            /** @description No request with this reference for the current sender and cohort */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationAcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_recipients_api_v1_cohorts__cohort_id__email_recipients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationRecipientOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_topics_api_v1_cohorts__cohort_id__email_topics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {

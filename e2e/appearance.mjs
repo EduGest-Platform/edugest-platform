@@ -22,12 +22,22 @@ async function measure(selector) {
     const button = document.querySelector(${JSON.stringify(selector)})
     if (!button) return null
     const style = getComputedStyle(button)
-    let surface = button
-    while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') {
-      surface = surface.parentElement
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const pixels = canvas.getContext('2d', { willReadFrequently: true })
+    const surfaces = []
+    for (let element = button; element; element = element.parentElement) {
+      surfaces.unshift(getComputedStyle(element).backgroundColor)
     }
-    return { foreground: style.color, background: getComputedStyle(surface).backgroundColor,
-      outline: style.outlineColor, visible: button.matches(':focus-visible') }
+    for (const background of surfaces) {
+      pixels.fillStyle = background
+      pixels.fillRect(0, 0, 1, 1)
+    }
+    const background = pixels.getImageData(0, 0, 1, 1).data.slice(0, 3).join(',')
+    pixels.fillStyle = style.color
+    pixels.fillRect(0, 0, 1, 1)
+    const foreground = pixels.getImageData(0, 0, 1, 1).data.slice(0, 3).join(',')
+    return { foreground, background }
   })()`)
 }
 
@@ -52,12 +62,63 @@ async function verifyContrast(selector, label) {
 }
 
 try {
-  await page.initScript('window.confirm = () => true')
+  await page.initScript(`window.confirm = () => true
+    localStorage.setItem('edugest.theme', 'dark')`)
+  await page.emulateMotion(390, 844, false)
+  await page.emulateColorScheme('dark')
   await page.goto(web)
-  if (!await page.waitText('Modo noche', 15000)) throw new Error('Appearance controls unavailable')
-  if (await page.ev("document.documentElement.dataset.theme === 'dark'")) await page.click('Modo noche')
+  const themeButton = 'header button[aria-label="Modo noche"], header button[aria-label="Night mode"]'
+  const toggleTheme = () => page.ev(`document.querySelector('${themeButton}')?.click()`)
+  if (!await page.waitFor(`!!document.querySelector('${themeButton}')`)) throw new Error('Appearance controls unavailable')
+  check('Mobile starts in light mode with dark OS preference and old dark setting', await page.ev(`
+    matchMedia('(prefers-color-scheme: dark)').matches && localStorage.getItem('edugest.theme') === 'dark' &&
+    document.documentElement.dataset.theme === 'light'`))
+  check('Compact controls fit at mobile width with 32px targets', await page.ev(`(() => {
+    const controls = document.querySelector('header section')
+    const bounds = controls.getBoundingClientRect()
+    return innerWidth === 390 && bounds.width <= 120 && bounds.left >= 0 && bounds.right <= innerWidth &&
+      [...controls.querySelectorAll('button')].every(button => button.getBoundingClientRect().width >= 32)
+  })()`))
   for (const theme of ['light', 'dark']) {
     check(`${theme} theme active`, await page.ev(`document.documentElement.dataset.theme === '${theme}'`))
+    await verifyContrast(themeButton, `${theme} theme control`)
+    await page.set('#role', 'admin')
+    await page.nav('Inicio')
+    for (const language of ['ES', 'EN']) {
+      await page.click(language)
+      const heading = language === 'EN' ? 'Welcome to EduGest' : 'Bienvenida a EduGest'
+      check(`${theme} ${language} dashboard copy`, await page.waitText(heading) &&
+        await page.ev(`document.querySelector('main h1')?.closest('[lang]')?.lang === '${language.toLowerCase()}'`))
+      await verifyContrast('main h1', `${theme} ${language} dashboard heading`)
+      await verifyContrast('main .tabular-nums', `${theme} ${language} dashboard KPI value`)
+      await verifyContrast('main section button', `${theme} ${language} dashboard shortcut`)
+      await verifyContrast('header section button[aria-pressed="true"]', `${theme} ${language} selected language`)
+      await verifyContrast('header section button[aria-pressed="false"]', `${theme} ${language} unselected language`)
+      await sleep(250)
+      await verifyContrast('aside nav button[aria-current="page"]', `${theme} ${language} current tab`)
+    }
+    await page.click('ES')
+    await page.set('#role', 'docente')
+    check(`${theme} teacher dashboard content`, await page.waitText('Panel docente'))
+    await verifyContrast('main .tabular-nums', `${theme} teacher dashboard KPI value`)
+    await verifyContrast('#td-coh', `${theme} cohort selector`)
+    await verifyContrast('main figure figcaption', `${theme} chart legend`)
+    const lastCohort = await page.ev("document.querySelector('#td-coh').options[1]?.value")
+    if (lastCohort) await page.set('#td-coh', lastCohort)
+    const cohortBefore = await page.ev("document.querySelector('#td-coh').value")
+    await page.click('EN')
+    check(`${theme} teacher selector survives language change`, await page.waitText('Teacher dashboard') &&
+      await page.ev(`document.querySelector('#td-coh')?.value === ${JSON.stringify(cohortBefore)}`))
+    for (const width of [320, 390]) {
+      await page.emulateMotion(width, 844, true)
+      check(`${theme} teacher dashboard fits at ${width}px`, await page.ev(`(() => {
+        const root = document.documentElement
+        const controls = document.querySelector('header section').getBoundingClientRect()
+        return root.scrollWidth === root.clientWidth && controls.right <= root.clientWidth
+      })()`))
+    }
+    await page.click('ES')
+    await page.emulateMotion(1280, 900, false)
     if (!await page.nav('Rúbricas') || !await page.waitText('Nueva versión')) throw new Error('Rubric view unavailable')
     const primaryDefault = await verifyContrast(buttons.primary, `${theme} primary default`)
     const clearPrimaryHover = await hoverButton(buttons.primary)
@@ -89,7 +150,7 @@ try {
     })()`))
     if (process.env.APPEARANCE_SHOTS) await page.shot(`${process.env.APPEARANCE_SHOTS}/appearance-${theme}.png`)
     await page.ev(`document.querySelector('[role=dialog] [aria-label="Cerrar"]').click()`)
-    if (theme === 'light') await page.click('Modo noche')
+    if (theme === 'light') await toggleTheme()
   }
   await page.click('EN')
   check('English chrome and Spanish screen carry their own language metadata', await page.ev(`(() => {
@@ -99,10 +160,10 @@ try {
       nav.textContent.includes('Rubrics') && heading?.closest('[lang]')?.lang === 'es' &&
       heading.textContent.includes('Rúbricas')
   })()`))
-  await page.goto(web)
-  check('Reload retains language and theme without changing the document language', await page.waitText('Night mode') && await page.ev(`(() => {
+  await page.reload()
+  check('Reload retains language and resets the theme without changing the document language', await page.waitText('Teacher dashboard') && await page.ev(`(() => {
     const controls = document.querySelector('section[aria-label="Appearance preferences"]')
-    return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'dark' &&
+    return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'light' &&
       controls?.querySelector('button[lang=en]')?.getAttribute('aria-pressed') === 'true'
   })()`))
   await page.click('ES')

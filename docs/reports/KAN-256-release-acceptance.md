@@ -19,6 +19,8 @@
 
 ## Registro para la versión candidata / Release candidate record
 
+Para la revisión humana del prefiltro, las excepciones y la decisión, usar el [registro de KAN-206](KAN-206-preselection-review.md). / Use the [KAN-206 record](KAN-206-preselection-review.md) for human review of prefiltering, exceptions and the decision.
+
 **ES** — Al preparar la versión para el ensayo, pegar el SHA candidato y los enlaces a CI y F1 para ese mismo SHA. Para cada fila, enlazar la evidencia ejecutada y registrar fecha, entorno, resultado y quién acepta. Si una prueba vive en un PR abierto, registrar el PR como pendiente de integración. Si falta evidencia del candidato, usar `NOT_RUN` y señalar quién debe obtenerla.
 
 **EN** — For the rehearsal candidate, record the candidate SHA and link CI and F1 runs for that SHA. For each criterion, link the executed evidence and record date, environment, outcome and approver. Track tests from open PRs as pending integration. When candidate evidence is missing, record `NOT_RUN` and identify who will obtain it.

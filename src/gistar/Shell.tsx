@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
+import { EN_MENU, EN_ROLES } from './navigationLabels'
 import { canOpen, menuFor, ROLES, VIEWS } from './config'
 import { useGistar } from './store'
 import type { Role, View } from './types'
@@ -22,7 +23,7 @@ import { GroupAnalytics } from './views/GroupAnalytics'
 import { Assistant } from './views/Assistant'
 import { AuditTrail, Coordination, Programs } from './views/Admin'
 import { API_SCREENS } from './apiScreens'
-import { AppearanceControls, useAppearance } from './components/AppearanceControls'
+import { AppearanceControls, LanguageContext, useAppearance, type AppearancePreferences } from './components/AppearanceControls'
 import { StaffAccessPanel } from './views/api/StaffAccessPanel'
 
 import { AssistantWidget } from './components/AssistantWidget'
@@ -31,29 +32,6 @@ import { ApplicationPage } from './components/ApplicationPage'
 import { ApplicantStatusPage } from './components/ApplicantStatusPage'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
-
-const EN_MENU = {
-  dashboard: 'Home',
-  analitica: 'Analytics',
-  calendario: 'Calendar',
-  rubricas: 'Rubrics',
-  ficha: 'Student profile',
-  programas: 'Programs',
-  competencias: 'Competencies',
-  auditoria: 'Audit',
-  alumnado: 'Students',
-  asistencia: 'Attendance',
-  entregas: 'Submissions',
-  alertas: 'Alerts',
-  asistente: 'Assistant',
-  progreso: 'My progress',
-  inscripcion: 'Registration',
-  candidatura: 'My application',
-  candidaturas: 'Applications',
-  cohortes: 'Cohorts',
-  tablero: 'Program board',
-  eventos: 'Events',
-} satisfies Record<View | 'eventos', string>
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   dashboard: Dashboard,
@@ -91,10 +69,15 @@ function Logo() {
 }
 
 export function Shell() {
+  const appearance = useAppearance()
+  return <LanguageContext.Provider value={appearance.language}><ShellContent appearance={appearance} /></LanguageContext.Provider>
+}
+
+function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const { role, view, setRole, navigate, canLeave, reset, toastMsg } = useGistar()
   const session = useApiSession()
-  const appearance = useAppearance()
   const en = appearance.language === 'en'
+  const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
   const allowedRoles = useMemo(() => (API_MODE && session.me ? uiRolesFor(session.me) : null), [session.me])
   const source = dataSourceFor(view, API_MODE, role)
@@ -117,7 +100,7 @@ export function Shell() {
     return () => window.removeEventListener('popstate', follow)
   }, [])
 
-  if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">Conectando con la API…</p>
+  if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting to the API…' : 'Conectando con la API…'}</p>
   // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.
   if (API_MODE && publicAccess.view === 'inscripcion')
     return (
@@ -151,11 +134,11 @@ export function Shell() {
       <aside className="bg-navy md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:py-6">
         <div className="flex items-center justify-between px-2 py-3 md:block md:px-3 md:py-0">
           <Logo />
-          <nav aria-label="Ayuda" lang="es" className="md:mt-3">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} lang={appearance.language} className="md:mt-3">
             <UserManualLink className="text-white hover:bg-white/10" />
           </nav>
         </div>
-        <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"}</span> · {ROLES[role]}</p>
+        <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
         <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="flex gap-1 overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:overflow-visible md:pb-0">
           {menuFor(role, API_MODE).map((v) => {
             const { label, icon: Icon } = VIEWS[v]
@@ -167,7 +150,7 @@ export function Shell() {
                 onClick={() => navigate(v)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex shrink-0 cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 ${
-                  active ? 'bg-white/12 text-white' : 'text-[#e9e5ff] hover:bg-white/6 hover:text-white'
+                  active ? 'bg-white/12 text-white ring-1 ring-inset ring-gold/70' : 'text-[#e9e5ff] hover:bg-white/6 hover:text-white'
                 }`}
               >
                 <Icon className={`size-4 ${active ? 'text-gold' : 'text-[#d2caff]'}`} aria-hidden />
@@ -176,26 +159,26 @@ export function Shell() {
             )
           })}
         </nav>
-        <div className="px-3 pb-3" lang="es"><UserJourneyLink className="text-white hover:bg-white/10" /></div>
-        <footer className="mt-auto hidden px-6 text-xs leading-relaxed text-[#8fb0c6] md:block">
-          EduGest v1 · Datos ficticios
+        <div className="px-3 pb-3"><UserJourneyLink className="text-white hover:bg-white/10" /></div>
+        <footer lang={appearance.language} className="mt-auto hidden px-6 text-xs leading-relaxed text-[#8fb0c6] md:block">
+          EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
           <br />
-          Proyecto 2 · Somos F5
+          {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
         </footer>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/90 px-5 py-3.5 backdrop-blur md:px-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span lang={en ? "en" : "es"} className="text-[15px] font-semibold">{en ? "Supporting every learning journey" : "Acompañamos cada trayectoria de aprendizaje"}</span>
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span lang={en ? "en" : "es"} className="hidden text-[15px] font-semibold sm:inline">{en ? "Supporting every learning journey" : "Acompañamos cada trayectoria de aprendizaje"}</span>
             <span lang={appearance.language} className="rounded-md bg-[#d2caff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#09152b]">{en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AppearanceControls {...appearance} />
+          <AppearanceControls {...appearance} />
+          <div lang={appearance.language} className="flex basis-full flex-wrap items-center gap-2 lg:basis-auto">
             {allowedRoles && session.me && (
               <span className="mr-1 hidden whitespace-nowrap border-r border-line pr-3 text-right text-xs leading-tight text-muted lg:block">
                 <b className="block text-sm font-semibold text-ink">{session.me.display_name}</b>
-                {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || 'Persona (sin rol interno)'}
+                {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || (en ? 'Person (no staff role)' : 'Persona (sin rol interno)')}
               </span>
             )}
             <label htmlFor="role" lang={en ? "en" : "es"} className="whitespace-nowrap text-sm text-muted">
@@ -204,12 +187,12 @@ export function Shell() {
             <select id="role" className={`${inputCls} w-auto max-w-56 py-2`} value={role} disabled={!!allowedRoles && allowedRoles.length < 2} onChange={(e) => setRole(e.target.value as Role)}>
               {(allowedRoles ?? (Object.keys(ROLES) as Role[])).map((k) => (
                 <option key={k} value={k}>
-                  {ROLES[k]}
+                  {roles[k]}
                 </option>
               ))}
             </select>
             {API_MODE && session.me?.person_id === null && (
-              <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>Personal</Button>
+              <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>{en ? 'Staff' : 'Personal'}</Button>
             )}
             {allowedRoles && (
               <Button variant="ghost" onClick={() => { if (canLeave()) void session.logout() }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
@@ -225,16 +208,17 @@ export function Shell() {
         </header>
         <main key={`${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 py-8 md:px-8">
           {API_MODE && source === 'local' && (
-            <p className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
+            <p lang={appearance.language} className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
               <CloudOff className="size-3.5 shrink-0" aria-hidden />
-              Esta vista todavía usa los datos locales de demostración del navegador; se conectará a la API en un incremento posterior.
+              {en ? 'This screen uses local demo data. It will connect to the API in a future update.'
+                : 'Esta vista todavía usa los datos locales de demostración del navegador. Se conectará a la API en un incremento posterior.'}
             </p>
           )}
           <Screen />
-          <p className="mt-10 border-t border-line pt-5 text-xs text-muted">
+          <p lang={appearance.language} className="mt-10 border-t border-line pt-5 text-xs text-muted">
             {API_MODE
-              ? 'Modo servidor: autenticación, permisos por rol y ámbito, inscripción, expedientes, auditoría y consultas documentales los gestiona la API. Datos sintéticos; asistente extractivo con citas, sin decisiones automáticas.'
-              : 'Prototipo funcional con datos sintéticos. Los permisos son solo de interfaz; no hay autenticación, IA, correo ni servicios externos.'}
+              ? (en ? 'Server mode. The API handles sign-in, scoped permissions, applications, records, audits and document queries. Synthetic data. The assistant cites sources and makes no automatic decisions.' : 'Modo servidor: autenticación, permisos por rol y ámbito, inscripción, expedientes, auditoría y consultas documentales los gestiona la API. Datos sintéticos; asistente extractivo con citas, sin decisiones automáticas.')
+              : (en ? 'Prototype with synthetic data. Permissions apply to the interface only. No authentication, AI, email or external services.' : 'Prototipo funcional con datos sintéticos. Los permisos son solo de interfaz; no hay autenticación, IA, correo ni servicios externos.')}
           </p>
         </main>
       </div>
