@@ -1,4 +1,4 @@
-import { CloudOff, LogOut, RotateCcw } from 'lucide-react'
+import { ChevronDown, CloudOff, LogOut, RotateCcw, Settings2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
@@ -169,44 +169,54 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <span lang={en ? "en" : "es"} className="hidden text-[15px] font-semibold sm:inline">{en ? "Supporting every learning journey" : "Acompañamos cada trayectoria de aprendizaje"}</span>
-            <span lang={appearance.language} className="rounded-md bg-[#d2caff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#09152b]">{en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"}</span>
-          </div>
-          <AppearanceControls {...appearance} />
-          <div lang={appearance.language} className="flex basis-full flex-wrap items-center gap-2 lg:basis-auto">
-            {allowedRoles && session.me && (
-              <span className="mr-1 hidden whitespace-nowrap border-r border-line pr-3 text-right text-xs leading-tight text-muted lg:block">
-                <b className="block text-sm font-semibold text-ink">{session.me.display_name}</b>
-                {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || (en ? 'Person (no staff role)' : 'Persona (sin rol interno)')}
+        <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
+          <details className="group" id="header-controls" lang={appearance.language}>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
+              <span className="shrink-0 whitespace-nowrap rounded-md bg-[#d2caff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#09152b]">{en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text">
+                <Settings2 className="size-4" aria-hidden />
+                {en ? 'Settings' : 'Ajustes'}
+                <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
               </span>
-            )}
-            {API_MODE && session.me && <DemoAccountSwitcher key={session.me.id} english={en} canLeave={canLeave} />}
-            <label htmlFor="role" lang={en ? "en" : "es"} className="whitespace-nowrap text-sm text-muted">
-              {en ? (allowedRoles ? 'Act as' : 'View as') : (allowedRoles ? 'Actuar como' : 'Ver como')}
-            </label>
-            <select id="role" className={`${inputCls} w-auto max-w-56 py-2`} value={role} disabled={!!allowedRoles && allowedRoles.length < 2} onChange={(e) => setRole(e.target.value as Role)}>
-              {(allowedRoles ?? (Object.keys(ROLES) as Role[])).map((k) => (
-                <option key={k} value={k}>
-                  {roles[k]}
-                </option>
-              ))}
-            </select>
-            {API_MODE && session.me?.person_id === null && (
-              <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>{en ? 'Staff' : 'Personal'}</Button>
-            )}
-            {allowedRoles && (
-              <Button variant="ghost" onClick={() => { if (canLeave()) void session.logout() }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
-                <LogOut className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
-              </Button>
-            )}
-            <Button variant="ghost" onClick={reset} lang={appearance.language} aria-label={en ? "Reset demo" : "Restablecer demo"}>
-              <RotateCcw className="size-4" aria-hidden />
-              <span className="hidden sm:inline">{en ? "Reset" : "Restablecer"}</span>
-            </Button>
-          </div>
+            </summary>
+            <div className="mt-2 grid gap-3 border-t border-line py-3">
+              <p className="text-sm text-muted">{en ? "Supporting every learning journey" : "Acompañamos cada trayectoria de aprendizaje"}</p>
+              <AppearanceControls {...appearance} />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {allowedRoles && session.me && (
+                  <span className="w-full min-w-0 break-words text-xs leading-relaxed text-muted">
+                    <b className="block text-sm font-semibold text-ink">{session.me.display_name}</b>
+                    {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || (en ? 'Person (no staff role)' : 'Persona (sin rol interno)')}
+                  </span>
+                )}
+                {API_MODE && session.me && <DemoAccountSwitcher key={session.me.id} english={en} canLeave={canLeave} />}
+                <label htmlFor="role" lang={en ? "en" : "es"} className="whitespace-nowrap text-sm text-muted">
+                  {en ? (allowedRoles ? 'Act as' : 'View as') : (allowedRoles ? 'Actuar como' : 'Ver como')}
+                </label>
+                <select id="role" className={`${inputCls} min-w-0 w-auto max-w-full py-2`} value={role} disabled={!!allowedRoles && allowedRoles.length < 2} onChange={(e) => setRole(e.target.value as Role)}>
+                  {(allowedRoles ?? (Object.keys(ROLES) as Role[])).map((k) => (
+                    <option key={k} value={k}>
+                      {roles[k]}
+                    </option>
+                  ))}
+                </select>
+                {API_MODE && session.me?.person_id === null && (
+                  <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>{en ? 'Staff' : 'Personal'}</Button>
+                )}
+                {allowedRoles && (
+                  <Button variant="ghost" onClick={() => { if (canLeave()) void session.logout() }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
+                    <LogOut className="size-4" aria-hidden />
+                    <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={reset} lang={appearance.language} aria-label={en ? "Reset demo" : "Restablecer demo"}>
+                  <RotateCcw className="size-4" aria-hidden />
+                  <span className="hidden sm:inline">{en ? "Reset" : "Restablecer"}</span>
+                </Button>
+              </div>
+            </div>
+          </details>
         </header>
         <main key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 py-8 md:px-8">
           {API_MODE && source === 'local' && !HONEST_WITHOUT_SERVER.includes(view) && (
