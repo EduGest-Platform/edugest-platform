@@ -20,6 +20,17 @@ describe('assistant SSE reader', () => {
     await expect(answer).resolves.toMatchObject({ answer: 'sí', status: 'answered' })
   })
 
+  it('accepts answers written by the AI and conversation replies (KAN-63)', async () => {
+    const stream = new ReadableStream<Uint8Array>({ start(controller) {
+      controller.enqueue(encoder.encode('event: phase\ndata: {"source_kind":"conversation"}\n\n'
+        + 'event: answer\ndata: {"answer":"Hola","status":"answered","source_kind":"conversation","mode":"generated","retrieval":null,"as_of":"2026-11-30","citations":[],"scope_cohorts":[],"model":"gemini-test"}\n\n'))
+      controller.close()
+    } })
+    const onPhase = vi.fn()
+    await expect(readAssistantStream(stream, { onPhase, onDelta: vi.fn() })).resolves.toMatchObject({ mode: 'generated' })
+    expect(onPhase).toHaveBeenCalledWith('conversation')
+  })
+
   it('rejects a connection that closes without a terminal answer', async () => {
     const stream = new ReadableStream<Uint8Array>({ start(controller) {
       controller.enqueue(encoder.encode('event: delta\ndata: {"text":"Incompleta"}\n\n'))

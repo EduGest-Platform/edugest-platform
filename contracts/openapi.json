@@ -1286,6 +1286,15 @@
             "description": "Opcional: busca solo en una de tus cohortes",
             "title": "Cohort Id"
           },
+          "history": {
+            "description": "Hasta 6 mensajes anteriores de la conversación, para entender los seguimientos. No se guardan",
+            "items": {
+              "$ref": "#/components/schemas/HistoryTurn"
+            },
+            "maxItems": 6,
+            "title": "History",
+            "type": "array"
+          },
           "question": {
             "description": "Pregunta sobre la documentación del curso",
             "maxLength": 500,
@@ -1319,14 +1328,39 @@
             "title": "Citations",
             "type": "array"
           },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por qué no se ha usado la IA (llm_disabled, personal_data, un error del proveedor o una respuesta rechazada por no citar bien); nulo si se ha usado o no hacía falta",
+            "title": "Fallback"
+          },
           "mode": {
-            "description": "extractive = fragmento literal del documento; template = frase fija con los totales de una herramienta",
+            "description": "generated = redactada por la IA solo con los documentos citados; extractive = fragmento literal del documento; template = frase fija (totales de una herramienta, saludo o ayuda)",
             "enum": [
+              "generated",
               "extractive",
               "template"
             ],
             "title": "Mode",
             "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modelo de IA que ha redactado o entendido el mensaje; nulo sin IA",
+            "title": "Model"
           },
           "record": {
             "anyOf": [
@@ -1365,10 +1399,11 @@
           },
           "source_kind": {
             "default": "documents",
-            "description": "documents = documentos del curso; records = registros operativos actuales",
+            "description": "documents = documentos del curso; records = registros operativos actuales; conversation = saludo, ayuda o mensaje fuera de tema, sin datos del curso",
             "enum": [
               "documents",
-              "records"
+              "records",
+              "conversation"
             ],
             "title": "Source Kind",
             "type": "string"
@@ -4670,6 +4705,32 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryTurn": {
+        "additionalProperties": false,
+        "description": "One earlier message of the same conversation. The browser keeps it; the server never stores it.",
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "HistoryTurn",
         "type": "object"
       },
       "IdentityDecisionCreate": {
@@ -12277,7 +12338,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Preguntar a la documentación del curso: respuesta citada o «no consta»",
+        "summary": "Preguntar al asistente: respuesta citada, redactada con IA cuando está activa, o «no consta»",
         "tags": [
           "assistant"
         ]

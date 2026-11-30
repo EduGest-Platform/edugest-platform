@@ -40,6 +40,10 @@ services:
         value: "true" # Vectores del RAG (KAN-130) activados. Necesitan GEMINI_API_KEY en el panel de Render; sin ella, la búsqueda sigue solo por palabras.
       - key: GEMINI_API_KEY
         sync: false # Clave de Google AI Studio para los embeddings. Solo en el panel de Render, nunca en el repositorio.
+      - key: GISTAR_LLM_ENABLED
+        value: "true" # Asistente conversacional (KAN-63): Gemini redacta solo con los documentos recuperados y citados. Si falla, respuesta extractiva.
+      - key: GISTAR_LLM_MODEL
+        value: gemini-3.6-flash # Modelo de redacción; se puede cambiar aquí sin tocar el código.
 
   - type: web
     name: edugest-web

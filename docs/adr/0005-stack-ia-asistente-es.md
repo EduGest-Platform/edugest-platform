@@ -110,3 +110,11 @@ Se publican todas las métricas, también las malas.
 - **Respuestas de Adrián** a las preguntas del 17/11 (embeddings, métricas y despliegue). Si cambian algo, se actualiza este ADR.
 - **Comparar** Gemini Embedding con un modelo local de 768 dimensiones usando el banco de preguntas, antes del 2/12 (evaluación, KAN-188). Criterio: si Gemini no supera al modelo local en al menos 5 puntos de Recall@3, se elige el local, siempre que quepa en la memoria del servidor.
 - **Evidencia ya entregada:** prueba de humo en la PR #13 y banco de preguntas en la PR #14.
+
+## Actualización del 30/11/2026 · redacción con Gemini (KAN-63)
+
+- **Cambio:** la respuesta la redacta Gemini (`gemini-3.6-flash`, variable `GISTAR_LLM_MODEL`) y no Llama 3.3 en Groq. El equipo lo acordó el 29/11: usa la misma clave que los embeddings (`GEMINI_API_KEY`), así que no hace falta otra cuenta ni otra variable secreta. No se añade un segundo modelo de reserva: si Gemini falla, la respuesta vuelve a ser extractiva, como ya decía este ADR.
+- **Reglas de la redacción:** solo con los fragmentos recuperados del ámbito de quien pregunta; cada afirmación lleva su cita; si el modelo cita un documento que no se le dio, o responde sin cita, el servidor descarta la respuesta y devuelve la extractiva.
+- **Conversación:** el asistente recibe los 6 últimos mensajes para entender preguntas de seguimiento («¿y en qué aula?»). Los mensajes con datos personales no se envían al modelo.
+- **Visible para quien usa el asistente:** cada respuesta indica si la redactó la IA (y con qué modelo) o si es el modo básico sin IA.
+- **Privacidad:** sigue igual que en Consecuencias. Solo datos sintéticos; con datos reales, nivel de pago, servicio en Europa o modelo propio.

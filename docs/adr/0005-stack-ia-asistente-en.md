@@ -110,3 +110,11 @@ All metrics are published, including the bad ones.
 - **Adrián's answers** to the questions sent on 17/11 (embeddings, metrics and deployment). If they change anything, this ADR is updated.
 - **Compare** Gemini Embedding with a local 768-dimension model using the question bank, before 2/12 (evaluation, KAN-188). Criterion: if Gemini does not beat the local model by at least 5 points of Recall@3, the local one is chosen, as long as it fits in the server's memory.
 - **Evidence already delivered:** smoke test in PR #13 and question bank in PR #14.
+
+## Update of 30/11/2026 · answers written by Gemini (KAN-63)
+
+- **Change:** Gemini (`gemini-3.6-flash`, setting `GISTAR_LLM_MODEL`) writes the answer instead of Llama 3.3 on Groq. The team agreed on 29/11: it uses the same key as the embeddings (`GEMINI_API_KEY`), so no other account or secret is needed. No second backup model is added: if Gemini fails, the answer goes back to extractive, as this ADR already said.
+- **Writing rules:** only from the passages retrieved within the asker's scope; every claim carries its citation; if the model cites a document it was not given, or answers without a citation, the server discards the answer and returns the extractive one.
+- **Conversation:** the assistant receives the last 6 messages to understand follow-up questions ("and in which room?"). Messages with personal data are not sent to the model.
+- **Visible to the user:** every answer shows whether the AI wrote it (and with which model) or whether it is the basic mode without AI.
+- **Privacy:** unchanged from Consequences. Synthetic data only; with real data, paid tier, a service in Europe or an own model.
