@@ -12,12 +12,21 @@ import { ServerDiscussions } from './ServerDiscussions'
 import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
+import { LearnerAccountPanel } from './LearnerAccountPanel'
+import { DossierPhase, DossierProgress } from './DossierPhase'
+import { BoardView } from './BoardView'
+import { ObservationsPanel } from './ObservationsPanel'
+import { dossierPhases, nextStep, type InterviewProgress } from '../../dossierSteps'
+import { useDossierLocation } from '../../useDossierLocation'
+import { canOfferInvitation } from '../../preselectionInvite'
+import { canOfferLearnerAccount } from '../../learnerAccount'
 import { ServerRequirementReview } from './ServerRequirementReview'
 import { RecruitmentInbox } from './RecruitmentInbox'
 import { RecruitmentReminders } from './RecruitmentReminders'
 import { ServerSilenceReview } from './ServerSilenceReview'
 import { ServerSelection } from './ServerSelection'
 import { SelectionAppointments } from './SelectionAppointments'
+import { ServerPreselectionInvite } from './ServerPreselectionInvite'
 import { inscriptionTarget } from './inscriptionTarget'
 import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
 import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
@@ -280,8 +289,32 @@ export function ApiMyApplications() {
   )
 }
 
+const VIEW_KEY = 'edugest-applications-view'
+/** Profiles that read dossiers and therefore have the list. Everyone else on the staff works from the board. */
+const LIST_ROLES = new Set(['admin', 'captacion', 'seleccion'])
+
+function readViewMode(): 'lista' | 'tablero' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'tablero' ? 'tablero' : 'lista'
+  } catch {
+    return 'lista'
+  }
+}
+
 export function ApiApplications() {
   const { role } = useGistar()
+  const { me } = useApiSession()
+  const hasList = !me || me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
+  const [chosenView, setChosenView] = useState(readViewMode)
+  const showBoard = !hasList || chosenView === 'tablero'
+  function chooseView(next: 'lista' | 'tablero') {
+    setChosenView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // Only a convenience: without storage the screen opens as a list.
+    }
+  }
   const [inboxRevision, setInboxRevision] = useState(0)
   const { calls } = useCalls()
   const [callId, setCallId] = useState('')
@@ -290,7 +323,9 @@ export function ApiApplications() {
   const [res, setRes] = useState<{ items: Schemas['ApplicationSummary'][]; total: number } | null>(null)
   const [denied, setDenied] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const dossierDirty = useRef(false)
+  const dossier = useDossierLocation(() => !dossierDirty.current || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?'))
+  const onDossierDirty = useCallback((dirty: boolean) => { dossierDirty.current = dirty }, [])
   // Grows after a manual registration; the list then reloads with whatever filters are on screen at that moment.
   const [registrations, setRegistrations] = useState(0)
   const activeRequest = useRef<AbortController | null>(null)
@@ -331,6 +366,33 @@ export function ApiApplications() {
     }
   }, [load])
 
+  const dossierModal = dossier.openId && (
+    <ApplicationFile key={dossier.openId} id={dossier.openId} onClose={dossier.close} onDirtyChange={onDossierDirty}
+      onChanged={() => { void load(); setInboxRevision(value => value + 1) }} />
+  )
+  const viewSwitch = hasList && (
+    <div className="mb-5 flex gap-2" role="group" aria-label="Modo de vista">
+      <Button size="sm" variant={showBoard ? 'ghost' : 'primary'} aria-pressed={!showBoard} onClick={() => chooseView('lista')}>Lista</Button>
+      <Button size="sm" variant={showBoard ? 'primary' : 'ghost'} aria-pressed={showBoard} onClick={() => chooseView('tablero')}>Tablero</Button>
+    </div>
+  )
+
+  if (showBoard)
+    return (
+      <>
+        <PageTitle title="Candidaturas" sub="Tablero compartido del equipo. Ves las tarjetas que tu perfil puede ver: lo filtra la API." />
+        {viewSwitch}
+        {/* Profiles without the list register candidatures from their own home screen. */}
+        {hasList && (
+          <div className="mb-5 empty:hidden">
+            <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
+          </div>
+        )}
+        <BoardView onOpenDossier={dossier.open} />
+        {dossierModal}
+      </>
+    )
+
   if (denied)
     return (
       <>
@@ -342,6 +404,7 @@ export function ApiApplications() {
   return (
     <>
       <PageTitle title="Candidaturas" sub="Expedientes con historial CRM. Solo ves las convocatorias de tu ámbito: lo filtra la API." />
+      {viewSwitch}
       <div className="mb-5 empty:hidden">
         <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
       </div>
@@ -406,7 +469,7 @@ export function ApiApplications() {
                 </td>
                 <td className="whitespace-nowrap text-xs text-muted">{fmt(a.created_at)}</td>
                 <td className="text-right">
-                  <Button size="sm" variant="ghost" onClick={() => setOpen(a.id)}>
+                  <Button size="sm" variant="ghost" onClick={() => dossier.open(a.id)}>
                     Abrir ficha
                   </Button>
                 </td>
@@ -415,18 +478,41 @@ export function ApiApplications() {
           </Table>
         )}
       </Card>
-      {role === 'fundacion' && <RecruitmentInbox onOpen={setOpen} revision={inboxRevision} />}
-      <ServerSilenceReview callId={callId} onOpen={setOpen} />
-      {open && <ApplicationFile id={open} onClose={() => setOpen(null)} onChanged={() => { void load(); setInboxRevision(value => value + 1) }} />}
+      {role === 'fundacion' && <RecruitmentInbox onOpen={dossier.open} revision={inboxRevision} />}
+      <ServerSilenceReview callId={callId} onOpen={dossier.open} />
+      {dossierModal}
     </>
   )
 }
 
-function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+const EXPANDED_KEY = 'edugest-dossier-expanded'
+
+function readExpanded(): boolean {
+  try {
+    return localStorage.getItem(EXPANDED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
+  id: string
+  onClose: () => void
+  onChanged: () => void
+  onDirtyChange: (dirty: boolean) => void
+}) {
+  const [requirementDirty, setRequirementDirty] = useState(false)
+  const [observationDirty, setObservationDirty] = useState(false)
+  const [expanded, setExpanded] = useState(readExpanded)
+  const { me } = useApiSession()
   const [selectionDirty, setSelectionDirty] = useState(false)
   const [appointmentsDirty, setAppointmentsDirty] = useState(false)
   const [discussionDirty, setDiscussionDirty] = useState(false)
   const [identityDirty, setIdentityDirty] = useState(false)
+  const [inviteDirty, setInviteDirty] = useState(false)
+  // Bumped after an invitation: the appointment and deliberation panels read the new stage from the server again.
+  const [invitations, setInvitations] = useState(0)
+  const [interview, setInterview] = useState<InterviewProgress>('unknown')
   const { role, toast } = useGistar()
   const [d, setD] = useState<Schemas['ApplicationDetail'] | null>(null)
   const [actorFilter, setActorFilter] = useState('')
@@ -447,6 +533,18 @@ function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () =
   useEffect(() => {
     load()
   }, [load])
+
+  /** Used by the invitation panel: keeps what is on screen if the read fails, and says whether it worked. */
+  const reread = useCallback(async () => {
+    try {
+      const { data } = await api.GET('/api/v1/applications/{application_id}', { params: { path: { application_id: id } } })
+      if (!data) return false
+      setD(data)
+      return true
+    } catch {
+      return false
+    }
+  }, [id])
 
   const add = async () => {
     setBusy(true)
@@ -479,15 +577,45 @@ function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () =
   const actors = [...new Set(events.map((event) => actorLabel(event.actor)))].sort((a, b) => a.localeCompare(b, 'es'))
   const visibleEvents = actorFilter ? events.filter((event) => actorLabel(event.actor) === actorFilter) : events
 
+  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty
+    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty
+  useEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
+
+  function toggleExpanded() {
+    setExpanded((value) => {
+      try {
+        localStorage.setItem(EXPANDED_KEY, String(!value))
+      } catch {
+        // Only a convenience: without storage the dossier opens in its normal size.
+      }
+      return !value
+    })
+  }
+
+  const phases = d ? dossierPhases(d.stage, interview) : []
+  const phase = (index: number) => phases[index]
+  const roles = me?.roles ?? []
+  const hasRole = (...names: string[]) => roles.some((assignment) => names.includes(assignment.role))
+
   return (
     <Modal
       open
-      size="lg"
+      size={expanded ? 'full' : 'xl'}
       onClose={onClose}
-      dirty={!!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty || discussionDirty || identityDirty}
+      dirty={dirty}
       title={d ? `${d.person.display_name} · ${d.codigo}` : 'Expediente'}
       subtitle={d ? `${d.call_id} · ${d.person.email}` : undefined}
-      footer={(requestClose) => <Button onClick={requestClose}>Cerrar</Button>}
+      footer={(requestClose) => (
+        <>
+          <Button variant="ghost" onClick={toggleExpanded} aria-pressed={expanded}>
+            {expanded ? 'Reducir ventana' : 'Pantalla completa'}
+          </Button>
+          <Button onClick={requestClose}>Volver a candidaturas</Button>
+        </>
+      )}
     >
       {error && (
         <Notice tone="warning" live="assertive">
@@ -497,32 +625,79 @@ function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () =
       {!d ? (
         !error && <p className="text-sm text-muted">Cargando…</p>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <section className="grid content-start gap-3 text-sm">
-            <div className="flex items-center gap-2">
-              <Status s={d.stage} />
-              {d.legacy_ref && <span className="text-xs text-muted">Ref. dataset {d.legacy_ref}</span>}
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Motivación</p>
-              <p className="mt-1 leading-relaxed">{d.motivacion}</p>
-            </div>
-            <p>
-              <span className="text-muted">Disponibilidad:</span> {d.disponibilidad}
-            </p>
-            <p>
-              <span className="text-muted">Canal de origen:</span> {ORIGIN_LABELS[d.origin_channel]}
-              {d.registered_by && ` · registrada por ${d.registered_by}`}
-            </p>
-            <ServerIdentityReview key={`identity:${d.id}`} applicationId={d.id} onDirty={setIdentityDirty} onResolved={() => { void load(); onChanged() }} />
-            {role === 'fundacion' && <RecruitmentReminders key={id} applicationId={id}
-              canSimulate={d.stage === 'enviada' || d.stage === 'requisitos_en_revision'} />}
-            <ServerRequirementReview key={`${d.id}:${d.call_id}`} applicationId={d.id} callId={d.call_id} />
-            <SelectionAppointments key={`appointments:${d.id}`} applicationId={d.id} onDirty={setAppointmentsDirty} />
-            <ServerSelection applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Status s={d.stage} />
+            {d.legacy_ref && <span className="text-xs text-muted">Ref. dataset {d.legacy_ref}</span>}
+          </div>
+          <DossierProgress phases={phases} next={nextStep(d.stage, interview)} />
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="grid content-start gap-3">
+            <DossierPhase phase={phase(0)} number={1} hasDraft={identityDirty || requirementDirty}>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Motivación</p>
+                <p className="mt-1 leading-relaxed">{d.motivacion}</p>
+              </div>
+              <p>
+                <span className="text-muted">Disponibilidad:</span> {d.disponibilidad}
+              </p>
+              <p>
+                <span className="text-muted">Canal de origen:</span> {ORIGIN_LABELS[d.origin_channel]}
+                {d.registered_by && ` · registrada por ${d.registered_by}`}
+              </p>
+              <ServerIdentityReview key={`identity:${d.id}`} applicationId={d.id} onDirty={setIdentityDirty} onResolved={() => { void load(); onChanged() }} />
+              {role === 'fundacion' && <RecruitmentReminders key={id} applicationId={id}
+                canSimulate={d.stage === 'enviada' || d.stage === 'requisitos_en_revision'} />}
+              <ServerRequirementReview key={`${d.id}:${d.call_id}`} applicationId={d.id} callId={d.call_id} onDirty={setRequirementDirty} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(1)} number={2} hasDraft={inviteDirty}>
+              {phase(1).state === 'done' && <p>{d.stage === 'retirada' ? 'La preselección está cerrada.' : 'Preselección terminada: la persona fue convocada a selección.'}</p>}
+              {phase(1).state === 'current' && !canOfferInvitation(roles, d.stage) && (
+                <p>La convocatoria a selección la registra Captación, Selección o Administración.</p>
+              )}
+              <ServerPreselectionInvite key={`invite:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setInviteDirty}
+                onInvited={() => {
+                  toast('Candidatura convocada a selección')
+                  setInvitations((count) => count + 1)
+                  void load()
+                  onChanged()
+                }}
+                blockedByDraft={selectionDirty}
+                onReload={async () => {
+                  const read = await reread()
+                  if (read) {
+                    // The other panels must show the same server state, unless that would discard a draft.
+                    if (!selectionDirty) setInvitations((count) => count + 1)
+                    onChanged()
+                  }
+                  return read
+                }} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(2)} number={3} hasDraft={appointmentsDirty || observationDirty}>
+              {!hasRole('admin', 'seleccion') && <p>Las citas las gestiona Selección o Administración. Tú puedes anotar lo que observes.</p>}
+              <SelectionAppointments key={`appointments:${d.id}:${invitations}`} applicationId={d.id} onDirty={setAppointmentsDirty}
+                onProgress={setInterview} />
+              <ObservationsPanel key={`observations:${d.id}`} applicationId={d.id} onDirty={setObservationDirty} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(3)} number={4} hasDraft={selectionDirty}>
+              {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección, Coordinación o Administración.</p>}
+              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(4)} number={5}>
+              {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
+              <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+            </DossierPhase>
+          </div>
+
+          <div className="grid content-start gap-4">
+          <section aria-label="Comentarios del equipo" className="rounded-2xl border border-line p-4 text-sm">
             <ServerDiscussions key={d.id} applicationId={d.id} onDirty={setDiscussionDirty} />
           </section>
-          <section>
+          <section className="rounded-2xl border border-line p-4">
             <h3 className="mb-3 text-sm font-semibold">Historial CRM</h3>
             <div className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">
               {d.next_action ? <NextActionSummary action={d.next_action} label="Última próxima acción registrada" /> : <p className="text-muted">Sin próxima acción registrada.</p>}
@@ -582,6 +757,8 @@ function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () =
               </div>
             </div>
           </section>
+          </div>
+          </div>
         </div>
       )}
     </Modal>

@@ -9,6 +9,7 @@ import { RequirementReviewPanel } from "../../components/RequirementReviewPanel"
 import { Button, Field, Notice, inputCls } from "../../ui"
 
 import { requirementGroups, requirementSnapshot } from "./requirementData"
+import { RequirementReviewList } from "./RequirementReviewForm"
 
 type Data = {
   definitions: Schemas["CallRequirementOut"][]
@@ -18,9 +19,11 @@ type Data = {
 export function ServerRequirementReview({
   applicationId,
   callId,
+  onDirty = () => undefined,
 }: {
   applicationId: string
   callId: string
+  onDirty?: (dirty: boolean) => void
 }) {
   const [state, setState] = useState<{
     scope: string
@@ -179,7 +182,24 @@ export function ServerRequirementReview({
               elección no activa versiones ni modifica la candidatura.
             </Notice>
           ) : (
-            <RequirementReviewPanel checks={snapshot.checks} source="server" />
+            <>
+              <RequirementReviewPanel checks={snapshot.checks} source="server" />
+              {snapshot.checks.length === 0 ? (
+                <p className="text-sm">
+                  Esta convocatoria no tiene requisitos definidos. Los define Administración.
+                </p>
+              ) : (
+                <RequirementReviewList
+                  applicationId={applicationId}
+                  definitions={data.definitions.filter((definition) =>
+                    snapshot.checks.some((check) => check.id === definition.ref),
+                  )}
+                  reviews={data.reviews}
+                  onDirty={onDirty}
+                  onSaved={() => setRefresh((value) => value + 1)}
+                />
+              )}
+            </>
           )}
           {snapshot.unverifiedReviews > 0 && (
             <Notice tone="warning">
@@ -188,8 +208,8 @@ export function ServerRequirementReview({
             </Notice>
           )}
           <p className="text-xs text-muted">
-            Consulta de solo lectura de las versiones mostradas. No es una
-            decisión de admisión ni ejecuta el prefiltro.
+            Revisar requisitos no cambia la etapa ni bloquea la convocatoria. No
+            es una decisión de admisión.
           </p>
         </>
       )}

@@ -22,10 +22,11 @@ describe('dataSourceFor (KAN-89)', () => {
     expect(dataSourceFor('entregas', true)).toBe('local')
   })
 
-  it('opens the API dashboard for coordination and keeps other home views local', () => {
-    expect(dataSourceFor('dashboard', true, 'coordinacion')).toBe('api')
-    expect(dataSourceFor('dashboard', false, 'coordinacion')).toBe('local')
-    expect(dataSourceFor('dashboard', true, 'docente')).toBe('local')
+  it('builds every home from the session in server mode and keeps the local prototype as it was', () => {
+    for (const role of ['coordinacion', 'docente', 'coder', 'admin']) {
+      expect(dataSourceFor('dashboard', true, role)).toBe('api')
+      expect(dataSourceFor('dashboard', false, role)).toBe('local')
+    }
   })
 
   it('treats unknown views as local, never as API', () => {

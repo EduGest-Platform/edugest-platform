@@ -15,7 +15,6 @@ from tests.test_selection_decisions import IA_CALL, _single_signature_calls  # n
 
 DEV_ZOOM_HEAD = "0026_merge_zoom_staff_history"
 WITHDRAWAL_ROLLBACK_TARGET = "0026_admission_withdrawal@0025_merge_staff_history_head"
-CURRENT = "0027_merge_withdrawal_zoom"
 
 
 def alembic_config() -> Config:
@@ -26,10 +25,13 @@ def alembic_config() -> Config:
 
 def assert_downgrade_refused(db, message: str) -> None:
     """If the guard ever regresses, head is restored so later tests report their own result."""
+    # Compared with what was there before, so later migrations on top of the withdrawal one do not break this test.
+    before = db.scalar(text("SELECT version_num FROM alembic_version"))
+    db.commit()
     try:
         with pytest.raises(RuntimeError, match=message):
             command.downgrade(alembic_config(), WITHDRAWAL_ROLLBACK_TARGET)
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == CURRENT
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == before
         db.commit()
     finally:
         command.upgrade(alembic_config(), "head")
@@ -65,7 +67,8 @@ def test_downgrade_and_upgrade_work_without_data_to_lose(db):
     db.commit()
     try:
         command.downgrade(alembic_config(), WITHDRAWAL_ROLLBACK_TARGET)
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == DEV_ZOOM_HEAD
+        # Other branches may keep their own head; what matters is that the Zoom history stays applied.
+        assert DEV_ZOOM_HEAD in set(db.scalars(text("SELECT version_num FROM alembic_version")))
         tables = set(inspect(db.connection()).get_table_names())
         assert "admission_withdrawal" not in tables
         assert {"zoom_meeting", "zoom_provisioning_intent", "zoom_notes_version"} <= tables

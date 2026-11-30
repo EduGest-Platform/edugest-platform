@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, inputCls } from "../../ui"
+import { VotingStatus } from "./VotingStatus"
 
 type History = Schemas["SelectionDecisionList"]
 type Vote = Schemas["SelectionApprovalOut"]
@@ -72,8 +73,10 @@ export function ServerSelection({
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [attempt, setAttempt] = useState(0)
-  const [decision, setDecision] =
-    useState<Schemas["SelectionDecisionWrite"]["decision"]>("lista_espera")
+  // Empty on purpose: a decision about a person is never preselected.
+  const [decision, setDecision] = useState<
+    Schemas["SelectionDecisionWrite"]["decision"] | ""
+  >("")
   const [reason, setReason] = useState("")
   const [cohort, setCohort] = useState("")
   const [confirmed, setConfirmed] = useState(false)
@@ -125,7 +128,7 @@ export function ServerSelection({
   if (!allowed) return null
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (lock.current || !confirmed || !reason.trim()) return
+    if (lock.current || !decision || !confirmed || !reason.trim()) return
     lock.current = true
     setBusy(true)
     setError("")
@@ -139,7 +142,7 @@ export function ServerSelection({
           body: {
             decision,
             reason: reason.trim(),
-            cohort_id: decision === "admitida" ? cohort.trim() : null,
+            cohort_id: decision === "admitida" ? targetCohort : null,
           },
         },
       )
@@ -169,42 +172,46 @@ export function ServerSelection({
       setBusy(false)
     }
   }
+  // With a single cohort there is nothing to choose or to type.
+  const onlyCohort = overview?.cohorts.length === 1 ? overview.cohorts[0].id : ""
+  const targetCohort = cohort || onlyCohort
+  const alreadyVoted = !!history?.pending_votes.some((v) => v.actor === me?.display_name)
   return (
     <section className="grid gap-3">
-      <h3 className="font-semibold">Deliberación humana</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-semibold">Deliberación humana</h4>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => setAttempt((x) => x + 1)}
+        >
+          Actualizar selección
+        </Button>
+      </div>
       {error && (
         <Notice live="assertive" tone="warning">
           {error}
         </Notice>
       )}
       {notice && <Notice live="polite">{notice}</Notice>}
-      <Button
-        variant="ghost"
-        disabled={busy}
-        onClick={() => setAttempt((x) => x + 1)}
-      >
-        Actualizar selección
-      </Button>
+      {history && overview && (
+        <VotingStatus history={history} voters={overview.voters} />
+      )}
       {overview && (
-        <p className="text-sm">
+        <p className="text-xs text-muted">
           Plazas: {overview.plazas} · Ocupadas: {overview.occupied} · Libres:{" "}
-          {overview.free_places} · En selección: {overview.in_selection} ·
-          Reserva: {overview.waiting}. Orden de reserva provisional: entrada en
-          lista.
+          {overview.free_places}
         </p>
       )}
-      {overview && (
-        <ul className="text-sm">
-          {overview.candidates.map((c) => (
-            <li key={c.application_id}>
-              {c.codigo} · {c.stage_label}
-            </li>
-          ))}
-        </ul>
+      {alreadyVoted && (
+        <p className="text-sm font-medium">
+          Tu voto ya está registrado. La decisión necesita a otra persona.
+        </p>
       )}
-      {history && <SelectionEvidence history={history} />}
-      {history && (
-        <form onSubmit={submit} className="grid gap-3">
+      {history && !alreadyVoted && (
+        <form onSubmit={submit} className="grid gap-3 rounded-xl bg-mist/60 p-3">
+          <p className="font-semibold">Tu voto</p>
           <Field label="Propuesta humana" htmlFor="selection-decision">
             <select
               id="selection-decision"
@@ -216,25 +223,39 @@ export function ServerSelection({
                 setConfirmed(false)
               }}
             >
+              <option value="" disabled>
+                Elige una propuesta
+              </option>
               <option value="admitida">Admitida</option>
               <option value="lista_espera">Lista de espera</option>
               <option value="no_admitida">No admitida</option>
             </select>
           </Field>
           {decision === "admitida" && (
-            <Field label="ID de cohorte de destino" htmlFor="selection-cohort">
-              <input
+            <Field label="Cohorte de destino" htmlFor="selection-cohort">
+              <select
                 id="selection-cohort"
                 className={inputCls}
-                value={cohort}
-                maxLength={20}
+                value={targetCohort}
                 required
                 disabled={busy}
                 onChange={(e) => {
                   setCohort(e.target.value)
                   setConfirmed(false)
                 }}
-              />
+              >
+                {!onlyCohort && <option value="">Elige la cohorte</option>}
+                {(overview?.cohorts ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre} ({c.id})
+                  </option>
+                ))}
+              </select>
+              {overview && overview.cohorts.length === 0 && (
+                <p className="text-xs">
+                  Esta convocatoria no tiene cohorte. Administración tiene que crearla.
+                </p>
+              )}
             </Field>
           )}
           <Field
@@ -263,14 +284,42 @@ export function ServerSelection({
             />{" "}
             Confirmo que he revisado esta propuesta y quiero registrar mi voto.
           </label>
-          <Button type="submit" disabled={busy || !confirmed || !reason.trim()}>
+          <Button
+            type="submit"
+            disabled={
+              busy ||
+              !decision ||
+              !confirmed ||
+              !reason.trim() ||
+              (decision === "admitida" && !targetCohort)
+            }
+          >
             Registrar mi voto
           </Button>
           <p className="text-xs">
-            La API valida permisos, ámbito, etapa, cupo y firmas distintas. Un
-            voto pendiente no equivale a admisión.
+            Un voto pendiente no equivale a admisión. El servidor comprueba
+            permisos, etapa, cupo y que sean personas distintas.
           </p>
         </form>
+      )}
+      {history && (
+        <details className="rounded-xl border border-line p-3">
+          <summary className="cursor-pointer font-medium">
+            Historial y otras candidaturas en selección
+          </summary>
+          <div className="mt-2 grid gap-3">
+            <SelectionEvidence history={history} />
+            {overview && (
+              <ul className="text-sm">
+                {overview.candidates.map((c) => (
+                  <li key={c.application_id}>
+                    {c.codigo} · {c.stage_label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
       )}
     </section>
   )

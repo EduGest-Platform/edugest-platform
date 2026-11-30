@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Role } from '../../gistar/types'
 import { api, errorMessage, markSessionOpen, setUnauthorizedHandler, tokenStore, type Schemas } from './client'
+import { closeSession, openDemoSession, originStore } from './demoSwitch'
 import { API_MODE } from './config'
 import { describeApiError, problemText } from './errors'
 
@@ -32,6 +33,10 @@ interface SessionCtx {
   notice: string | null
   login: (email: string, password: string) => Promise<string | null>
   logout: () => Promise<void>
+  /** Demo only. Resolves to an error message, or null once the other account is on screen. */
+  switchAccount: (userId: string) => Promise<string | null>
+  /** Demo only: back to the account the person signed in with. */
+  switchBack: () => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -43,6 +48,8 @@ const Ctx = createContext<SessionCtx>({
   notice: null,
   login: async () => null,
   logout: async () => undefined,
+  switchAccount: async () => null,
+  switchBack: async () => undefined,
   refresh: async () => undefined,
 })
 
@@ -72,6 +79,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
     if (!API_MODE) return
     setUnauthorizedHandler(() => {
       tokenStore.clear()
+      originStore.clear()
       setMe(null)
       setNotice(problemText(describeApiError(401)))
     })
@@ -95,17 +103,44 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    const origin = originStore.get()
     try {
       await api.POST('/api/v1/auth/logout')
+      // Signing out also closes the starting session, otherwise it would stay usable in this tab.
+      if (origin && origin.token !== tokenStore.get()) await closeSession(origin.token)
     } finally {
+      originStore.clear()
       tokenStore.clear()
       setMe(null)
     }
   }, [])
 
+  const switchAccount = useCallback(async (userId: string) => {
+    const current = tokenStore.get()
+    if (!current || !me) return 'La sesión no está abierta.'
+    const origin = originStore.get() ?? { token: current, name: me.display_name }
+    const result = await openDemoSession(origin.token, userId)
+    if (typeof result === 'string') return result
+    originStore.set(origin)
+    if (current !== origin.token) void closeSession(current)
+    tokenStore.set(result.access_token)
+    setMe(result.me)
+    return null
+  }, [me])
+
+  const switchBack = useCallback(async () => {
+    const origin = originStore.get()
+    if (!origin) return
+    const current = tokenStore.get()
+    if (current && current !== origin.token) void closeSession(current)
+    originStore.clear()
+    tokenStore.set(origin.token)
+    await refresh()
+  }, [refresh])
+
   const value = useMemo(
-    () => ({ enabled: API_MODE, me, loading, apiDown, notice, login, logout, refresh }),
-    [me, loading, apiDown, notice, login, logout, refresh],
+    () => ({ enabled: API_MODE, me, loading, apiDown, notice, login, logout, switchAccount, switchBack, refresh }),
+    [me, loading, apiDown, notice, login, logout, switchAccount, switchBack, refresh],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

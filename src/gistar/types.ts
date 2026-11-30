@@ -6,6 +6,7 @@ export type View =
   | 'calendario'
   | 'eventos'
   | 'programas'
+  | 'accesos'
   | 'competencias'
   | 'rubricas'
   | 'auditoria'

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
-import { canOpen, menuFor, ROLES, VIEWS } from './config'
+import { canOpen, HONEST_WITHOUT_SERVER, menuFor, ROLES, VIEWS } from './config'
 import { useGistar } from './store'
 import type { Role, View } from './types'
 import { Button, inputCls } from './ui'
@@ -24,6 +24,7 @@ import { AuditTrail, Coordination, Programs } from './views/Admin'
 import { API_SCREENS } from './apiScreens'
 import { AppearanceControls, useAppearance } from './components/AppearanceControls'
 import { StaffAccessPanel } from './views/api/StaffAccessPanel'
+import { DemoAccountSwitcher } from './views/api/DemoAccountSwitcher'
 
 import { AssistantWidget } from './components/AssistantWidget'
 import { LoginScreen } from './components/LoginScreen'
@@ -36,6 +37,7 @@ const EN_MENU = {
   rubricas: 'Rubrics',
   ficha: 'Student profile',
   programas: 'Programs',
+  accesos: 'People and access',
   competencias: 'Competencies',
   auditoria: 'Audit',
   alumnado: 'Students',
@@ -54,6 +56,8 @@ const EN_MENU = {
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   dashboard: Dashboard,
+  // Access management exists only with the server; the local prototype shows its home instead.
+  accesos: Dashboard,
   analitica: GroupAnalytics,
   calendario: Calendar,
   eventos: Events,
@@ -161,6 +165,7 @@ export function Shell() {
                 {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || 'Persona (sin rol interno)'}
               </span>
             )}
+            {API_MODE && session.me && <DemoAccountSwitcher key={session.me.id} english={en} canLeave={canLeave} />}
             <label htmlFor="role" lang={en ? "en" : "es"} className="whitespace-nowrap text-sm text-muted">
               {en ? (allowedRoles ? 'Act as' : 'View as') : (allowedRoles ? 'Actuar como' : 'Ver como')}
             </label>
@@ -186,8 +191,8 @@ export function Shell() {
             </Button>
           </div>
         </header>
-        <main key={`${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 py-8 md:px-8">
-          {API_MODE && source === 'local' && (
+        <main key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 py-8 md:px-8">
+          {API_MODE && source === 'local' && !HONEST_WITHOUT_SERVER.includes(view) && (
             <p className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
               <CloudOff className="size-3.5 shrink-0" aria-hidden />
               Esta vista todavía usa los datos locales de demostración del navegador; se conectará a la API en un incremento posterior.

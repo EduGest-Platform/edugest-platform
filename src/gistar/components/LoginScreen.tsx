@@ -10,6 +10,7 @@ import { UserJourneyLink } from './UserJourneyLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { publicAccessUrl, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
 import { UserManualLink } from './UserManualLink'
+import { LoginAccountField, signInEmail } from './LoginAccountField'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
 const DEMO_ACCOUNTS = [
@@ -19,6 +20,8 @@ const DEMO_ACCOUNTS = [
   ['seleccion.ia@gistar.example', 'Selección · convocatoria IA 2027A', 'Selection · AI intake 2027A'],
   ['docente@gistar.example', 'Docente · COH-IA y COH-DATA', 'Teacher · COH-IA and COH-DATA'],
   ['coordinacion@gistar.example', 'Coordinación (agregados)', 'Coordination (aggregates)'],
+  ['seleccion.data@gistar.example', 'Selección · convocatoria Data 2027A', 'Selection · Data intake 2027A'],
+  ['laura@gistar.example', 'Laura · captación y selección', 'Laura · recruitment and selection'],
   ['aspirante-01@example.test', 'Aspirante (persona A-001)', 'Applicant (person A-001)'],
   ['coder-01@example.test', 'Coder (persona E-001)', 'Learner (person E-001)'],
 ] as const
@@ -29,7 +32,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
   const { login, apiDown, notice } = useApiSession()
   const [location, setLocation] = useState(() => readPublicAccess(window.location.search))
   const { view: tab, callId } = location
-  const [email, setEmail] = useState<string>(DEMO_ACCOUNTS[1][0])
+  const [account, setAccount] = useState<string>(DEMO_ACCOUNTS[1][0])
+  const [otherEmail, setOtherEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,7 +60,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
     e.preventDefault()
     setBusy(true)
     setError(null)
-    setError(await login(email, password))
+    setError(await login(signInEmail(account, otherEmail), password))
     setBusy(false)
   }
 
@@ -103,18 +107,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
           <section lang={language}>
             <Card title={en ? 'Sign in' : 'Iniciar sesión'}>
               <form onSubmit={submit} aria-describedby={error ? 'login-error' : undefined} className="grid gap-4">
-                <Field label={en ? 'Demo account' : 'Cuenta de demostración'} htmlFor="lg-email">
-                  <select id="lg-email" className={inputCls} value={email} onChange={(e) => {
-                      setEmail(e.target.value)
-                      setError(null)
-                    }}>
-                    {DEMO_ACCOUNTS.map(([e, esLabel, enLabel]) => (
-                      <option key={e} value={e}>
-                        {en ? enLabel : esLabel} — {e}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <LoginAccountField accounts={DEMO_ACCOUNTS} english={en} choice={account} typed={otherEmail}
+                  onChoice={(value) => { setAccount(value); setError(null) }}
+                  onTyped={(value) => { setOtherEmail(value); setError(null) }} />
                 <Field label={en ? 'Password' : 'Contraseña'} htmlFor="lg-pass">
                   <input
                     id="lg-pass"
