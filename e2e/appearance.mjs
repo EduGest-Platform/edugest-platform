@@ -70,6 +70,12 @@ try {
   const themeButton = 'header button[aria-label="Modo noche"], header button[aria-label="Night mode"]'
   const toggleTheme = () => page.ev(`document.querySelector('${themeButton}')?.click()`)
   if (!await page.waitFor(`!!document.querySelector('${themeButton}')`)) throw new Error('Appearance controls unavailable')
+  check('Header settings start collapsed', await page.ev(`!document.querySelector('#header-controls').open`))
+  await page.ev(`document.querySelector('#header-controls summary').click()`)
+  check('Header settings can be expanded', await page.ev(`document.querySelector('#header-controls').open && document.querySelector('#role').getBoundingClientRect().height > 0`))
+  await page.ev(`document.querySelector('#header-controls summary').click()`)
+  check('Header settings hide controls when collapsed', await page.ev(`!document.querySelector('#header-controls').open && document.querySelector('#role').getBoundingClientRect().height === 0`))
+  await page.ev(`document.querySelector('#header-controls summary').click()`)
   check('Mobile starts in light mode with dark OS preference and old dark setting', await page.ev(`
     matchMedia('(prefers-color-scheme: dark)').matches && localStorage.getItem('edugest.theme') === 'dark' &&
     document.documentElement.dataset.theme === 'light'`))
@@ -161,6 +167,8 @@ try {
       heading.textContent.includes('Rúbricas')
   })()`))
   await page.reload()
+  if (!await page.waitFor(`!!document.querySelector('#header-controls summary')`)) throw new Error('Header settings unavailable after reload')
+  await page.ev(`document.querySelector('#header-controls summary').click()`)
   check('Reload retains language and resets the theme without changing the document language', await page.waitText('Teacher dashboard') && await page.ev(`(() => {
     const controls = document.querySelector('section[aria-label="Appearance preferences"]')
     return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'light' &&
