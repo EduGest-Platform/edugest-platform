@@ -3,10 +3,14 @@
 import pytest
 from sqlalchemy import select
 
+from app.core.authz import Principal
+from app.core.db import SessionLocal
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Call
+from app.modules.identity.models import RoleAssignment, User
 from app.modules.selection import capacity_service
 from app.modules.selection import service as selection_service
+from app.modules.selection.capacity_schemas import CallPlacesWrite
 from app.modules.selection.models import CallPlacesChange
 from tests.conftest import ADMIN, ASPIRANTE, CAPT_DATA, CAPT_IA, CODER, COORD, DOCENTE, SEL_IA, login
 from tests.test_admission_withdrawal import (
@@ -149,6 +153,52 @@ def test_two_simultaneous_changes_apply_only_one(client, db, monkeypatch):
     responses = in_parallel(*[lambda c, body=body: c.put(PLACES, json=body, headers=admin) for body in bodies])
     assert sorted(r.status_code for r in responses) == [200, 409]
     assert count(db, CallPlacesChange) == 1
+
+
+def test_update_returns_its_own_capacity_and_version_if_another_change_commits(db, monkeypatch):
+    before = current_plazas(db)
+    user = db.scalar(select(User).where(User.email == ADMIN))
+    assignments = db.scalars(select(RoleAssignment).where(RoleAssignment.user_id == user.id)).all()
+    actor = Principal(user=user, assignments=assignments)
+    commit = db.commit
+
+    def commit_then_update_again():
+        commit()
+        with SessionLocal() as second_db:
+            second = capacity_service.change_places(
+                second_db, actor, IA_CALL, CallPlacesWrite(plazas=before + 2, expected_version=1, reason=REASON),
+            )
+        assert (second.plazas, second.version) == (before + 2, 2)
+
+    monkeypatch.setattr(db, "commit", commit_then_update_again)
+    first = capacity_service.change_places(
+        db, actor, IA_CALL, CallPlacesWrite(plazas=before + 1, expected_version=0, reason=REASON),
+    )
+
+    assert (first.plazas, first.version) == (before + 1, 1)
+    assert [entry.plazas_after for entry in first.changes] == [before + 1]
+    assert current_plazas(db) == before + 2
+
+
+def test_read_refreshes_capacity_after_a_concurrent_change(client, db, monkeypatch):
+    admin = login(client, ADMIN)
+    before = current_plazas(db)
+    require_access = capacity_service._require_access
+
+    def authorize_then_update(actor, call):
+        original = require_access(actor, call)
+        monkeypatch.setattr(capacity_service, "_require_access", require_access)
+        with SessionLocal() as second_db:
+            capacity_service.change_places(
+                second_db, actor, IA_CALL, CallPlacesWrite(plazas=before + 1, expected_version=0, reason=REASON),
+            )
+        return original
+
+    monkeypatch.setattr(capacity_service, "_require_access", authorize_then_update)
+    response = client.get(PLACES, headers=admin)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["plazas"], body["version"]) == (before + 1, 1)
 
 
 @pytest.mark.parametrize("first", ["change", "admission"])

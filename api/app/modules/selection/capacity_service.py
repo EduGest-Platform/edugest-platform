@@ -20,7 +20,7 @@ from app.modules.selection.places import occupied_places, open_released_places
 
 
 def read_places(db: Session, actor: Principal, call_id: str) -> CallPlacesOut:
-    return _audited_view(db, actor, _require_access(actor, db.get(Call, call_id)))
+    return _audited_view(db, actor, _locked_call(db, actor, call_id, read=True))
 
 
 def _audited_view(db: Session, actor: Principal, call: Call) -> CallPlacesOut:
@@ -34,15 +34,23 @@ def _audited_view(db: Session, actor: Principal, call: Call) -> CallPlacesOut:
 def change_places(db: Session, actor: Principal, call_id: str, body: CallPlacesWrite) -> CallPlacesOut:
     """Asking for the current figure changes nothing, so an immediate retry leaves one history entry. A late retry is
     refused by its version, even if the figure went back to what it was."""
-    _require_access(actor, db.get(Call, call_id))  # before locking: a refused request never holds up admissions
     # Serialized with admission votes and departures, which lock the call.
-    call = db.scalar(select(Call).where(Call.id == call_id).with_for_update().execution_options(populate_existing=True))
+    call = _locked_call(db, actor, call_id)
     if body.plazas == call.plazas:
         return _audited_view(db, actor, call)
     _check_change(db, call, body)
     _apply(db, actor, call, body)
+    result = _view(db, call)
     db.commit()
-    return _view(db, call)
+    return result
+
+
+def _locked_call(db: Session, actor: Principal, call_id: str, *, read: bool = False) -> Call:
+    _require_access(actor, db.get(Call, call_id))  # refuse unauthorized requests before taking a lock
+    # Hold the lock while reading capacity and its version so they describe the same change.
+    call = db.scalar(select(Call).where(Call.id == call_id)
+                     .with_for_update(read=read).execution_options(populate_existing=True))
+    return _require_access(actor, call)
 
 
 def _require_access(actor: Principal, call: Call | None) -> Call:

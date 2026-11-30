@@ -54,6 +54,17 @@ services:
     # El frontend está en la raíz del repo (ADR-0001), por eso no hace falta rootDir.
     buildCommand: npm install -g pnpm@10.34.3 && pnpm install --frozen-lockfile && pnpm build
     staticPublishPath: ./dist
+    # Static hosting does not load the Docker/nginx header configuration.
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     envVars:
       - key: NODE_VERSION
         value: "22"
