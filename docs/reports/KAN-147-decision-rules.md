@@ -6,6 +6,8 @@ Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386`.
 
 **EN** — This document records rules already written in Jira and compares them with the code. It creates no new rule.
 
+**Adenda PO 28/11/2026 / PO addendum:** Elizabeth confirmó que la decisión del 26/11 sigue vigente: admitir crea `Enrollment` y la acreditación documental lo formaliza después; para este incremento sustituye la operación posterior propuesta por D2. Aprobó provisionalmente el plazo de tres meses para el MVP sintético, sin atribuir confirmación a Melissa. La matriz inferior sigue siendo la inspección histórica del SHA indicado; el código recuperado de KAN-164 aún no está publicado. / Elizabeth confirmed the 26 November decision: admission creates `Enrollment`, with later documentary formalisation; for this increment it supersedes D2's separate operation. Three months are provisionally approved for the synthetic MVP, without claiming Melissa's confirmation. The matrix below remains the historical inspection of its stated SHA; recovered KAN-164 code is not yet published. [Detalle / Details](KAN-164-admission-withdrawal.md).
+
 ## Fuentes / Sources
 
 - KAN-147, comentario PO del 18/11 / PO comment of 18/11: la lista de espera es una referencia; una excepción exige criterios humanos definidos por convocatoria, justificación y traza; no hay adjudicación automática. / The waiting list is a reference; an exception needs human criteria defined per call, a justification and a trace; nothing is allocated automatically.

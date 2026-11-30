@@ -17,6 +17,12 @@ export function AppliedSelectionDecision({ outcome }: { outcome: Outcome }) {
       {outcome.stage === 'retirada' ? 'Tu candidatura está retirada.' : 'Todavía no hay una decisión de selección disponible.'}
     </p>
 
+  // A resignation or withdrawal ends the admission: showing «admitida» would say the place is still theirs.
+  if (outcome.outcome === 'admitida' && outcome.enrollment?.status === 'baja_voluntaria')
+    return <p role="status" className="text-sm">
+      Tu admisión ha terminado por renuncia o baja y la plaza ha quedado libre. Si crees que es un error, contacta con el equipo de admisión.
+    </p>
+
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">

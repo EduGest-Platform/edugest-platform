@@ -1,17 +1,17 @@
-"""List eligible internal accounts and their latest invitation for global administration."""
+"""List eligible internal accounts and their latest invitation for administration and delegated issuers (KAN-222)."""
 
 from sqlalchemy import select
 
 from app.core import audit
 from app.modules.identity.models import User
 from app.modules.staff.models import Invitation, StaffProfile
-from app.modules.staff.policy import require_admin
+from app.modules.staff.policy import DELEGATED_AUTHORITY, invitation_authority
 from app.modules.staff.schemas import InvitationAccount, InvitationDirectory
 from app.modules.staff.service import invitation_out
 
 
 def list_invitation_accounts(db, actor, search: str, offset: int, limit: int) -> InvitationDirectory:
-    require_admin(actor)
+    authority = invitation_authority(db, actor)
     latest = (
         select(Invitation.id).where(Invitation.staff_profile_id == StaffProfile.id)
         .order_by(Invitation.created_at.desc(), Invitation.id.desc())
@@ -32,6 +32,6 @@ def list_invitation_accounts(db, actor, search: str, offset: int, limit: int) ->
                           latest_invitation=invitation_out(invite) if invite else None)
         for user_id, display_name, profile_state, invite in rows[:limit]
     ], has_more=len(rows) > limit)
-    audit.record(db, actor, 'staff.invitation_directory_viewed', 'staff_invitation', None)
+    audit.record(db, actor, 'staff.invitation_directory_viewed', 'staff_invitation', None, delegated=authority == DELEGATED_AUTHORITY)
     db.commit()
     return result

@@ -16,6 +16,8 @@ from app.core.db import utcnow
 from app.core.errors import UserFacingError
 from app.modules.feedback.models import FeedbackDraft
 from app.modules.feedback.schemas import FeedbackDraftOut, PublishedFeedbackOut
+from app.modules.learning.access import require_not_withdrawn
+from app.modules.learning.models import Enrollment
 from app.modules.submissions.models import Assignment, Submission
 from app.modules.submissions.service import delivery_state
 
@@ -88,7 +90,14 @@ def compose(assignment: Assignment, submission: Submission, now: datetime) -> st
     return "\n".join(lines)
 
 
+def _require_learner_still_enrolled(db: Session, submission_id) -> None:
+    """KAN-164: no new feedback text for someone who has left. What already exists is kept and stays readable."""
+    enrollment = db.scalar(select(Enrollment).join(Submission, Submission.enrollment_id == Enrollment.id).where(Submission.id == submission_id))
+    require_not_withdrawn(db, enrollment)
+
+
 def generate(db: Session, p: Principal, assignment: Assignment, submission: Submission) -> FeedbackDraft:
+    _require_learner_still_enrolled(db, submission.id)
     body = compose(assignment, submission, utcnow())
     draft = FeedbackDraft(
         submission_id=submission.id, submission_revision=submission.revision, version=_next_version(db, submission.id),
@@ -111,6 +120,7 @@ def _require_latest(db: Session, draft: FeedbackDraft) -> None:
 
 def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_version: int) -> FeedbackDraft:
     """An edit never overwrites: it creates a new teacher version with the same provenance."""
+    _require_learner_still_enrolled(db, draft.submission_id)
     _require_latest(db, draft)
     if expected_version != draft.version:
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_outdated",
@@ -130,6 +140,7 @@ def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_ve
 
 def approve(db: Session, p: Principal, draft: FeedbackDraft, submission: Submission, expected_revision: int) -> FeedbackDraft:
     """Only the latest version of the current submission revision can be published, and only by a person."""
+    _require_learner_still_enrolled(db, submission.id)
     _require_latest(db, draft)
     if draft.status == "approved":
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_already_approved", "Esta versión del feedback ya está aprobada.")

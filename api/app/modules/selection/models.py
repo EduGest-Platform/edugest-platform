@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, String, Uuid, text
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, utcnow
@@ -35,6 +35,48 @@ class SelectionDecision(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     cohort_id: Mapped[str | None] = mapped_column(ForeignKey("cohort.id"))
     enrollment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("enrollment.id"))
+
+
+WITHDRAWAL_KINDS = ("renuncia", "baja")
+
+
+class AdmissionWithdrawal(Base):
+    """KAN-164: the resignation or withdrawal that released the place of an admission. At most one per application.
+
+    The admission decision and the enrollment are never deleted. Each row is also the vacancy notice of the team.
+    """
+
+    __tablename__ = "admission_withdrawal"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_admission_withdrawal_application"),
+        CheckConstraint(f"kind IN {WITHDRAWAL_KINDS}", name="ck_admission_withdrawal_kind"),
+        CheckConstraint("length(btrim(reason)) > 0", name="ck_admission_withdrawal_reason"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"))
+    enrollment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enrollment.id"))
+    cohort_id: Mapped[str] = mapped_column(ForeignKey("cohort.id"))
+    kind: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(String(500))
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CallPlacesChange(Base):
+    """KAN-164: append-only history of who changed the number of places of a call, when and why."""
+
+    __tablename__ = "call_places_change"
+    __table_args__ = (
+        CheckConstraint("plazas_before >= 0 AND plazas_after >= 0", name="ck_call_places_change_values"),
+        CheckConstraint("length(btrim(reason)) > 0", name="ck_call_places_change_reason"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    call_id: Mapped[str] = mapped_column(ForeignKey("call.id"), index=True)
+    plazas_before: Mapped[int] = mapped_column(Integer)
+    plazas_after: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(500))
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class SelectionApproval(Base):

@@ -19,6 +19,7 @@ from app.core.errors import UserFacingError
 from app.modules.attendance.models import AttendanceRecord, AttendanceRecordRevision, AttendanceSession
 from app.modules.attendance.schemas import CohortAttendance, EnrollmentAttendance, RecordWrite, SessionWrite
 from app.modules.catalog.models import Cohort
+from app.modules.learning.access import reread_enrollment_locked
 from app.modules.learning.models import Enrollment
 
 SHIFT_FRACTION = {"manana": Decimal("0.5"), "tarde": Decimal("0.5"), "completa": Decimal("1")}
@@ -114,7 +115,7 @@ def save_record(db: Session, p: Principal, cohort: Cohort, session: AttendanceSe
     query = select(AttendanceRecord).where(AttendanceRecord.session_id == session.id, AttendanceRecord.enrollment_id == enrollment.id)
     record = db.scalar(query.with_for_update())
     if record is None:
-        _check_enrollment_is_active(enrollment)
+        _check_enrollment_is_active(reread_enrollment_locked(db, enrollment))
         return _register(db, p, session, enrollment, body)
     return _correct(db, p, record, body)
 
