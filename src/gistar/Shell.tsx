@@ -28,6 +28,7 @@ import { StaffAccessPanel } from './views/api/StaffAccessPanel'
 import { AssistantWidget } from './components/AssistantWidget'
 import { LoginScreen } from './components/LoginScreen'
 import { ApplicationPage } from './components/ApplicationPage'
+import { ApplicantStatusPage } from './components/ApplicantStatusPage'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 
@@ -126,7 +127,21 @@ export function Shell() {
         onCatalogue={() => goToPublicAccess({ view: 'catalogo' })}
         onSignIn={() => goToPublicAccess({ view: 'login' })}
         onPanel={() => goToPublicAccess({ view: 'login' })}
-        onMyApplication={() => { navigate('candidatura'); goToPublicAccess({ view: 'login' }) }}
+        onMyApplication={() => goToPublicAccess({ view: 'estado' })}
+        onCheckStatus={() => goToPublicAccess({ view: 'estado' })}
+      />
+    )
+  // KAN-42: applicants never get the dashboard. Their only page is the read-only status, signed in or by private link.
+  const onlyApplicant = API_MODE && allowedRoles?.length === 1 && allowedRoles[0] === 'aspirante'
+  if (API_MODE && (onlyApplicant || publicAccess.view === 'estado'))
+    return (
+      <ApplicantStatusPage
+        key={onlyApplicant ? session.me?.id : 'link'}
+        signedIn={onlyApplicant}
+        displayName={session.me?.display_name}
+        onHome={() => goToPublicAccess({ view: 'login' })}
+        onApply={() => goToPublicAccess({ view: 'inscripcion' })}
+        onSignOut={() => { void session.logout(); goToPublicAccess({ view: 'login' }) }}
       />
     )
   if (API_MODE && !session.me) return <LoginScreen appearance={appearance} />

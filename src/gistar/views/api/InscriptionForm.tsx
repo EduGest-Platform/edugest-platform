@@ -128,7 +128,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
           {receipt.prueba_nivel && <p className="text-sm">{levelMessage(receipt.prueba_nivel)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          {onViewApplications && <Button onClick={onViewApplications}>Ir a Mi candidatura</Button>}
+          {onViewApplications && <Button onClick={onViewApplications}>Ver el estado de mi solicitud</Button>}
           <Button variant="ghost" onClick={() => { setReceipt(null); setAnswers({}); setErrors({}); setTried(false); setF({ ...fresh(), call_id: f.call_id }) }}>
             Enviar otra candidatura
           </Button>

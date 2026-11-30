@@ -170,3 +170,18 @@ class ApplicationKnowledgeCheck(Base):
     total: Mapped[int] = mapped_column(Integer)
     level: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ApplicationStatusLink(Base):
+    """Private read-only link to one application's status (KAN-42), for applicants who have no dashboard.
+
+    Only the SHA-256 of the token is stored. A link expires after 24 hours; asking for a new one revokes the previous.
+    """
+
+    __tablename__ = "application_status_link"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

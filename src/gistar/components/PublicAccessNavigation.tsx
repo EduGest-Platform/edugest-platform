@@ -2,6 +2,7 @@ const accessViews = [
   { id: 'login', es: 'Iniciar sesión', en: 'Sign in' },
   { id: 'inscripcion', es: 'Quiero inscribirme', en: 'Apply for a course' },
   { id: 'catalogo', es: 'Ver formaciones', en: 'Browse courses' },
+  { id: 'estado', es: 'Consultar mi solicitud', en: 'Check my application' },
 ] as const
 
 export type PublicAccessView = (typeof accessViews)[number]['id']

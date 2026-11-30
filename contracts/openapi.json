@@ -1067,6 +1067,90 @@
         "title": "ApplicationSelfView",
         "type": "object"
       },
+      "ApplicationStatusOut": {
+        "description": "Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.",
+        "properties": {
+          "actualizada_at": {
+            "format": "date-time",
+            "title": "Actualizada At",
+            "type": "string"
+          },
+          "apoyo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recomendación genérica de apoyo, solo en la no admisión",
+            "title": "Apoyo"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "curso": {
+            "title": "Curso",
+            "type": "string"
+          },
+          "enviada_at": {
+            "format": "date-time",
+            "title": "Enviada At",
+            "type": "string"
+          },
+          "etapa": {
+            "enum": [
+              "enviada",
+              "requisitos_en_revision",
+              "convocada",
+              "evaluacion_en_curso",
+              "pendiente_decision_humana",
+              "admitida",
+              "lista_espera",
+              "no_admitida",
+              "retirada"
+            ],
+            "title": "Etapa",
+            "type": "string"
+          },
+          "mensaje": {
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "pasos": {
+            "items": {
+              "$ref": "#/components/schemas/StatusStep"
+            },
+            "title": "Pasos",
+            "type": "array"
+          },
+          "prueba_nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "codigo",
+          "curso",
+          "enviada_at",
+          "actualizada_at",
+          "etapa",
+          "pasos",
+          "mensaje",
+          "apoyo",
+          "prueba_nivel"
+        ],
+        "title": "ApplicationStatusOut",
+        "type": "object"
+      },
       "ApplicationSummary": {
         "properties": {
           "call_id": {
@@ -8361,6 +8445,104 @@
         "title": "StateCount",
         "type": "object"
       },
+      "StatusLinkRequest": {
+        "description": "Code of the application and the email it was sent with (KAN-42).",
+        "properties": {
+          "codigo": {
+            "maxLength": 20,
+            "minLength": 3,
+            "title": "Codigo",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "email"
+        ],
+        "title": "StatusLinkRequest",
+        "type": "object"
+      },
+      "StatusLinkRequested": {
+        "properties": {
+          "clave_demo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo en el entorno local de demostración, mientras no haya envío de correo",
+            "title": "Clave Demo"
+          },
+          "mensaje": {
+            "description": "Siempre el mismo texto, exista o no la solicitud",
+            "title": "Mensaje",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "title": "StatusLinkRequested",
+        "type": "object"
+      },
+      "StatusLinkView": {
+        "properties": {
+          "clave": {
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Clave",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave"
+        ],
+        "title": "StatusLinkView",
+        "type": "object"
+      },
+      "StatusStep": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "hecho",
+              "ahora",
+              "pendiente"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "enum": [
+              "enviada",
+              "requisitos",
+              "jornada",
+              "valoracion",
+              "decision"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "estado"
+        ],
+        "title": "StatusStep",
+        "type": "object"
+      },
       "SubmissionContext": {
         "description": "What a feedback draft may use. Never the portfolio URL or any submitted content (privacy, PO 23/11/2026).",
         "properties": {
@@ -15310,6 +15492,57 @@
         ]
       }
     },
+    "/api/v1/me/applications/{application_id}/status": {
+      "get": {
+        "operationId": "my_application_status_api_v1_me_applications__application_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Solicitud no encontrada o de otra persona"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Estado de solo lectura de una solicitud propia (sin panel)",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
     "/api/v1/me/enrollments": {
       "get": {
         "operationId": "list_own_enrollments_api_v1_me_enrollments_get",
@@ -15803,6 +16036,94 @@
         "summary": "Crear una versión borrador del árbol de competencias de un bootcamp",
         "tags": [
           "competencies"
+        ]
+      }
+    },
+    "/api/v1/public/application-status/requests": {
+      "post": {
+        "operationId": "request_status_link_api_v1_public_application_status_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusLinkRequested"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Demasiadas peticiones para este correo o este cliente"
+          }
+        },
+        "summary": "Pedir el enlace privado para ver el estado de una solicitud (código + correo). Misma respuesta siempre",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/public/application-status/view": {
+      "post": {
+        "operationId": "view_status_link_api_v1_public_application_status_view_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusLinkView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "410": {
+            "description": "Enlace caducado, sustituido o no válido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estado de solo lectura de una solicitud con su enlace privado. La clave va en el cuerpo, nunca en la URL",
+        "tags": [
+          "admissions"
         ]
       }
     },

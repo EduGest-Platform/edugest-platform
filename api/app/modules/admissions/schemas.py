@@ -374,4 +374,53 @@ class KnowledgeCheckOut(BaseModel):
     preguntas: list[KnowledgeQuestion]
 
 
+class StatusLinkRequest(BaseModel):
+    """Code of the application and the email it was sent with (KAN-42)."""
+
+    codigo: str = Field(min_length=3, max_length=20)
+    email: str = Field(max_length=254)
+
+    @field_validator("codigo", mode="before")
+    @classmethod
+    def _code(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, value: str) -> str:
+        return normalize_email(value)
+
+
+class StatusLinkRequested(BaseModel):
+    mensaje: str = Field(description="Siempre el mismo texto, exista o no la solicitud")
+    clave_demo: str | None = Field(default=None, description="Solo en el entorno local de demostración, mientras no haya envío de correo")
+
+
+class StatusLinkView(BaseModel):
+    clave: str = Field(min_length=20, max_length=100)
+
+
+StepState = Literal["hecho", "ahora", "pendiente"]
+
+
+class StatusStep(BaseModel):
+    id: Literal["enviada", "requisitos", "jornada", "valoracion", "decision"]
+    titulo: str
+    estado: StepState
+
+
+class ApplicationStatusOut(BaseModel):
+    """Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names."""
+
+    codigo: str
+    curso: str
+    enviada_at: datetime
+    actualizada_at: datetime
+    etapa: Stage
+    pasos: list[StatusStep]
+    mensaje: str
+    apoyo: str | None = Field(description="Recomendación genérica de apoyo, solo en la no admisión")
+    prueba_nivel: KnowledgeResult | None
+
+
 PublicApplicationReceipt.model_rebuild()

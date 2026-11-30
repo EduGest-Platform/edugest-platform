@@ -92,6 +92,8 @@ def test_anonymous_operations_are_a_reviewed_closed_list():
         ("/api/v1/public/courses/{course_id}", "get"),
         ("/api/v1/applications", "post"),
         ("/api/v1/public/calls/{call_id}/knowledge-check", "get"),  # KAN-42: questions only, no answers, no personal data
+        ("/api/v1/public/application-status/requests", "post"),  # KAN-42: same answer always, throttled
+        ("/api/v1/public/application-status/view", "post"),  # KAN-42: read-only, needs a private 24 h link
     }
 
 

@@ -7,6 +7,8 @@ export function readPublicAccess(search: string): PublicAccessLocation {
   switch (params.get('vista')) {
     case 'catalogo':
       return { view: 'catalogo' }
+    case 'estado':
+      return { view: 'estado' }
     case 'inscripcion':
       return { view: 'inscripcion', callId: params.get('convocatoria') || undefined }
     default:
@@ -20,6 +22,8 @@ export function publicAccessUrl(currentUrl: string, { view, callId }: PublicAcce
   else url.searchParams.set('vista', view)
   if (view === 'inscripcion' && callId) url.searchParams.set('convocatoria', callId)
   else url.searchParams.delete('convocatoria')
+  // The private status key lives in the fragment of the status page only; leaving it drops the key.
+  if (view !== 'estado') url.hash = ''
   return url
 }
 

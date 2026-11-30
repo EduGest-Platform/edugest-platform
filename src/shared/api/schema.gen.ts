@@ -1359,6 +1359,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/applications/{application_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado de solo lectura de una solicitud propia (sin panel) */
+        get: operations["my_application_status_api_v1_me_applications__application_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/enrollments": {
         parameters: {
             query?: never;
@@ -1458,6 +1475,40 @@ export interface paths {
         put?: never;
         /** Crear una versión borrador del árbol de competencias de un bootcamp */
         post: operations["post_framework_api_v1_programs__program_id__competency_frameworks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/application-status/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir el enlace privado para ver el estado de una solicitud (código + correo). Misma respuesta siempre */
+        post: operations["request_status_link_api_v1_public_application_status_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/application-status/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estado de solo lectura de una solicitud con su enlace privado. La clave va en el cuerpo, nunca en la URL */
+        post: operations["view_status_link_api_v1_public_application_status_view_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2295,6 +2346,41 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ApplicationStatusOut
+         * @description Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.
+         */
+        ApplicationStatusOut: {
+            /**
+             * Actualizada At
+             * Format: date-time
+             */
+            actualizada_at: string;
+            /**
+             * Apoyo
+             * @description Recomendación genérica de apoyo, solo en la no admisión
+             */
+            apoyo: string | null;
+            /** Codigo */
+            codigo: string;
+            /** Curso */
+            curso: string;
+            /**
+             * Enviada At
+             * Format: date-time
+             */
+            enviada_at: string;
+            /**
+             * Etapa
+             * @enum {string}
+             */
+            etapa: "enviada" | "requisitos_en_revision" | "convocada" | "evaluacion_en_curso" | "pendiente_decision_humana" | "admitida" | "lista_espera" | "no_admitida" | "retirada";
+            /** Mensaje */
+            mensaje: string;
+            /** Pasos */
+            pasos: components["schemas"]["StatusStep"][];
+            prueba_nivel: components["schemas"]["KnowledgeResult"] | null;
         };
         /** ApplicationSummary */
         ApplicationSummary: {
@@ -5452,6 +5538,49 @@ export interface components {
             pending: number;
             /** Reviewed */
             reviewed: number;
+        };
+        /**
+         * StatusLinkRequest
+         * @description Code of the application and the email it was sent with (KAN-42).
+         */
+        StatusLinkRequest: {
+            /** Codigo */
+            codigo: string;
+            /** Email */
+            email: string;
+        };
+        /** StatusLinkRequested */
+        StatusLinkRequested: {
+            /**
+             * Clave Demo
+             * @description Solo en el entorno local de demostración, mientras no haya envío de correo
+             */
+            clave_demo?: string | null;
+            /**
+             * Mensaje
+             * @description Siempre el mismo texto, exista o no la solicitud
+             */
+            mensaje: string;
+        };
+        /** StatusLinkView */
+        StatusLinkView: {
+            /** Clave */
+            clave: string;
+        };
+        /** StatusStep */
+        StatusStep: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "hecho" | "ahora" | "pendiente";
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "enviada" | "requisitos" | "jornada" | "valoracion" | "decision";
+            /** Titulo */
+            titulo: string;
         };
         /**
          * SubmissionContext
@@ -10352,6 +10481,44 @@ export interface operations {
             };
         };
     };
+    my_application_status_api_v1_me_applications__application_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStatusOut"];
+                };
+            };
+            /** @description Solicitud no encontrada o de otra persona */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_own_enrollments_api_v1_me_enrollments_get: {
         parameters: {
             query?: never;
@@ -10718,6 +10885,86 @@ export interface operations {
             };
             /** @description La operación no es válida en el estado actual */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_status_link_api_v1_public_application_status_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusLinkRequested"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas peticiones para este correo o este cliente */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    view_status_link_api_v1_public_application_status_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusLinkView"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStatusOut"];
+                };
+            };
+            /** @description Enlace caducado, sustituido o no válido */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
