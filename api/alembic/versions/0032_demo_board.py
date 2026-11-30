@@ -1,15 +1,15 @@
 """Coordination board: marks, labels, observations and presence
 
-Revision ID: 0031_demo_board
-Revises: 0030_merge_approved_heads
+Revision ID: 0032_demo_board
+Revises: 0031_merge_email_withdrawal
 """
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0031_demo_board"
-down_revision: str = "0030_merge_approved_heads"
+revision: str = "0032_demo_board"
+down_revision: str = "0031_merge_email_withdrawal"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
