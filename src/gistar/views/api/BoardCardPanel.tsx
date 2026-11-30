@@ -20,7 +20,8 @@ const MARK_QUESTION: Record<MarkKind, string> = {
 export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
   card: Card
   onClose: () => void
-  onChanged: () => void
+  /** Reads the board again. The panel waits for it, so the next change starts from what the server has. */
+  onChanged: () => Promise<void>
   onOpenDossier: (applicationId: string) => void
 }) {
   const [problem, setProblem] = useState('')
@@ -50,7 +51,7 @@ export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
         setProblem(problemText(describeApiError(response.status, error)))
         return false
       }
-      onChanged()
+      await onChanged()
       return true
     } catch {
       setProblem('No se pudo confirmar el cambio. Revisa el tablero antes de repetirlo.')
@@ -60,8 +61,14 @@ export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
     }
   }
 
+  const dirty = observationDirty || detail.trim() !== ''
+
   function apply(move: Move) {
-    if (move.kind === 'dossier') return onOpenDossier(card.application_id)
+    if (move.kind === 'dossier') {
+      // Leaving the card closes this panel, so it asks the same question as closing it.
+      if (dirty && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return
+      return onOpenDossier(card.application_id)
+    }
     if (move.kind === 'mark') {
       setDetail('')
       return setMarking(move.mark)
@@ -81,12 +88,15 @@ export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
   }
 
   function toggleLabel(label: Label) {
-    const labels = card.labels.includes(label) ? card.labels.filter((x) => x !== label) : [...card.labels, label]
-    void change(() => api.PUT('/api/v1/board/applications/{application_id}/labels', { params: { path }, body: { labels } }))
+    // Only this label travels: a stale card can never remove the labels somebody else just added.
+    const params = { path: { ...path, label } }
+    void change(() => card.labels.includes(label)
+      ? api.DELETE('/api/v1/board/applications/{application_id}/labels/{label}', { params })
+      : api.PUT('/api/v1/board/applications/{application_id}/labels/{label}', { params }))
   }
 
   return (
-    <Modal open size="md" placement="end" onClose={onClose} dirty={observationDirty || detail.trim() !== ''}
+    <Modal open size="md" placement="end" onClose={onClose} dirty={dirty}
       title={card.name} subtitle={`${card.codigo} · ${card.call_name}`}>
       <div className="grid gap-4 text-sm">
         {card.viewers.length > 0 && (

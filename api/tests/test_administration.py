@@ -142,10 +142,57 @@ def test_two_administrators_deactivating_each_other_leave_one(client, db):
         User.email.in_([ADMIN, COORD]), User.is_active)) == 1
 
 
-def test_deactivating_the_only_teacher_of_a_cohort_is_refused(client, db):
+def test_access_can_always_be_cut_even_for_the_only_teacher(client, db):
+    teacher = login(client, DOCENTE)
     path = f"{ADMIN_URL}/people/{uid(db, DOCENTE)}/active"
-    refused(client.put(path, headers=login(client, ADMIN), json={"is_active": False}), 409, "last_teacher")
-    assert client.get("/api/v1/auth/me", headers=login(client, DOCENTE)).status_code == 200
+    assert client.put(path, headers=login(client, ADMIN), json={"is_active": False}).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=teacher).status_code == 401
+    db.expire_all()
+    event = db.scalars(select(AuditEvent).where(AuditEvent.action == "access.account_deactivated")).one()
+    assert "COH-IA" in event.meta["cohorts_without_teacher"]
+
+
+def test_coordination_is_not_counted_as_a_voter_while_it_cannot_vote_on_screen(client):
+    admin = login(client, ADMIN)
+    assert create(client, ADMIN, "calls", {**CALL, "program_id": "P-DATA"}).status_code == 201
+    overview = client.get("/api/v1/calls/CONV-IA27B/selection-overview", headers=admin).json()
+    assert overview["voters"] == ["Administración demo"]
+    setup = client.get(f"{ADMIN_URL}/setup", headers=admin).json()
+    assert next(c for c in setup["calls"] if c["id"] == "CONV-IA27B")["selectors"] == 1
+
+
+def test_my_pending_vote_is_known_by_account_not_by_name(client, db):
+    receipt = client.post("/api/v1/applications", json=new_application()).json()
+    path = f"/api/v1/applications/{receipt['id']}"
+    invited = client.post(f"{path}/preselection-decisions", headers=login(client, CAPT_IA),
+                          json={"decision": "convocada", "reason": "Synthetic"})
+    assert invited.status_code == 201, invited.text
+    voted = client.post(f"{path}/selection-decisions", headers=login(client, SEL_IA),
+                        json={"decision": "lista_espera", "reason": "Synthetic"})
+    assert voted.status_code == 202, voted.text
+    # Somebody else with exactly the same display name has not voted.
+    db.scalars(select(User).where(User.email == ADMIN)).one().display_name = db.scalars(
+        select(User.display_name).where(User.email == SEL_IA)).one()
+    db.commit()
+    mine = {who: client.get(f"{path}/selection-decisions", headers=login(client, who)).json()["my_vote_pending"]
+            for who in (SEL_IA, ADMIN)}
+    assert mine == {SEL_IA: True, ADMIN: False}
+
+
+@pytest.mark.parametrize(("change", "code"), [
+    ({"opens_on": "2020-01-01", "closes_on": "2020-02-01", "publish": False}, "call_already_closed"),
+    ({"opens_on": "2020-01-01", "closes_on": "2020-02-01", "publish": True}, "call_already_closed"),
+])
+def test_a_call_that_already_closed_is_not_created(client, db, change, code):
+    refused(create(client, ADMIN, "calls", {**CALL, **change}), 409, code)
+    db.expire_all()
+    assert db.get(Call, "CONV-IA27B") is None
+
+
+def test_a_cohort_cannot_start_before_its_call_opens(client, db):
+    assert create(client, ADMIN, "calls", CALL).status_code == 201
+    cohort = {"call_id": "CONV-IA27B", "nombre": "Cohorte imposible", "inicio": "2019-01-01", "fin": "2019-02-01"}
+    refused(create(client, ADMIN, "cohorts", cohort), 409, "cohort_before_call")
 
 
 def test_removing_a_requested_role_closes_the_request_too(client, db):

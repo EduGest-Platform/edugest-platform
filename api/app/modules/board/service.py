@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from fastapi import status
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core import audit
@@ -24,7 +25,6 @@ from app.modules.board.schemas import (
     BoardMarkOut,
     BoardOut,
     BoardVoteOut,
-    LabelsWrite,
     MarkWrite,
     ObservationList,
     ObservationOut,
@@ -214,19 +214,26 @@ def _remove(mark: ApplicationMark, actor: Principal) -> None:
     mark.removed_by, mark.removed_at = actor.user.id, utcnow()
 
 
-def set_labels(db: Session, actor: Principal, application_id: uuid.UUID, body: LabelsWrite) -> None:
+def add_label(db: Session, actor: Principal, application_id: uuid.UUID, label: str) -> None:
     application, call, _ = _load_card(db, actor, application_id, lock=True)
     _require_editor(actor, call)
-    current = {row.label: row for row in db.scalars(
-        select(ApplicationLabel).where(ApplicationLabel.application_id == application.id))}
-    for label, row in current.items():
-        if label not in body.labels:
-            db.delete(row)
-    for label in body.labels:
-        if label not in current:
-            db.add(ApplicationLabel(application_id=application.id, label=label, created_by=actor.user.id))
-    audit.record(db, actor, "board.labels_set", "application", str(application.id),
-                 codigo=application.codigo, labels=body.labels)
+    if db.get(ApplicationLabel, (application.id, label)) is not None:
+        return
+    db.add(ApplicationLabel(application_id=application.id, label=label, created_by=actor.user.id))
+    audit.record(db, actor, "board.label_added", "application", str(application.id),
+                 codigo=application.codigo, label=label)
+    db.commit()
+
+
+def remove_label(db: Session, actor: Principal, application_id: uuid.UUID, label: str) -> None:
+    application, call, _ = _load_card(db, actor, application_id, lock=True)
+    _require_editor(actor, call)
+    row = db.get(ApplicationLabel, (application.id, label))
+    if row is None:
+        return
+    db.delete(row)
+    audit.record(db, actor, "board.label_removed", "application", str(application.id),
+                 codigo=application.codigo, label=label)
     db.commit()
 
 
@@ -259,11 +266,11 @@ def add_observation(db: Session, actor: Principal, application_id: uuid.UUID, bo
 
 def heartbeat(db: Session, actor: Principal, application_id: uuid.UUID) -> None:
     application, _, _ = _load_card(db, actor, application_id)
-    row = db.get(BoardPresence, (actor.user.id, application.id))
-    if row is None:
-        db.add(BoardPresence(user_id=actor.user.id, application_id=application.id, seen_at=utcnow()))
-    else:
-        row.seen_at = utcnow()
+    now = utcnow()
+    # One statement: two tabs of the same person cannot both try to insert the same row.
+    db.execute(insert(BoardPresence).values(user_id=actor.user.id, application_id=application.id, seen_at=now)
+               .on_conflict_do_update(index_elements=[BoardPresence.user_id, BoardPresence.application_id],
+                                      set_={"seen_at": now}))
     db.commit()
 
 

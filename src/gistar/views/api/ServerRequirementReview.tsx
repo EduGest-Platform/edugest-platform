@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { api, type Schemas } from "../../../shared/api/client"
 
@@ -32,6 +32,20 @@ export function ServerRequirementReview({
   } | null>(null)
 
   const [refresh, setRefresh] = useState(0)
+
+  const draft = useRef(false)
+  const notifyDirty = useRef(onDirty)
+  notifyDirty.current = onDirty
+  const reportDirty = useCallback((dirty: boolean) => {
+    draft.current = dirty
+    notifyDirty.current(dirty)
+  }, [])
+
+  function reload() {
+    // Reading again replaces the list, and with it a review that is half written.
+    if (draft.current && !window.confirm("Hay una revisión sin guardar. ¿Quieres descartarla?")) return
+    setRefresh((value) => value + 1)
+  }
 
   const [choices, setChoices] = useState<Record<string, string>>({})
 
@@ -134,7 +148,7 @@ export function ServerRequirementReview({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => setRefresh((value) => value + 1)}
+          onClick={reload}
           aria-label="Actualizar requisitos"
         >
           Actualizar requisitos
@@ -195,7 +209,7 @@ export function ServerRequirementReview({
                     snapshot.checks.some((check) => check.id === definition.ref),
                   )}
                   reviews={data.reviews}
-                  onDirty={onDirty}
+                  onDirty={reportDirty}
                   onSaved={() => setRefresh((value) => value + 1)}
                 />
               )}

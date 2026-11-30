@@ -48,7 +48,8 @@ export function DossierPhase({ phase, number, hasDraft = false, children }: {
   // When the stage moves on, the new current phase opens by itself and a finished one folds, unless it holds a draft.
   useEffect(() => {
     if (phase.state === 'current') setOpen(true)
-    else if (!hasDraft) setOpen(false)
+    // The interview stays open after saving the attendance: the observations are written right then.
+    else if (!hasDraft && phase.id !== 'interview') setOpen(false)
     // hasDraft is read only when the state changes: typing must not fold or unfold anything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase.state])

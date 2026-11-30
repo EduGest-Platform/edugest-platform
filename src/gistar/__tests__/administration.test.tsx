@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import { dataSourceFor } from '../../shared/api/config'
-import { buildStaffInvitation, callWarnings, filterPeople, type CallSetup, type Person } from '../administration'
+import { buildStaffInvitation, callWarnings, filterPeople, removeAccessQuestion, type CallSetup, type Person } from '../administration'
 import { menuFor } from '../config'
 import { PersonRow } from '../views/api/ApiAccess'
 import { CallItem } from '../views/api/ApiSetup'
@@ -49,6 +49,19 @@ describe('what a call still lacks', () => {
     expect(item(true)).toContain('Publicar convocatoria')
     expect(item(false)).toContain('La publica Administración.')
     expect(item(false)).not.toContain('Publicar convocatoria')
+  })
+
+  it('warns, before removing access, about the cohorts left without a teacher', () => {
+    const teaching = (id: string, active = true): Person => ({
+      user_id: id, display_name: `Docente ${id}`, email: `${id}@example.test`, is_active: active, is_me: false,
+      can_change: true,
+      roles: [{ assignment_id: id, role: 'docente', scope_type: 'cohort', scope_id: 'COH', scope_name: 'Cohorte sintética',
+        can_revoke: true }],
+    })
+    const one = teaching('a')
+    expect(removeAccessQuestion([one, teaching('b', false)], one)).toContain('se quedarán sin docente')
+    expect(removeAccessQuestion([one, teaching('b', false)], one)).toContain('Cohorte sintética')
+    expect(removeAccessQuestion([one, teaching('b')], one)).not.toContain('sin docente')
   })
 
   it('warns about the gap that blocked the Data call: not enough people to vote', () => {

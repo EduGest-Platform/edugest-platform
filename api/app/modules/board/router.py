@@ -6,7 +6,7 @@ from app.core.deps import DB, CurrentPrincipal
 from app.modules.board import service
 from app.modules.board.schemas import (
     BoardOut,
-    LabelsWrite,
+    Label,
     MarkKind,
     MarkWrite,
     ObservationList,
@@ -37,10 +37,16 @@ def delete_mark(application_id: uuid.UUID, kind: MarkKind, p: CurrentPrincipal, 
     service.remove_mark(db, p, application_id, kind)
 
 
-@router.put('/applications/{application_id}/labels', status_code=204, responses=ERRORS,
-            summary='Fijar las etiquetas de una tarjeta, de una lista cerrada')
-def put_labels(application_id: uuid.UUID, body: LabelsWrite, p: CurrentPrincipal, db: DB) -> None:
-    service.set_labels(db, p, application_id, body)
+@router.put('/applications/{application_id}/labels/{label}', status_code=204, responses=ERRORS,
+            summary='Poner una etiqueta de la lista cerrada. No toca las demás')
+def put_label(application_id: uuid.UUID, label: Label, p: CurrentPrincipal, db: DB) -> None:
+    service.add_label(db, p, application_id, label)
+
+
+@router.delete('/applications/{application_id}/labels/{label}', status_code=204, responses=ERRORS,
+               summary='Quitar una etiqueta. No toca las demás')
+def delete_label(application_id: uuid.UUID, label: Label, p: CurrentPrincipal, db: DB) -> None:
+    service.remove_label(db, p, application_id, label)
 
 
 @router.get('/applications/{application_id}/observations', response_model=ObservationList, responses=ERRORS,

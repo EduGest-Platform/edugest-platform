@@ -139,7 +139,7 @@ def _call_cohorts(db: Session, call: Call) -> list[CallCohort]:
 
 
 def _voters(db: Session, call: Call) -> list[str]:
-    """Active staff whose current assignments let them sign a decision in this call."""
+    """Active staff who can sign a decision in this call from the web."""
     users: dict[uuid.UUID, tuple[User, list[RoleAssignment]]] = {}
     rows = db.execute(select(User, RoleAssignment).join(RoleAssignment, RoleAssignment.user_id == User.id)
                       .where(User.is_active, User.person_id.is_(None), RoleAssignment.revoked_at.is_(None)))
@@ -151,8 +151,13 @@ def _voters(db: Session, call: Call) -> list[str]:
 
 
 def _can_sign(db: Session, actor: Principal, call: Call) -> bool:
+    """The vote lives in the dossier, so listing someone who cannot open it would promise a vote they cannot cast.
+
+    Coordination keeps the permission in the API and should be able to vote; its screen is pending (PO 30/11/2026).
+    """
     try:
         require_access(db, actor, "selection.decide", call)
+        require_access(db, actor, "applications.read", call)
     except HTTPException:
         return False
     return True

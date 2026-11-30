@@ -1,6 +1,7 @@
 """Coordination board: columns follow real stages, each profile sees only what it may, and nothing here decides admission."""
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from sqlalchemy import func, select
@@ -108,7 +109,8 @@ def test_nobody_outside_the_scope_writes_on_a_card(client, who):
     attempts = [
         client.put(card_url(receipt, "marks/tal_vez"), headers=headers, json={"detail": "Synthetic"}),
         client.delete(card_url(receipt, "marks/tal_vez"), headers=headers),
-        client.put(card_url(receipt, "labels"), headers=headers, json={"labels": ["pendiente_de_llamada"]}),
+        client.put(card_url(receipt, "labels/pendiente_de_llamada"), headers=headers),
+        client.delete(card_url(receipt, "labels/pendiente_de_llamada"), headers=headers),
         client.post(card_url(receipt, "observations"), headers=headers,
                     json={"body": "Synthetic", "opinion": "a_favor"}),
         client.get(card_url(receipt, "observations"), headers=headers),
@@ -124,8 +126,8 @@ def test_a_teacher_cannot_label_or_remove_marks(client):
     invite(client, receipt)
     mark(client, receipt, SEL_IA)
     teacher = login(client, DOCENTE)
-    assert client.put(card_url(receipt, "labels"), headers=teacher,
-                      json={"labels": ["pendiente_de_llamada"]}).status_code == 403
+    assert client.put(card_url(receipt, "labels/pendiente_de_llamada"), headers=teacher).status_code == 403
+    assert client.delete(card_url(receipt, "labels/pendiente_de_llamada"), headers=teacher).status_code == 403
     assert client.delete(card_url(receipt, "marks/tal_vez"), headers=teacher).status_code == 403
     assert board(client, CAPT_IA)[receipt["codigo"]]["column"] == "tal_vez"
 
@@ -201,13 +203,30 @@ def test_a_mark_needs_a_short_detail(client, body):
 def test_labels_come_from_the_closed_list(client):
     receipt = apply(client)
     headers = login(client, CAPT_IA)
-    free = client.put(card_url(receipt, "labels"), headers=headers, json={"labels": ["free text"]})
-    assert free.status_code == 422
-    assert client.put(card_url(receipt, "labels"), headers=headers,
-                      json={"labels": ["segunda_entrevista", "segunda_entrevista"]}).status_code == 204
+    assert client.put(card_url(receipt, "labels/free text"), headers=headers).status_code == 422
+    for _ in range(2):  # adding twice is harmless
+        assert client.put(card_url(receipt, "labels/segunda_entrevista"), headers=headers).status_code == 204
     assert board(client, CAPT_IA)[receipt["codigo"]]["labels"] == ["segunda_entrevista"]
-    client.put(card_url(receipt, "labels"), headers=headers, json={"labels": []})
+    for _ in range(2):
+        assert client.delete(card_url(receipt, "labels/segunda_entrevista"), headers=headers).status_code == 204
     assert board(client, CAPT_IA)[receipt["codigo"]]["labels"] == []
+
+
+def test_changing_one_label_never_removes_another(client):
+    receipt = apply(client)
+    first, second = login(client, CAPT_IA), login(client, SEL_IA)
+    # Both people work from a card that had no labels.
+    assert client.put(card_url(receipt, "labels/documentacion_pendiente"), headers=first).status_code == 204
+    assert client.put(card_url(receipt, "labels/pendiente_de_llamada"), headers=second).status_code == 204
+    assert board(client, CAPT_IA)[receipt["codigo"]]["labels"] == ["documentacion_pendiente", "pendiente_de_llamada"]
+
+
+def test_two_heartbeats_of_the_same_person_do_not_collide(client):
+    receipt = apply(client)
+    headers = login(client, CAPT_IA)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: client.post(card_url(receipt, "presence"), headers=headers), range(8)))
+    assert {r.status_code for r in results} == {204}, [r.text for r in results]
 
 
 def test_a_teacher_opinion_is_shared_with_the_team_and_is_not_a_vote(client, db):

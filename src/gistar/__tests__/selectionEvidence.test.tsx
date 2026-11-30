@@ -9,7 +9,7 @@ describe("selection evidence", () => {
       <SelectionEvidence
         history={{
           application_id: "synthetic",
-          quorum: 3,
+          quorum: 3, my_vote_pending: false,
           items: [],
           pending_votes: [],
         }}
@@ -30,7 +30,7 @@ describe("selection evidence", () => {
     }
     const history: Schemas["SelectionDecisionList"] = {
       application_id: "synthetic",
-      quorum: 2,
+      quorum: 2, my_vote_pending: false,
       pending_votes: [vote],
       items: [
         {

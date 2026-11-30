@@ -3,7 +3,8 @@ import { X } from 'lucide-react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import {
-  ROLE_HELP, ROLE_NAMES, buildStaffInvitation, filterPeople, type Person, type RoleName,
+  ROLE_HELP, ROLE_NAMES, buildStaffInvitation, cohortsLeftWithoutTeacher, filterPeople, removeAccessQuestion,
+  type Person, type RoleName,
 } from '../../administration'
 import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
 import { WelcomeDraftCard } from './LearnerAccountPanel'
@@ -126,12 +127,15 @@ export function PersonRow({ person, data, busy, onChange }: {
 
   function toggleAccess() {
     const question = person.is_active
-      ? `¿Quitar todo el acceso a ${person.display_name}? Se cerrarán sus sesiones.`
+      ? removeAccessQuestion(data.people, person)
       : `¿Devolver el acceso a ${person.display_name}?`
     if (!window.confirm(question)) return
+    const left = person.is_active ? cohortsLeftWithoutTeacher(data.people, person) : []
+    const done = !person.is_active ? 'Acceso devuelto.'
+      : left.length ? `Acceso retirado. Sin docente ahora: ${left.join(', ')}. Asigna otra persona.` : 'Acceso retirado.'
     void onChange(() => api.PUT('/api/v1/admin/people/{user_id}/active', {
       params: { path: { user_id: person.user_id } }, body: { is_active: !person.is_active },
-    }), person.is_active ? 'Acceso retirado.' : 'Acceso devuelto.')
+    }), done)
   }
 
   return (

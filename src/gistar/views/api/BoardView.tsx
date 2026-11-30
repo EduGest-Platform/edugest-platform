@@ -47,7 +47,7 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
         </>
       )}
       {open && (
-        <BoardCardPanel key={open.application_id} card={open} onClose={() => setOpenId(null)} onChanged={() => void refresh()}
+        <BoardCardPanel key={open.application_id} card={open} onClose={() => setOpenId(null)} onChanged={() => refresh()}
           onOpenDossier={(id) => { setOpenId(null); onOpenDossier(id) }} />
       )}
     </div>

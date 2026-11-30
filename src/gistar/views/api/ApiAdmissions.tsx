@@ -686,7 +686,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
             </DossierPhase>
 
             <DossierPhase phase={phase(3)} number={4} hasDraft={selectionDirty}>
-              {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección, Coordinación o Administración.</p>}
+              {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección o Administración.</p>}
               <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
             </DossierPhase>
 

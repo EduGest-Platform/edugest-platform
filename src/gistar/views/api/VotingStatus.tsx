@@ -11,6 +11,10 @@ export const DECISION_LABELS: Record<Vote['decision'], string> = {
   no_admitida: 'No admitida',
 }
 
+/** PO 30/11/2026: coordination should vote; the screen for it is left for a later change. */
+export const COORDINATION_VOTE_PENDING =
+  'Coordinación también debe poder votar, pero todavía no puede hacerlo desde la web: queda pendiente.'
+
 export type VotingSummary = {
   required: number
   cast: number
@@ -31,8 +35,12 @@ export function summariseVoting(history: History, voters: readonly string[]): Vo
     byOutcome.set(key, (byOutcome.get(key) ?? 0) + 1)
   }
   const closest = Math.max(0, ...byOutcome.values())
-  const voted = new Set(votes.map((vote) => vote.actor))
-  const waiting = voters.filter((name) => !voted.has(name))
+  // One name leaves the list per vote: two people may share a display name.
+  const waiting = [...voters]
+  for (const vote of votes) {
+    const index = waiting.indexOf(vote.actor ?? '')
+    if (index >= 0) waiting.splice(index, 1)
+  }
   const missing = Math.max(0, history.quorum - closest)
   return {
     required: history.quorum, cast: votes.length, missing, disagreement: byOutcome.size > 1, waiting,
@@ -75,12 +83,13 @@ export function VotingStatus({ history, voters }: { history: History; voters: re
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Pueden votar todavía</p>
           <ul className="mt-1 grid gap-1">
-            {summary.waiting.map((name) => (
-              <li key={name} className="flex gap-2"><Circle className="mt-0.5 size-4 shrink-0" aria-hidden />{name}</li>
+            {summary.waiting.map((name, index) => (
+              <li key={`${name}-${index}`} className="flex gap-2"><Circle className="mt-0.5 size-4 shrink-0" aria-hidden />{name}</li>
             ))}
           </ul>
         </div>
       )}
+      <p className="text-xs text-muted">{COORDINATION_VOTE_PENDING}</p>
       {summary.stuck && (
         <Notice tone="warning" live="polite">
           No quedan suficientes personas con permiso para completar la votación. Administración puede dar el rol de Selección

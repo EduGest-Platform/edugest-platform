@@ -2570,7 +2570,7 @@
             "type": "integer"
           },
           "selectors": {
-            "description": "Personas que pueden votar la admisión",
+            "description": "Personas que hoy pueden votar la admisión desde la web (pueden abrir la ficha)",
             "title": "Selectors",
             "type": "integer"
           }
@@ -5146,30 +5146,6 @@
         "type": "object"
       },
       "JsonValue": {},
-      "LabelsWrite": {
-        "additionalProperties": false,
-        "properties": {
-          "labels": {
-            "items": {
-              "enum": [
-                "documentacion_pendiente",
-                "pendiente_de_llamada",
-                "segunda_entrevista",
-                "revisar_requisitos"
-              ],
-              "type": "string"
-            },
-            "maxItems": 4,
-            "title": "Labels",
-            "type": "array"
-          }
-        },
-        "required": [
-          "labels"
-        ],
-        "title": "LabelsWrite",
-        "type": "object"
-      },
       "LearnerAccountOut": {
         "description": "What staff need to write the welcome message. Demo environments only.",
         "properties": {
@@ -8309,6 +8285,11 @@
             "title": "Items",
             "type": "array"
           },
+          "my_vote_pending": {
+            "description": "Quien consulta ya tiene un voto pendiente en esta candidatura",
+            "title": "My Vote Pending",
+            "type": "boolean"
+          },
           "pending_votes": {
             "description": "Votos que aún no han alcanzado el quórum",
             "items": {
@@ -8327,7 +8308,8 @@
           "application_id",
           "items",
           "quorum",
-          "pending_votes"
+          "pending_votes",
+          "my_vote_pending"
         ],
         "title": "SelectionDecisionList",
         "type": "object"
@@ -13170,9 +13152,9 @@
         ]
       }
     },
-    "/api/v1/board/applications/{application_id}/labels": {
-      "put": {
-        "operationId": "put_labels_api_v1_board_applications__application_id__labels_put",
+    "/api/v1/board/applications/{application_id}/labels/{label}": {
+      "delete": {
+        "operationId": "delete_label_api_v1_board_applications__application_id__labels__label__delete",
         "parameters": [
           {
             "in": "path",
@@ -13183,18 +13165,23 @@
               "title": "Application Id",
               "type": "string"
             }
+          },
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "enum": [
+                "documentacion_pendiente",
+                "pendiente_de_llamada",
+                "segunda_entrevista",
+                "revisar_requisitos"
+              ],
+              "title": "Label",
+              "type": "string"
+            }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LabelsWrite"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -13221,7 +13208,67 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Fijar las etiquetas de una tarjeta, de una lista cerrada",
+        "summary": "Quitar una etiqueta. No toca las demás",
+        "tags": [
+          "board"
+        ]
+      },
+      "put": {
+        "operationId": "put_label_api_v1_board_applications__application_id__labels__label__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "enum": [
+                "documentacion_pendiente",
+                "pendiente_de_llamada",
+                "segunda_entrevista",
+                "revisar_requisitos"
+              ],
+              "title": "Label",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Poner una etiqueta de la lista cerrada. No toca las demás",
         "tags": [
           "board"
         ]

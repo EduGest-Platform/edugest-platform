@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 Column = Literal["aspirantes", "entrevistados", "admitidos", "lista_espera", "tal_vez", "esta_vez_no", "recomendaciones"]
 MarkKind = Literal["tal_vez", "recomendacion"]
@@ -53,15 +53,6 @@ class _Trimmed(BaseModel):
 class MarkWrite(_Trimmed):
     detail: str = Field(min_length=1, max_length=300,
                         description="Qué falta o qué recurso se recomienda. Sin datos de salud ni situación personal")
-
-
-class LabelsWrite(_Trimmed):
-    labels: list[Label] = Field(max_length=4)
-
-    @field_validator("labels")
-    @classmethod
-    def _unique(cls, value: list[str]) -> list[str]:
-        return sorted(set(value))
 
 
 class ObservationWrite(_Trimmed):

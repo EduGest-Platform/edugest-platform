@@ -98,7 +98,7 @@ describe('voting status', () => {
   const vote = (actor: string, decision: 'admitida' | 'lista_espera', cohort: string | null = null) =>
     ({ actor, decision, cohort_id: cohort, reason: 'Synthetic', occurred_at: '2026-11-30T10:00:00Z' })
   const history = (pending: Schemas['SelectionDecisionList']['pending_votes']) =>
-    ({ application_id: 'a', quorum: 2, items: [], pending_votes: pending })
+    ({ application_id: 'a', quorum: 2, items: [], pending_votes: pending, my_vote_pending: false })
 
   it('counts the votes still needed for the closest outcome', () => {
     const summary = summariseVoting(history([vote('Ana', 'admitida', 'C1')]), ['Ana', 'Luis'])
@@ -108,6 +108,15 @@ describe('voting status', () => {
   it('does not count votes for different cohorts or outcomes as agreement', () => {
     const summary = summariseVoting(history([vote('Ana', 'admitida', 'C1'), vote('Luis', 'lista_espera')]), ['Ana', 'Luis', 'Eva'])
     expect(summary).toMatchObject({ missing: 1, disagreement: true, waiting: ['Eva'] })
+  })
+
+  it('removes one name per vote, because two people may share a display name', () => {
+    expect(summariseVoting(history([vote('Ana', 'lista_espera')]), ['Ana', 'Ana']).waiting).toEqual(['Ana'])
+  })
+
+  it('says that coordination should vote and cannot yet on screen', () => {
+    const html = renderToStaticMarkup(<VotingStatus history={history([])} voters={['Ana', 'Luis']} />)
+    expect(html).toContain('Coordinación también debe poder votar')
   })
 
   it('warns when nobody else can complete the vote', () => {

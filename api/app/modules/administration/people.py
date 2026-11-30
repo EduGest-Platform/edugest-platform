@@ -193,20 +193,32 @@ def _require_another_admin(db: Session, leaving: uuid.UUID) -> None:
         raise conflict("last_admin", "Es la única persona en Administración. Añade a otra antes de quitarla.")
 
 
+def _cohorts_without_teacher(db: Session, roles: list[RoleAssignment], leaving: uuid.UUID) -> list[str]:
+    taught = sorted({a.scope_id for a in roles if a.role == "docente" and a.scope_type == "cohort"})
+    return [cohort_id for cohort_id in taught if not _other_teachers(db, cohort_id, leaving)]
+
+
 def _require_another_teacher(db: Session, cohort_id: str, leaving: uuid.UUID) -> None:
     # The cohort row lock the teaching-team screen also takes, so neither screen counts a teacher the other is removing.
     db.execute(select(Cohort.id).where(Cohort.id == cohort_id).with_for_update())
-    others = db.scalar(select(func.count()).select_from(RoleAssignment)
-                       .join(User, User.id == RoleAssignment.user_id).where(
-        RoleAssignment.role == "docente", RoleAssignment.scope_type == "cohort",
-        RoleAssignment.scope_id == cohort_id, RoleAssignment.revoked_at.is_(None),
-        RoleAssignment.user_id != leaving, User.is_active))
-    if not others:
+    if not _other_teachers(db, cohort_id, leaving):
         raise conflict("last_teacher", "Es la única persona docente de la cohorte. Añade a otra antes de quitarla.")
 
 
+def _other_teachers(db: Session, cohort_id: str, leaving: uuid.UUID) -> int:
+    return db.scalar(select(func.count()).select_from(RoleAssignment)
+                     .join(User, User.id == RoleAssignment.user_id).where(
+        RoleAssignment.role == "docente", RoleAssignment.scope_type == "cohort",
+        RoleAssignment.scope_id == cohort_id, RoleAssignment.revoked_at.is_(None),
+        RoleAssignment.user_id != leaving, User.is_active))
+
+
 def set_active(db: Session, actor: Principal, user_id: uuid.UUID, is_active: bool) -> None:
-    """Removes or restores access to the whole account. Deactivating also closes its open sessions."""
+    """Removes or restores access to the whole account. Deactivating also closes its open sessions.
+
+    Cutting access never waits for a replacement teacher (PO 30/11/2026): the screen warns about the cohorts left
+    without one and the setup view keeps showing it. Removing only the teacher role is still refused.
+    """
     if not is_active:
         actor = _serialise_removals(db, actor)
     user, roles = _lock_target(db, actor, user_id)
@@ -215,14 +227,13 @@ def set_active(db: Session, actor: Principal, user_id: uuid.UUID, is_active: boo
     if not is_active:
         if any(a.role == "admin" for a in roles):
             _require_another_admin(db, user.id)
-        for cohort_id in sorted({a.scope_id for a in roles if a.role == "docente" and a.scope_type == "cohort"}):
-            _require_another_teacher(db, cohort_id, user.id)
         for session in db.scalars(select(AuthSession).where(
                 AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))):
             session.revoked_at = utcnow()
+    left = [] if is_active else _cohorts_without_teacher(db, roles, user.id)
     user.is_active = is_active
     audit.record(db, actor, "access.account_reactivated" if is_active else "access.account_deactivated",
-                 "user", str(user.id))
+                 "user", str(user.id), cohorts_without_teacher=left)
     db.commit()
 
 

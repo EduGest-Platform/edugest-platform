@@ -145,4 +145,5 @@ def test_the_voting_overview_names_who_can_sign_and_the_cohorts(client, db, enab
                           headers=login(client, "seleccion.data@gistar.example")).json()
     assert [cohort["id"] for cohort in overview["cohorts"]] == ["COH-DATA-2027A"]
     assert "Selección Data (demo)" in overview["voters"] and "Administración demo" in overview["voters"]
+    assert "Coordinación demo" not in overview["voters"]
     assert "Docente demo" not in overview["voters"] and "Selección IA (demo)" not in overview["voters"]

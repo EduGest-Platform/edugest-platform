@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { useApiSession } from '../../../shared/api/session'
 import { describeApiError, problemText } from '../../../shared/api/errors'
@@ -37,6 +37,8 @@ export function RequirementReviewList({ applicationId, definitions, reviews, onS
   const { me } = useApiSession()
   const canReview = !!me?.roles.some((role) => REVIEWER_ROLES.has(role.role))
   const [editing, setEditing] = useState<string | null>(null)
+  // If the list leaves the screen, its draft is gone: the dossier must stop saying there are unsaved changes.
+  useEffect(() => () => onDirty(false), [onDirty])
 
   function select(ref: string | null) {
     setEditing(ref)

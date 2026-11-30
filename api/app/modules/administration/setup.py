@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.core.authz import Principal, Scope
+from app.core.db import utcnow
 from app.modules.administration.access import conflict, not_found, require_manager
 from app.modules.administration.schemas import (
     CallCreate,
@@ -52,13 +53,18 @@ def _active_staff(db: Session) -> list[Principal]:
     return [Principal(user=user, assignments=assignments) for user, assignments in grouped.values()]
 
 
+def _can_vote_on_screen(person: Principal, scope: Scope) -> bool:
+    # Same rule as the voters list of the selection overview: the vote is cast inside the dossier.
+    return person.can("selection.decide", scope) and person.can("applications.read", scope)
+
+
 def _call_out(call: Call, requirements: int, staff: list[Principal], cohorts: list[Cohort]) -> CallSetupOut:
     scope = Scope(program_id=call.program_id, call_id=call.id)
     return CallSetupOut(
         id=call.id, program_id=call.program_id, nombre=call.nombre, code=call.codigo_prefix, opens_on=call.opens_on,
         closes_on=call.closes_on, plazas=call.plazas, estado=call.estado, published=call.publication_state == "published",
         publication_version=call.publication_version,
-        requirements=requirements, selectors=sum(1 for person in staff if person.can("selection.decide", scope)),
+        requirements=requirements, selectors=sum(1 for person in staff if _can_vote_on_screen(person, scope)),
         quorum=call.selection_quorum,
         cohorts=[SetupCohortOut(id=c.id, nombre=c.nombre, inicio=c.inicio, fin=c.fin, teachers=sorted(
             person.user.display_name for person in staff
@@ -95,6 +101,8 @@ def create_call(db: Session, actor: Principal, body: CallCreate) -> CreatedOut:
         require_publication_admin(actor)
     if db.get(Program, body.program_id) is None:
         raise not_found("program_not_found", "No encontramos ese programa.")
+    if body.closes_on < utcnow().date():
+        raise conflict("call_already_closed", "Esa fecha de cierre ya ha pasado. Pon una fecha de hoy en adelante.")
     message = "Ya existe una convocatoria con ese código. Elige otro."
     call_id = f"CONV-{body.code}"
     taken = db.scalar(select(Call.id).where((Call.id == call_id) | (Call.codigo_prefix == body.code)).limit(1))
@@ -119,6 +127,8 @@ def create_cohort(db: Session, actor: Principal, body: CohortCreate) -> CreatedO
     call = db.scalar(select(Call).where(Call.id == body.call_id).with_for_update())
     if call is None:
         raise not_found("call_not_found", "No encontramos esa convocatoria.")
+    if body.inicio < call.opens_on:
+        raise conflict("cohort_before_call", "La cohorte no puede empezar antes de que abra su convocatoria.")
     row = Cohort(id=_free_cohort_id(db, call.codigo_prefix), program_id=call.program_id, call_id=call.id,
                  nombre=body.nombre, inicio=body.inicio, fin=body.fin, timezone=body.timezone)
     return _save(db, actor, row, "setup.cohort_created", "cohort", "No se pudo crear la cohorte. Reinténtalo.")

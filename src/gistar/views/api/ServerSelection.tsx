@@ -175,7 +175,7 @@ export function ServerSelection({
   // With a single cohort there is nothing to choose or to type.
   const onlyCohort = overview?.cohorts.length === 1 ? overview.cohorts[0].id : ""
   const targetCohort = cohort || onlyCohort
-  const alreadyVoted = !!history?.pending_votes.some((v) => v.actor === me?.display_name)
+  const alreadyVoted = !!history?.my_vote_pending
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

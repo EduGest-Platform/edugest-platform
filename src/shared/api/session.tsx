@@ -78,6 +78,9 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!API_MODE) return
     setUnauthorizedHandler(() => {
+      // After a demo switch the starting session is still open on the server: forgetting it is not closing it.
+      const origin = originStore.get()
+      if (origin && origin.token !== tokenStore.get()) void closeSession(origin.token)
       tokenStore.clear()
       originStore.clear()
       setMe(null)

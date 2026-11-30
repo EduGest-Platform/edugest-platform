@@ -138,7 +138,7 @@ class CallSetupOut(BaseModel):
     published: bool
     publication_version: int = Field(description="Versión que hay que enviar para publicar sin pisar otro cambio")
     requirements: int
-    selectors: int = Field(description="Personas que pueden votar la admisión")
+    selectors: int = Field(description="Personas que hoy pueden votar la admisión desde la web (pueden abrir la ficha)")
     quorum: int
     cohorts: list[SetupCohortOut]
 

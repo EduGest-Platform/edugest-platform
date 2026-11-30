@@ -82,6 +82,7 @@ class SelectionDecisionList(BaseModel):
     items: list[SelectionDecisionOut]
     quorum: int = Field(description="Personas distintas que deben coincidir en esta convocatoria")
     pending_votes: list[SelectionApprovalOut] = Field(description="Votos que aún no han alcanzado el quórum")
+    my_vote_pending: bool = Field(description="Quien consulta ya tiene un voto pendiente en esta candidatura")
 
 
 class OwnOutcomeEnrollment(BaseModel):

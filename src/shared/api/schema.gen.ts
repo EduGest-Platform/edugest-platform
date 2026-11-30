@@ -769,7 +769,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/board/applications/{application_id}/labels": {
+    "/api/v1/board/applications/{application_id}/labels/{label}": {
         parameters: {
             query?: never;
             header?: never;
@@ -777,10 +777,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Fijar las etiquetas de una tarjeta, de una lista cerrada */
-        put: operations["put_labels_api_v1_board_applications__application_id__labels_put"];
+        /** Poner una etiqueta de la lista cerrada. No toca las demás */
+        put: operations["put_label_api_v1_board_applications__application_id__labels__label__put"];
         post?: never;
-        delete?: never;
+        /** Quitar una etiqueta. No toca las demás */
+        delete: operations["delete_label_api_v1_board_applications__application_id__labels__label__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3363,7 +3364,7 @@ export interface components {
             requirements: number;
             /**
              * Selectors
-             * @description Personas que pueden votar la admisión
+             * @description Personas que hoy pueden votar la admisión desde la web (pueden abrir la ficha)
              */
             selectors: number;
         };
@@ -4456,11 +4457,6 @@ export interface components {
             expires_hours: number;
         };
         JsonValue: unknown;
-        /** LabelsWrite */
-        LabelsWrite: {
-            /** Labels */
-            labels: ("documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos")[];
-        };
         /**
          * LearnerAccountOut
          * @description What staff need to write the welcome message. Demo environments only.
@@ -5773,6 +5769,11 @@ export interface components {
             application_id: string;
             /** Items */
             items: components["schemas"]["SelectionDecisionOut"][];
+            /**
+             * My Vote Pending
+             * @description Quien consulta ya tiene un voto pendiente en esta candidatura
+             */
+            my_vote_pending: boolean;
             /**
              * Pending Votes
              * @description Votos que aún no han alcanzado el quórum
@@ -8941,20 +8942,61 @@ export interface operations {
             };
         };
     };
-    put_labels_api_v1_board_applications__application_id__labels_put: {
+    put_label_api_v1_board_applications__application_id__labels__label__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 application_id: string;
+                label: "documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos";
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LabelsWrite"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
+    };
+    delete_label_api_v1_board_applications__application_id__labels__label__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                label: "documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

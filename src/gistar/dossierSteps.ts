@@ -48,7 +48,7 @@ const PLANS: Record<string, StagePlan> = {
   evaluacion_en_curso: INVITED,
   pendiente_decision_humana: {
     states: ['done', 'done', 'done', 'current', 'locked'],
-    next: { text: 'Completar la votación: hacen falta personas distintas que coincidan.', who: 'Selección, Coordinación o Administración' },
+    next: { text: 'Completar la votación: hacen falta personas distintas que coincidan.', who: 'Selección o Administración' },
   },
   admitida: {
     states: ['done', 'done', 'done', 'done', 'current'],
@@ -56,7 +56,7 @@ const PLANS: Record<string, StagePlan> = {
   },
   lista_espera: {
     states: ['done', 'done', 'done', 'current', 'locked'],
-    next: { text: 'En lista de espera. Si se libera una plaza, se vuelve a votar.', who: 'Selección, Coordinación o Administración' },
+    next: { text: 'En lista de espera. Si se libera una plaza, se vuelve a votar.', who: 'Selección o Administración' },
   },
   no_admitida: {
     states: ['done', 'done', 'done', 'done', 'locked'],

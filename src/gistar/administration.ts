@@ -17,7 +17,7 @@ export const ROLE_NAMES: Record<RoleName, string> = {
 /** What each role is for, in the words of the person who gives it. */
 export const ROLE_HELP: Record<RoleName, string> = {
   admin: 'Todo, incluidas las cuentas nuevas.',
-  coordinacion: 'Tablero, votación, accesos y convocatorias. No crea cuentas.',
+  coordinacion: 'Tablero, accesos y convocatorias. No crea cuentas. Votar desde la web queda pendiente.',
   captacion: 'Fichas, contactos, requisitos y convocatoria a selección.',
   seleccion: 'Fichas, entrevistas, votación y alta de coders.',
   docente: 'Su cohorte. En el tablero, opina sobre las personas convocadas.',
@@ -29,6 +29,23 @@ export function filterPeople(people: readonly Person[], text: string, role: Role
     (!needle || `${person.display_name} ${person.email}`.toLowerCase().includes(needle))
     && (!role || person.roles.some((assignment) => assignment.role === role)),
   )
+}
+
+/** The cohorts that would have no active teacher if this person lost their access. */
+export function cohortsLeftWithoutTeacher(people: readonly Person[], leaving: Person): string[] {
+  const teaches = (person: Person, cohortId: string | null) =>
+    person.roles.some((assignment) => assignment.role === 'docente' && assignment.scope_id === cohortId)
+  return leaving.roles
+    .filter((assignment) => assignment.role === 'docente')
+    .filter((assignment) => !people.some((other) =>
+      other.user_id !== leaving.user_id && other.is_active && teaches(other, assignment.scope_id)))
+    .map((assignment) => assignment.scope_name)
+}
+
+export function removeAccessQuestion(people: readonly Person[], leaving: Person): string {
+  const question = `¿Quitar todo el acceso a ${leaving.display_name}? Se cerrarán sus sesiones.`
+  const left = cohortsLeftWithoutTeacher(people, leaving)
+  return left.length ? `${question}\n\nAviso: se quedarán sin docente:\n- ${left.join('\n- ')}` : question
 }
 
 /** What still stops a call from reaching enrollment, so nobody discovers it half way through (as happened with Data). */
