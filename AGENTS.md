@@ -105,6 +105,7 @@ Risk ML: baseline trained on documented synthetic data, model card and limitatio
   Offline scoring and generated model cards must retain explicit synthetic-only, abstention and human-review labels; they do not create application alerts. / Scoring offline y model cards conservan avisos de síntesis, abstención y revisión humana; no crean alertas del producto.
   MLflow checks use an isolated local SQLite store and unpromoted custom JSON model versions, never a remote server or deployment. / Las pruebas MLflow usan SQLite local aislado y versiones JSON sin promoción, nunca servidor remoto ni despliegue.
 
+- **Alembic:** keep a single head. A PR that adds a migration runs `python -m scripts.check_alembic_heads` from `api/` after syncing with `dev`; CI fails otherwise. / Una sola cabeza de Alembic: un PR con migración ejecuta esa comprobación tras sincronizar con `dev`; el CI falla si no.
 - **Integration branch:** `dev` (PR base); `main` only through an agreed release merge.
 - **Branches with a ticket:** `type/KAN-x-short-slug` (e.g. `docs/KAN-120-crm-event-policy`); the `KAN-x` key is required in branch and commit, recommended in the PR title. One ticket per branch where possible.
 - **Maintenance without a ticket** (team instructions, tooling, typos): `type/short-slug` (e.g. `docs/agents-language-policy`), commit `type(area): summary`, and state "no ticket" in the PR body.
