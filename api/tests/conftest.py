@@ -53,6 +53,14 @@ def _fresh_login_throttle():
 
 
 @pytest.fixture(autouse=True)
+def _no_chat_model(monkeypatch):
+    """KAN-63: the assistant never calls a real chat model from the tests, whatever api/.env says."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_enabled", False)
+
+
+@pytest.fixture(autouse=True)
 def _fresh_data():
     with SessionLocal() as db:
         reset(db)

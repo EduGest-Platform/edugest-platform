@@ -4,7 +4,7 @@ import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
 import { EN_MENU, EN_ROLES } from './navigationLabels'
-import { canOpen, HONEST_WITHOUT_SERVER, menuFor, ROLES, VIEWS } from './config'
+import { HONEST_WITHOUT_SERVER, menuFor, ROLES, VIEWS } from './config'
 import { useGistar } from './store'
 import type { Role, View } from './types'
 import { Button, inputCls } from './ui'
@@ -194,8 +194,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         <StaffAccessPanel key={session.me.id} me={session.me} onClose={() => setStaffPanelUser(null)} />
       )}
 
-      {API_MODE && session.me && allowedRoles?.includes(role) && canOpen(role, 'asistente') && (
-        <AssistantWidget key={JSON.stringify([session.me.id, role, session.me.roles.map(r => JSON.stringify([r.role, r.scope_id])).sort(), session.me.enrollments.map(e => JSON.stringify(e)).sort()])} />
+      {/* KAN-63: every role sees the assistant; the API decides which documents each one can read. */}
+      {API_MODE && session.me && allowedRoles?.includes(role) && (
+        <AssistantWidget role={role} key={JSON.stringify([session.me.id, role, session.me.roles.map(r => JSON.stringify([r.role, r.scope_id])).sort(), session.me.enrollments.map(e => JSON.stringify(e)).sort()])} />
       )}
 
       <div

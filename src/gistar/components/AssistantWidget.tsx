@@ -2,12 +2,22 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MessageSquareText, Send, Sparkles, Square, X } from 'lucide-react'
 import type { Schemas } from '../../shared/api/client'
 import { AssistantStreamError, streamAssistant } from '../../shared/api/assistantStream'
+import { useApiSession } from '../../shared/api/session'
+import type { Role } from '../types'
 import { listAssistantCohorts } from '../views/api/askAssistant'
-import { DocumentAnswer } from '../views/api/ApiAssistant'
+import { DocumentAnswer, historyFrom } from '../views/api/ApiAssistant'
 
 type Exchange = { question: string; result: Schemas['AskOut'] }
 
-export function AssistantWidget() {
+/** KAN-63: a few questions to start with, so nobody has to guess what the assistant can answer. */
+const EXAMPLES: Partial<Record<Role, string[]>> = {
+  coder: ['¿Qué días tengo clase presencial?', '¿Cómo justifico una falta?', '¿Qué puedes hacer?'],
+  docente: ['¿Qué nivel necesita un coder para aprobar?', '¿En cuántos días hay que dar el feedback?', '¿Qué puedes hacer?'],
+}
+const STAFF_EXAMPLES = ['¿Qué puedes hacer?', '¿Cuándo es el demo day?', '¿Cómo se evalúan las competencias?']
+
+export function AssistantWidget({ role }: { role: Role }) {
+  const { me } = useApiSession()
   const [question, setQuestion] = useState('')
   const [cohort, setCohort] = useState('')
   const [cohorts, setCohorts] = useState<Schemas['AcademicCohortOut'][]>([])
@@ -23,6 +33,8 @@ export function AssistantWidget() {
   const input = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
+  // Coders read their documents through an enrollment; staff through their cohorts. Others have none yet (KAN-63).
+  const noDocuments = cohortStatus !== 'loading' && !cohorts.length && !me?.enrollments.length
 
   useEffect(() => () => {
     const controller = pending.current
@@ -87,7 +99,7 @@ export function AssistantWidget() {
     setQuestion('')
     setError('')
     try {
-      const result = await streamAssistant({ question: text, cohort_id: cohort.trim() || null }, controller.signal, {
+      const result = await streamAssistant({ question: text, cohort_id: cohort.trim() || null, history: historyFrom(messages) }, controller.signal, {
         onPhase: () => {},
         onDelta: delta => {
           if (pending.current === controller) setPartial(previous => previous + delta)
@@ -150,7 +162,19 @@ export function AssistantWidget() {
             {cohortStatus === 'error' && <p role="status" className="mt-1 text-xs text-muted">No se pudo cargar la lista. Puedes consultar tu ámbito autorizado. <button type="button" disabled={!!waiting} onClick={() => setCohortAttempt(n => n + 1)} className="font-semibold text-blue underline disabled:opacity-40">Reintentar carga</button></p>}
           </div>
           <div role="log" aria-label="Conversación del asistente" aria-live="polite" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-canvas p-4">
-            <p className="mr-6 rounded-2xl rounded-tl-sm border border-line bg-white p-3 text-sm">¡Hola! Pregúntame sobre la documentación de tu formación. Consultaré las fuentes autorizadas.</p>
+            <p className="mr-6 rounded-2xl rounded-tl-sm border border-line bg-white p-3 text-sm">¡Hola! Pregúntame lo que necesites sobre los documentos de tu formación. Te responderé con mis palabras y siempre con la fuente.</p>
+            {noDocuments ? (
+              <p role="status" className="mr-6 rounded-lg border border-line bg-white p-3 text-sm">Todavía no hay documentos del asistente para tu perfil. Cuando el equipo los añada, podrás consultarlos aquí.</p>
+            ) : !messages.length && !waiting && (
+              <div className="flex flex-wrap gap-2" aria-label="Preguntas de ejemplo">
+                {(EXAMPLES[role] ?? STAFF_EXAMPLES).map(example => (
+                  <button key={example} type="button" onClick={() => { setQuestion(example); input.current?.focus() }}
+                    className="rounded-full border border-blue bg-white px-3 py-1.5 text-xs font-semibold text-blue hover:bg-blue/5">
+                    {example}
+                  </button>
+                ))}
+              </div>
+            )}
             {messages.map((message, index) => (
               <article key={index} className="grid gap-2 break-words">
                 <p className="ml-8 justify-self-end whitespace-pre-wrap rounded-2xl rounded-br-sm bg-navy px-4 py-3 text-white">{message.question}</p>
@@ -172,7 +196,7 @@ export function AssistantWidget() {
           <form onSubmit={event => void ask(event)} className="shrink-0 border-t border-line p-3">
             <div className="flex items-end gap-2 rounded-xl border border-line p-2 focus-within:border-blue">
               <textarea ref={input} aria-label="Pregunta al asistente" aria-describedby="assistant-question-length" placeholder="Escribe tu pregunta…" rows={2} maxLength={500} value={question}
-                readOnly={!!waiting}
+                readOnly={!!waiting} disabled={noDocuments}
                 onChange={event => setQuestion(event.target.value)}
                 onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!pending.current) event.currentTarget.form?.requestSubmit() } }}
                 className="min-w-0 flex-1 resize-none bg-transparent p-1 text-sm" />
@@ -181,13 +205,13 @@ export function AssistantWidget() {
                   <Square className="size-4" aria-hidden />
                 </button>
               ) : (
-                <button type="submit" aria-label="Enviar pregunta" disabled={question.trim().length < 3} className="rounded-xl bg-blue p-3 text-white disabled:opacity-40">
+                <button type="submit" aria-label="Enviar pregunta" disabled={noDocuments || question.trim().length < 3} className="rounded-xl bg-blue p-3 text-white disabled:opacity-40">
                   <Send className="size-4" aria-hidden />
                 </button>
               )}
             </div>
             <p id="assistant-question-length" className="mt-1 text-right text-xs text-muted">{question.length}/500 caracteres</p>
-            <p className="mt-2 text-xs text-muted">No envíes datos sensibles. Cada consulta es independiente; el historial no se guarda.</p>
+            <p className="mt-2 text-xs text-muted">No incluyas datos personales. Recuerdo los últimos mensajes para entenderte; no se guardan en el servidor.</p>
           </form>
         </div>
       </dialog>
