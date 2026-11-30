@@ -31,7 +31,7 @@ EduGest is an **educational project** from Fundación Somos F5’s 1,250-hour AI
 git clone --branch dev https://github.com/EduGest-Platform/edugest-platform.git
 cd edugest-platform
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm dev --port 5173
 ```
 
 Abre / Open [http://localhost:5173](http://localhost:5173).
