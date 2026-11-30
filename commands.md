@@ -65,6 +65,7 @@ export GISTAR_ENVIRONMENT=local
 ```
 
 - Windows with Git Bash: `--basetemp="$PWD/.pytest-tmp"` keeps pytest temporary files under the current `api/` working directory instead of the system temp folder. The complete suite takes more than 10 minutes.
+- Before a PR that adds a migration: `python -m scripts.check_alembic_heads` (run from `api/`). It fails when two branches left more than one Alembic head; CI runs it too. / Antes de un PR con migración, ejecutar esa comprobación desde `api/`: falla si hay más de una cabeza de Alembic; el CI también la ejecuta.
 - After changing the API contract: `python -m scripts.export_openapi`, convert `contracts/openapi.json` to LF, then `pnpm gen:api`.
 
 **ES:** no ejecutar Alembic contra una base externa ni de producción; `alembic downgrade base` borra todas las tablas. **EN:** never run Alembic against an external or production database; `downgrade base` drops every table.
