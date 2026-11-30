@@ -6,16 +6,14 @@ for the selection team to discuss. Pure functions: no database, email or clock.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from hashlib import sha256
 import json
 import math
 
-# KAN-107 (PO 18-19/11): no quotas or priorities by these attributes until requirements and legality are documented.
-PROTECTED_CRITERIA = frozenset({
-    "age", "birth_country", "disability", "ethnicity", "gender", "health", "nationality", "religion", "vulnerability",
-})
+# Only the evidence signals already defined for the offline proposal are supported.
+SUPPORTED_CRITERIA = frozenset({"exercises", "interview", "session"})
 MAX_WEIGHT = 100
 
 
@@ -34,8 +32,8 @@ class Criterion:
 
     def __post_init__(self):
         object.__setattr__(self, "code", identifier(self.code))
-        if self.code in PROTECTED_CRITERIA:
-            raise ValueError(f"«{self.code}» cannot be used to rank people")
+        if self.code not in SUPPORTED_CRITERIA:
+            raise ValueError(f"Unsupported ranking criterion: «{self.code}»")
         if type(self.weight) is not int or not 1 <= self.weight <= MAX_WEIGHT:
             raise ValueError(f"Weight must be an integer between 1 and {MAX_WEIGHT}")
 
@@ -133,15 +131,15 @@ def contributions_for(applicant: Applicant, policy: RankingPolicy) -> tuple[Cont
     for criterion in sorted(policy.criteria, key=lambda item: item.code):
         value = applicant.signals.get(criterion.code)
         points = 0.0 if value is None else 100 * criterion.weight * value / policy.total_weight
-        result.append(Contribution(criterion.code, criterion.weight, value, round(points, 6)))
+        result.append(Contribution(criterion.code, criterion.weight, value, points))
     return tuple(result)
 
 
 def score_applicant(applicant: Applicant, policy: RankingPolicy) -> tuple[float, float, tuple[Contribution, ...]]:
     contributions = contributions_for(applicant, policy)
-    score = round(sum(item.points for item in contributions), 6)
+    score = math.fsum(item.points for item in contributions)
     covered_weight = sum(item.weight for item in contributions if item.value is not None)
-    return score, round(covered_weight / policy.total_weight, 6), contributions
+    return score, covered_weight / policy.total_weight, contributions
 
 
 def rank(applicants: list[Applicant], policy: RankingPolicy) -> RankingProposal:
@@ -152,8 +150,8 @@ def rank(applicants: list[Applicant], policy: RankingPolicy) -> RankingProposal:
     scored.sort(key=lambda row: (-row[1], row[0].registered_at, row[0].application_id))
     ranked = tuple(
         RankedApplicant(
-            position=position, application_id=applicant.application_id, score=score, coverage=coverage,
-            contributions=contributions,
+            position=position, application_id=applicant.application_id, score=round(score, 6), coverage=round(coverage, 6),
+            contributions=tuple(replace(item, points=round(item.points, 6)) for item in contributions),
             missing_evidence=tuple(item.code for item in contributions if item.value is None),
             unmet_required=applicant.unmet_required,
             needs_human_review=bool(applicant.unmet_required) or coverage < policy.min_coverage,

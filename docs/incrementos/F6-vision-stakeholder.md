@@ -40,9 +40,10 @@ La constitución prohíbe que la IA automatice admisiones o exclusiones, y el si
 ## 4. Qué añade el incremento
 
 - `api/app/modules/ranking/engine.py`: `RankingPolicy` explícita por convocatoria (criterios con peso, capacidad, cobertura mínima, sin valores por defecto), `rank()` determinista con desempate por fecha de registro y huella (`fingerprint`) de las reglas. Evidencia ausente suma 0 y se lista; requisito obligatorio sin cumplir o cobertura baja marcan `needs_human_review`; nadie se excluye.
-- Atributos protegidos (género, nacionalidad, vulnerabilidad, discapacidad, edad…) rechazados como criterio (decisión PO 18–19/11, KAN-107).
+- El motor offline solo admite los códigos `exercises`, `interview` y `session`. Se rechazan criterios desconocidos o alias, incluidos los atributos protegidos (KAN-107). El orden y el umbral de revisión usan los valores sin redondear.
+- **EN:** The offline engine accepts only `exercises`, `interview` and `session`. Unknown criteria and aliases are rejected, including protected attributes (KAN-107). Ranking order and the review threshold use unrounded values.
 - `api/app/modules/ranking/funnel.py`: traducción de estados.
-- `evals/ranking/test_ranking.py`: 12 pruebas. `python -m unittest discover -s evals/ranking -v`.
+- `evals/ranking/test_ranking.py`: `python -m unittest discover -s evals/ranking -v`.
 
 ## 5. Evidencia ejecutada (2026-11-30, sandbox)
 

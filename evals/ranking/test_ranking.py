@@ -41,6 +41,17 @@ class RankingTests(unittest.TestCase):
         flags = {item.application_id: item.needs_human_review for item in rank([low, unmet], policy()).ranked}
         self.assertEqual(flags, {"unmet": True, "low": True})
 
+    def test_coverage_threshold_uses_the_unrounded_value(self):
+        criteria = (Criterion("exercises", 2), Criterion("interview", 1))
+        candidate = applicant("a", exercises=1)
+        above = RankingPolicy("synthetic-call", "v1", criteria, 1, 0.666667)
+        equal = RankingPolicy("synthetic-call", "v1", criteria, 1, 2 / 3)
+
+        flagged = rank([candidate], above).ranked[0]
+        self.assertEqual(flagged.coverage, 0.666667)
+        self.assertTrue(flagged.needs_human_review)
+        self.assertFalse(rank([candidate], equal).ranked[0].needs_human_review)
+
     def test_capacity_is_a_proposal_line_only(self):
         result = rank([applicant(c, minutes=i, interview=1) for i, c in enumerate("abc")], policy(capacity=2))
         self.assertTrue(result.advisory)
@@ -52,8 +63,18 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(first, ["b", "z", "a"])
         self.assertEqual(first, [item.application_id for item in rank(list(reversed(people)), policy()).ranked])
 
-    def test_protected_attributes_cannot_be_criteria(self):
-        for code in ("gender", "nationality", "vulnerability", "disability"):
+    def test_capacity_line_uses_unrounded_scores_before_breaking_ties(self):
+        earlier = applicant("earlier", interview=0.5)
+        higher = applicant("higher", minutes=1, interview=0.500000001)
+
+        first, second = rank([earlier, higher], policy(capacity=1)).ranked
+        self.assertEqual(first.score, second.score)
+        self.assertEqual((first.application_id, second.application_id), ("higher", "earlier"))
+        self.assertTrue(first.proposed_within_capacity)
+        self.assertFalse(second.proposed_within_capacity)
+
+    def test_only_supported_criteria_are_accepted(self):
+        for code in ("gender", "Gender", "nationality", "vulnerability", "disability", "nacionalidad", "custom_signal"):
             with self.subTest(code=code), self.assertRaises(ValueError):
                 Criterion(code, 10)
 
@@ -66,7 +87,7 @@ class RankingTests(unittest.TestCase):
 
     def test_policy_validation_and_fingerprint(self):
         with self.assertRaises(ValueError):
-            RankingPolicy("c", "v1", (Criterion("a", 1), Criterion("a", 2)), 1, 0.5)
+            RankingPolicy("c", "v1", (Criterion("exercises", 1), Criterion("exercises", 2)), 1, 0.5)
         with self.assertRaises(ValueError):
             policy(capacity=-1)
         self.assertEqual(policy().fingerprint(), policy().fingerprint())
