@@ -1,5 +1,31 @@
 # KAN-222 — Autoridad de invitación / Invitation authority
 
+## Decisión de PO 28/11/2026 / PO decision 2026-11-28
+
+**ES** — Resuelve la propuesta de 27/11 (abajo, histórica). Implementada en `api/app/modules/staff/policy.py`; pruebas en `api/tests/test_staff_delegated_invitation.py`.
+
+1. **Emisión delegada: sí**, con permiso propio `staff.invite`, concedido al rol `captacion` (Fundación). Administración lo tiene por el comodín. No reutiliza `staff.manage`.
+2. **Antes de activar permiso: no.** Fundación solo puede invitar con una ficha interna **activa** propia (haber aceptado su propia invitación). Con ficha pendiente, inactiva o sin ficha: 403 `delegated_issuer_not_active`.
+3. **Ámbito:** la ficha de personal es de organización, no de convocatoria; basta una asignación activa con el permiso, sea cual sea su ámbito. Es seguro porque invitar no concede ningún rol.
+4. **Límites del emisor delegado:** emite, renueva y revoca **solo sus propias** invitaciones (una ajena responde 404 igual que una inexistente); no sustituye una invitación vigente emitida por otra persona (409 `invitation_pending_by_other`). Si una invitación ajena ha caducado, puede emitir otra sin cambiar el estado de la anterior. No revisa, aplica ni revoca accesos; los destinatarios siguen siendo cuentas internas existentes sin persona asociada. Administración puede gestionar cualquier invitación.
+5. **Auditoría:** `staff.invitation_issued`, `_revoked` y `staff.invitation_directory_viewed` llevan `delegated: true|false`, sin código ni hash.
+6. **Sin cambios:** no se crean cuentas ni se envía correo (fuera del MVP hasta aprobar canal y privacidad); aceptar sigue sin conceder roles; elevar privilegios sigue siendo solicitud → revisión de otra persona administradora → aplicación explícita.
+
+**EN** — Resolves the 27/11 proposal (below, historical).
+
+1. **Delegated issuance: yes**, through its own `staff.invite` permission granted to the `captacion` (Foundation) role; administration has it through the wildcard. It does not reuse `staff.manage`.
+2. **Before the permission is active: no.** Foundation can invite only with an **active** own staff profile (its own invitation accepted). Pending, inactive or missing profile: 403 `delegated_issuer_not_active`.
+3. **Scope:** a staff profile is organisation-level, not call-level, so any active assignment holding the permission is enough, whatever its scope. This is safe because inviting grants no role.
+4. **Delegated issuer limits:** issues, renews and revokes **only its own** invitations (a foreign one answers 404, like a missing one) and cannot replace a still-usable invitation issued by someone else (409 `invitation_pending_by_other`). Once that invitation expires, the issuer may issue a new one while preserving the previous invitation's state. The issuer cannot review, apply or revoke access; recipients stay existing internal accounts without a person. Administration manages any invitation.
+5. **Audit:** `staff.invitation_issued`, `_revoked` and `staff.invitation_directory_viewed` carry `delegated: true|false`, never a token or hash.
+6. **Unchanged:** no account creation or e-mail (out of the MVP until channel and privacy are approved); acceptance still grants no role; privilege elevation remains request → review by another administrator → explicit application.
+
+**Estado / Status:** implementado, pendiente de revisión cruzada (Yohanna) y de aceptación de PO. / Implemented, pending cross-review (Yohanna) and PO acceptance.
+
+---
+
+## Histórico: propuesta del 27/11 / Historical: 27/11 proposal
+
 27/11/2026 · Elizabeth · Reviewer Yohanna · Status PROPOSED / BLOCKED on PO clarification.
 
 ## ES
