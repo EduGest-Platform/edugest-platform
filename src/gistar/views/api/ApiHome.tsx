@@ -1,30 +1,44 @@
 import { ArrowRight } from 'lucide-react'
 import { useApiSession } from '../../../shared/api/session'
 import type { Schemas } from '../../../shared/api/client'
+import { useLanguage } from '../../components/AppearanceControls'
 import { menuFor, ROLES, VIEWS } from '../../config'
+import { EN_MENU, EN_ROLES } from '../../navigationLabels'
 import { useGistar } from '../../store'
 import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
 
+type Bilingual = readonly [spanish: string, english: string]
+
+const HOME_NAMES: Record<Role, Bilingual> = {
+  admin: ['Panel de Administración', 'Administration dashboard'],
+  docente: ['Panel docente', 'Teacher dashboard'],
+  coder: ['Panel de coder', 'Learner dashboard'],
+  aspirante: ['Panel de aspirante', 'Applicant dashboard'],
+  fundacion: ['Panel de personal de la fundación', 'Foundation staff dashboard'],
+  seleccion: ['Panel de Selección', 'Selection dashboard'],
+  coordinacion: ['Panel de Coordinación', 'Coordination dashboard'],
+}
+
 /** What each shortcut is for, in the words of the person using it. */
-const PURPOSE: Partial<Record<View, string>> = {
-  inscripcion: 'Enviar una candidatura a una convocatoria abierta.',
-  candidatura: 'Consultar el estado de tu candidatura.',
-  progreso: 'Tu asistencia, tus competencias y tu portfolio.',
-  entregas: 'Entregas y su feedback.',
-  candidaturas: 'Candidaturas de tu ámbito, en lista o en tablero.',
-  tablero: 'Seguimiento compartido de los programas.',
-  cohortes: 'Las cohortes que puedes consultar.',
-  analitica: 'Indicadores de tus cohortes.',
-  competencias: 'Marco de competencias y evaluaciones.',
-  rubricas: 'Rúbricas de las actividades.',
-  asistencia: 'Registrar y consultar la asistencia.',
-  alertas: 'Alertas de seguimiento para revisar.',
-  asistente: 'Preguntas sobre la documentación, con citas.',
-  auditoria: 'Quién hizo qué y cuándo.',
-  programas: 'Programas, convocatorias y cohortes.',
-  accesos: 'Quién puede hacer qué.',
+const PURPOSE: Partial<Record<View, Bilingual>> = {
+  inscripcion: ['Enviar una candidatura a una convocatoria abierta.', 'Apply to an open intake.'],
+  candidatura: ['Consultar el estado de tu candidatura.', 'Check the status of your application.'],
+  progreso: ['Tu asistencia, tus competencias y tu portfolio.', 'Your attendance, competencies and portfolio.'],
+  entregas: ['Entregas y su feedback.', 'Submissions and their feedback.'],
+  candidaturas: ['Candidaturas de tu ámbito, en lista o en tablero.', 'Applications in your scope, as a list or a board.'],
+  tablero: ['Seguimiento compartido de los programas.', 'Shared programme follow-up.'],
+  cohortes: ['Las cohortes que puedes consultar.', 'The cohorts you can consult.'],
+  analitica: ['Indicadores de tus cohortes.', 'Metrics for your cohorts.'],
+  competencias: ['Marco de competencias y evaluaciones.', 'Competency framework and assessments.'],
+  rubricas: ['Rúbricas de las actividades.', 'Activity rubrics.'],
+  asistencia: ['Registrar y consultar la asistencia.', 'Record and check attendance.'],
+  alertas: ['Alertas de seguimiento para revisar.', 'Follow-up alerts to review.'],
+  asistente: ['Preguntas sobre la documentación, con citas.', 'Questions about the documentation, with citations.'],
+  auditoria: ['Quién hizo qué y cuándo.', 'Who did what and when.'],
+  programas: ['Programas, convocatorias y cohortes.', 'Programmes, intakes and cohorts.'],
+  accesos: ['Quién puede hacer qué.', 'Who can do what.'],
 }
 
 /** The home of the signed-in account in server mode. */
@@ -41,22 +55,27 @@ export function ApiHome() {
  * information that belongs to someone else (PO decision 30/11/2026).
  */
 export function PersonalHome({ me, role, onOpen }: { me: Schemas['MeOut']; role: Role; onOpen: (view: View) => void }) {
+  const language = useLanguage()
+  const english = language === 'en'
+  const pick = ([spanish, translated]: Bilingual) => (english ? translated : spanish)
   const shortcuts = menuFor(role, true).filter((view) => view !== 'dashboard')
   return (
-    <div className="space-y-5">
-      <PageTitle title={`Hola, ${me.display_name}`} sub={ownSummary(me, role)} />
-      <Card title="Empieza por aquí">
+    <div lang={language} className="space-y-5">
+      <PageTitle title={`${english ? 'Hello' : 'Hola'}, ${me.display_name}`}
+        sub={`${pick(HOME_NAMES[role])} · ${ownSummary(me, role, english)}`} />
+      <Card title={english ? 'Start here' : 'Empieza por aquí'}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {shortcuts.map((view) => {
             const { label, icon: Icon } = VIEWS[view]
+            const purpose = PURPOSE[view]
             return (
               <li key={view}>
                 <button type="button" onClick={() => onOpen(view)}
                   className="flex h-full w-full cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3 text-left hover:bg-mist">
                   <Icon className="size-4 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <b className="block text-sm font-semibold text-ink">{label}</b>
-                    <span className="block text-xs text-muted">{PURPOSE[view]}</span>
+                    <b className="block text-sm font-semibold text-ink">{english && view !== 'ficha' ? EN_MENU[view] ?? label : label}</b>
+                    {purpose && <span className="block text-xs text-muted">{pick(purpose)}</span>}
                   </span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden />
                 </button>
@@ -69,14 +88,17 @@ export function PersonalHome({ me, role, onOpen }: { me: Schemas['MeOut']; role:
   )
 }
 
-function ownSummary(me: Schemas['MeOut'], role: Role): string {
+function ownSummary(me: Schemas['MeOut'], role: Role, english: boolean): string {
+  const roleName = english ? EN_ROLES[role] : ROLES[role]
   if (role === 'coder') {
     const active = me.enrollments.filter((enrollment) => enrollment.estado === 'activa').length
-    return `${ROLES[role]} · ${active === 1 ? '1 matrícula activa' : `${active} matrículas activas`}`
+    if (english) return `${active} active ${active === 1 ? 'enrollment' : 'enrollments'}`
+    return `${active} ${active === 1 ? 'matrícula activa' : 'matrículas activas'}`
   }
   if (role === 'aspirante') {
     const total = me.application_ids.length
-    return `${ROLES[role]} · ${total === 1 ? '1 candidatura' : `${total} candidaturas`}`
+    if (english) return `${total} ${total === 1 ? 'application' : 'applications'}`
+    return `${total} ${total === 1 ? 'candidatura' : 'candidaturas'}`
   }
-  return ROLES[role]
+  return roleName
 }

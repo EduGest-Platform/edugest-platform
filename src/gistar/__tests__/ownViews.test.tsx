@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import { dataSourceFor } from '../../shared/api/config'
+import { LanguageContext } from '../components/AppearanceControls'
 import { canOpen, HONEST_WITHOUT_SERVER, menuFor, ROLES } from '../config'
 import type { Role } from '../types'
 import { PersonalHome } from '../views/api/ApiHome'
@@ -37,6 +38,20 @@ describe('a signed-in person only sees what is theirs', () => {
     expect(html).toContain('Mi progreso')
     expect(html).not.toContain('Alma Vega')
     expect(html).not.toContain('Asistencia registrada')
+  })
+})
+
+describe('the personal home follows the chosen language', () => {
+  const me: Schemas['MeOut'] = {
+    id: '00000000-0000-0000-0000-000000000001', person_id: null, display_name: 'Docente Sintética',
+    email: 'docente@example.test', roles: [], application_ids: [], enrollments: [],
+  }
+
+  it('names the dashboard, the shortcuts and their purpose in English', () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="en"><PersonalHome me={me} role="docente" onOpen={() => {}} /></LanguageContext.Provider>)
+    for (const text of ['Teacher dashboard', 'Hello, Docente Sintética', 'Start here', 'Submissions']) expect(html).toContain(text)
+    expect(html).not.toContain('Empieza por aquí')
   })
 })
 
