@@ -20,7 +20,7 @@ await B.initScript(`(() => {
     const body = request instanceof Request ? await request.clone().json() : JSON.parse(options.body)
     await new Promise(release => window.assistantTestCalls.push({ question: body.question, cohort: body.cohort_id, status, release }))
     const data = status === 503 ? { detail: 'Synthetic unavailable' } : {
-      status: 'no_source', mode: 'extractive', retrieval: 'keyword', answer: 'No consta',
+      status: 'no_source', mode: 'extractive', retrieval: 'keyword', answer: 'No consta en la documentación de prueba.',
       citations: [], as_of: '2026-11-26', scope_cohorts: ['COH-IA'], source_kind: 'documents', record: null,
     }
     if (status !== 200) return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })

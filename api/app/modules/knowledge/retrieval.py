@@ -117,6 +117,14 @@ def retrieve(db: Session, scope: KnowledgeScope, question: str, *, today: date,
     return Retrieval(hits=hits[:k], mode=mode, embedding_error=error)
 
 
+def eligible_titles(db: Session, scope: KnowledgeScope, today: date) -> list[str]:
+    """Titles of the current documents the caller may read: what the assistant can talk about (KAN-63)."""
+    if scope.is_empty:
+        return []
+    statement = select(KnowledgeDocument.title).where(_eligible(scope, today)).order_by(KnowledgeDocument.source_key)
+    return list(dict.fromkeys(db.scalars(statement)))
+
+
 def question_lexemes(db: Session, question: str) -> list[str]:
     """The question's meaningful words, stemmed in Spanish; stop words such as «el» or «de» disappear."""
     return sorted(set(db.scalar(select(func.tsvector_to_array(func.to_tsvector(SPANISH, question)))) or []))

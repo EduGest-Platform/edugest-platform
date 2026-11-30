@@ -488,7 +488,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Preguntar a la documentación del curso: respuesta citada o «no consta» */
+        /** Preguntar al asistente: respuesta citada, redactada con IA cuando está activa, o «no consta» */
         post: operations["ask_api_v1_assistant_ask_post"];
         delete?: never;
         options?: never;
@@ -2915,6 +2915,11 @@ export interface components {
              */
             cohort_id?: string | null;
             /**
+             * History
+             * @description Hasta 6 mensajes anteriores de la conversación, para entender los seguimientos. No se guardan
+             */
+            history?: components["schemas"]["HistoryTurn"][];
+            /**
              * Question
              * @description Pregunta sobre la documentación del curso
              */
@@ -2933,11 +2938,21 @@ export interface components {
             /** Citations */
             citations: components["schemas"]["Citation"][];
             /**
+             * Fallback
+             * @description Por qué no se ha usado la IA (llm_disabled, personal_data, un error del proveedor o una respuesta rechazada por no citar bien); nulo si se ha usado o no hacía falta
+             */
+            fallback?: string | null;
+            /**
              * Mode
-             * @description extractive = fragmento literal del documento; template = frase fija con los totales de una herramienta
+             * @description generated = redactada por la IA solo con los documentos citados; extractive = fragmento literal del documento; template = frase fija (totales de una herramienta, saludo o ayuda)
              * @enum {string}
              */
-            mode: "extractive" | "template";
+            mode: "generated" | "extractive" | "template";
+            /**
+             * Model
+             * @description Modelo de IA que ha redactado o entendido el mensaje; nulo sin IA
+             */
+            model?: string | null;
             /** @description Solo si source_kind = records: herramienta, fuente, regla y momento de la consulta */
             record?: components["schemas"]["RecordSource"] | null;
             /**
@@ -2952,11 +2967,11 @@ export interface components {
             scope_cohorts: string[];
             /**
              * Source Kind
-             * @description documents = documentos del curso; records = registros operativos actuales
+             * @description documents = documentos del curso; records = registros operativos actuales; conversation = saludo, ayuda o mensaje fuera de tema, sin datos del curso
              * @default documents
              * @enum {string}
              */
-            source_kind: "documents" | "records";
+            source_kind: "documents" | "records" | "conversation";
             /**
              * Status
              * @description no_source = abstención: no hay fuente o no hay registros
@@ -4398,6 +4413,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HistoryTurn
+         * @description One earlier message of the same conversation. The browser keeps it; the server never stores it.
+         */
+        HistoryTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** IdentityDecisionCreate */
         IdentityDecisionCreate: {
