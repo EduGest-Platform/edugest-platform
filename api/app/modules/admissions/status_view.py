@@ -7,6 +7,7 @@ internal notes, scores, CRM history, staff names or other people's data.
 
 import threading
 import time
+import uuid
 from collections import defaultdict, deque
 from datetime import timedelta
 
@@ -25,7 +26,8 @@ from app.modules.catalog.models import Call
 from app.modules.identity.models import Person
 
 LINK_HOURS = 24
-SAME_ANSWER = "Si el código y el correo coinciden con una solicitud, te enviamos un enlace para ver su estado. Caduca en 24 horas."
+SAME_ANSWER = "En la demo local, si los datos coinciden, podrás abrir el enlace de estado en esta pantalla."
+DELIVERY_UNAVAILABLE = "El envío de enlaces de estado no está disponible. Inicia sesión o consulta al equipo de admisión."
 INVALID_LINK = "Este enlace ha caducado o ya no es válido. Pide uno nuevo con tu código y tu correo."
 
 STEPS = (
@@ -81,30 +83,45 @@ def reset_throttle() -> None:
         _requests.clear()
 
 
+def revoke_status_links(db: Session, application_id: uuid.UUID) -> None:
+    db.execute(
+        update(ApplicationStatusLink)
+        .where(ApplicationStatusLink.application_id == application_id, ApplicationStatusLink.revoked_at.is_(None))
+        .values(revoked_at=utcnow())
+    )
+
+
 def request_link(db: Session, body: StatusLinkRequest, client: str | None) -> StatusLinkRequested:
     _throttle(body.email, client)
-    application = db.scalar(
-        select(Application).join(Person, Person.id == Application.person_id)
-        .where(Application.codigo == body.codigo, Person.email == body.email)
-    )
-    if application is None:
+    if settings.environment != "local":
+        return StatusLinkRequested(mensaje=DELIVERY_UNAVAILABLE)
+    # Lock the application before reading its current identity or replacing its links.
+    application = db.scalar(select(Application).where(Application.codigo == body.codigo).with_for_update())
+    if application is None or db.scalar(select(Person.email).where(Person.id == application.person_id)) != body.email:
         return StatusLinkRequested(mensaje=SAME_ANSWER)
+    revoke_status_links(db, application.id)
     now = utcnow()
-    db.execute(update(ApplicationStatusLink).where(ApplicationStatusLink.application_id == application.id,
-                                                    ApplicationStatusLink.revoked_at.is_(None)).values(revoked_at=now))
     token, digest = new_token()
     db.add(ApplicationStatusLink(application_id=application.id, token_hash=digest, created_at=now, expires_at=now + timedelta(hours=LINK_HOURS)))
     audit.record(db, None, "application.status_link_issued", "application", str(application.id), codigo=application.codigo)
     db.commit()
-    # No email sending yet (KAN-277): only the local demo shows the link on screen, so nobody else can use it.
-    return StatusLinkRequested(mensaje=SAME_ANSWER, clave_demo=token if settings.environment == "local" else None)
+    return StatusLinkRequested(mensaje=SAME_ANSWER, clave_demo=token)
 
 
 def status_by_link(db: Session, token: str) -> ApplicationStatusOut:
-    link = db.scalar(select(ApplicationStatusLink).where(ApplicationStatusLink.token_hash == token_hash(token)))
-    if link is None or link.revoked_at is not None or link.expires_at <= utcnow():
+    if settings.environment != "local":
         raise UserFacingError(410, "status_link_invalid", INVALID_LINK)
-    return status_view(db, db.get(Application, link.application_id))
+    application = db.scalar(
+        select(Application).join(ApplicationStatusLink, ApplicationStatusLink.application_id == Application.id)
+        .where(
+            ApplicationStatusLink.token_hash == token_hash(token),
+            ApplicationStatusLink.revoked_at.is_(None),
+            ApplicationStatusLink.expires_at > utcnow(),
+        )
+    )
+    if application is None:
+        raise UserFacingError(410, "status_link_invalid", INVALID_LINK)
+    return status_view(db, application)
 
 
 def own_status(db: Session, person_id, application_id) -> ApplicationStatusOut:

@@ -33,15 +33,21 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
       return
     }
     setBusy(true)
-    const { data, error, response } = await api.POST('/api/v1/public/application-status/requests', {
-      body: { codigo: code.trim(), email: email.trim() },
-    })
-    setBusy(false)
-    if (error || !data) {
-      setServerError(problemText(describeApiError(response.status, error)))
-      return
+    try {
+      const { data, error, response } = await api.POST('/api/v1/public/application-status/requests', {
+        body: { codigo: code.trim(), email: email.trim() },
+      })
+      if (error || !data) {
+        setServerError(problemText(describeApiError(response.status, error)))
+        return
+      }
+      setSent({ message: data.mensaje, demoKey: data.clave_demo ?? null })
+    } catch {
+      setServerError(t('No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.',
+        'Could not connect. Check your connection and try again.'))
+    } finally {
+      setBusy(false)
     }
-    setSent({ message: data.mensaje, demoKey: data.clave_demo ?? null })
   }
 
   if (sent)
@@ -52,8 +58,8 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
           <div className="grid gap-3 rounded-xl border border-dashed border-[#c9a24a] bg-[#fff8e6] p-4">
             <p className="text-sm text-[#5c4410]">
               <b className="font-semibold">{t('Solo en la demo local:', 'Local demo only:')}</b>{' '}
-              {t('todavía no enviamos correos, así que te mostramos aquí el enlace que recibirías. En el entorno real solo llega a tu correo.',
-                'we do not send emails yet, so the link you would receive is shown here. In the real service it only goes to your email.')}
+              {t('el enlace se muestra aquí. El envío por correo todavía no está habilitado.',
+                'the link is shown here. Email delivery is not enabled yet.')}
             </p>
             <div>
               <Button onClick={() => onOpenKey(sent.demoKey!)}>
@@ -71,8 +77,8 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
       <p className="text-sm text-muted">
-        {t('Escribe el código que recibiste al enviar la solicitud y el correo que usaste. Te enviaremos un enlace privado para ver su estado.',
-          'Write the code you got when you sent the application and the email you used. We will send you a private link to see its status.')}
+        {t('Escribe el código que recibiste al enviar la solicitud y el correo que usaste. La demo local permite abrir un enlace privado. El envío por correo todavía no está disponible.',
+          'Write the code you got when you sent the application and the email you used. The local demo lets you open a private link. Email delivery is not available yet.')}
       </p>
       <LookupField id="st-code" label={t('Código de la solicitud', 'Application code')} error={errors['st-code']} hint={t('Por ejemplo: IA27A-0042', 'For example: IA27A-0042')}>
         <input id="st-code" className={`${inputCls} font-mono uppercase`} autoComplete="off" value={code}

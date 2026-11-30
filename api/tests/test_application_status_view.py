@@ -4,7 +4,9 @@ Covers both sides of each rule: the right code + email gets a working link; anyt
 link; links expire and are replaced; the view never carries internal data; a session only reaches its own applications.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 
 import pytest
 from sqlalchemy import select, update
@@ -14,7 +16,8 @@ from app.core.db import utcnow
 from app.modules.admissions import status_view
 from app.modules.admissions.models import Application, ApplicationStatusLink
 from app.modules.audit.models import AuditEvent
-from tests.conftest import ASPIRANTE, CAPT_IA, login, new_application
+from tests.conftest import ADMIN, ASPIRANTE, CAPT_IA, login, new_application
+from tests.test_identity_review import DATA_CALL, EMAIL, IA_CALL, apply, person_of, same_person, url
 
 REQUEST = "/api/v1/public/application-status/requests"
 VIEW = "/api/v1/public/application-status/view"
@@ -68,11 +71,21 @@ def test_a_wrong_email_or_code_gets_the_same_answer_and_no_link(client):
         assert wrong.json() == {"mensaje": right["mensaje"], "clave_demo": None}
 
 
-def test_outside_the_local_demo_the_link_is_never_in_the_response(client, monkeypatch):
+def test_outside_the_local_demo_recovery_is_unavailable(client, db, monkeypatch):
     codigo = submit(client)
     monkeypatch.setattr(settings, "environment", "staging")
     r = ask(client, codigo)
-    assert r.status_code == 202 and r.json()["clave_demo"] is None
+    assert r.status_code == 202 and r.json() == {"mensaje": status_view.DELIVERY_UNAVAILABLE, "clave_demo": None}
+    assert ask(client, "S-9999-ZZZ").json() == r.json()
+    assert db.scalar(select(ApplicationStatusLink.id)) is None
+
+
+def test_a_local_demo_link_cannot_be_used_outside_local(client, monkeypatch):
+    code = submit(client)
+    key = ask(client, code).json()["clave_demo"]
+    assert view(client, key).status_code == 200
+    monkeypatch.setattr(settings, "environment", "staging")
+    assert view(client, key).status_code == 410
 
 
 def test_only_the_token_hash_is_stored_and_the_audit_has_no_email(client, db):
@@ -100,6 +113,38 @@ def test_a_new_link_replaces_the_previous_one(client):
     second = ask(client, codigo).json()["clave_demo"]
     assert view(client, first).status_code == 410
     assert view(client, second).status_code == 200
+
+
+def test_identity_review_revokes_a_previously_issued_link(client, db):
+    first = apply(client, IA_CALL)
+    second = apply(client, DATA_CALL)
+    code = second["codigo"]
+    key = ask(client, code, EMAIL).json()["clave_demo"]
+    assert view(client, key).status_code == 200
+
+    linked = client.post(url(second), headers=login(client, ADMIN), json=same_person(person_of(db, first)))
+    assert linked.status_code == 201, linked.text
+    assert view(client, key).status_code == 410
+    replacement = ask(client, code, EMAIL).json()["clave_demo"]
+    assert view(client, replacement).status_code == 200
+
+
+def test_concurrent_requests_leave_only_one_valid_link(client, db):
+    code = submit(client)
+    start = Barrier(2, timeout=5)
+
+    def request():
+        start.wait()
+        response = ask(client, code)
+        assert response.status_code == 202, response.text
+        return response.json()["clave_demo"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        requests = [pool.submit(request) for _ in range(2)]
+        keys = [request.result(timeout=15) for request in requests]
+    assert len(set(keys)) == 2
+    assert sorted(view(client, key).status_code for key in keys) == [200, 410]
+    assert len(db.scalars(select(ApplicationStatusLink.id).where(ApplicationStatusLink.revoked_at.is_(None))).all()) == 1
 
 
 def test_an_expired_or_made_up_link_is_refused_kindly(client, db):
