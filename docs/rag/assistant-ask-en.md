@@ -1,20 +1,25 @@
-# Documentation assistant: cited answer or abstention (KAN-130 DA6, KAN-151)
+# Documentation assistant: conversation with citations or abstention (KAN-130 DA6, KAN-151, KAN-63, KAN-210, KAN-250)
 
-`POST /api/v1/assistant/ask` answers questions about the course documents with the **literal passage** of the document and its **citation**, or says explicitly that **there is no source**. It never makes anything up. Synthetic data only (ADR-0005).
+`POST /api/v1/assistant/ask` (and its live version, `/ask/stream`) answers questions about the course documents. With the AI on, Gemini **writes** the answer **only from the retrieved passages** and cites every fact; without AI, it returns the **literal passage** with its citation. When there is no source, it says so explicitly and who to ask. It never makes anything up. Synthetic data only (ADR-0005).
+
+Evaluation, attacks and measured limits: `docs/rag/assistant-evaluation-en.md`.
 
 ## Contract
 
-Input: `{"question": "...", "cohort_id": "COH-IA"}`. The question has 3 to 500 characters; `cohort_id` is optional and limits the search to one of your cohorts.
+Input: `{"question": "...", "cohort_id": "COH-IA", "history": [...]}`. The question has 3 to 500 characters; `cohort_id` is optional and limits the search to one of your cohorts; `history` carries at most the last 6 messages (`role` `user` or `assistant`, up to 1,500 characters each) to understand follow-up questions. The history is not stored on the server.
 
 Output:
 
 | Field | Meaning |
 |---|---|
 | `status` | `answered` or `no_source` (abstention: there is no source inside your scope) |
-| `mode` | `extractive`: the literal passage. The `generated` mode, written by an LLM, arrives with T10 |
+| `mode` | `generated`: written by the AI from the passages; `extractive`: the literal passage; `template`: fixed reply (greeting, help, off topic, personal data) |
+| `source_kind` | `documents`, `records` (figures from the tools, no AI) or `conversation` (greetings, help, off topic) |
+| `model` | AI model involved, if any |
+| `fallback` | Why the AI was not used: `llm_disabled`, `personal_data`, `timeout`, `http_429`, `http_503`, `rejected_…` (model answer discarded by the check) |
 | `retrieval` | `hybrid` (words and meaning) or `keyword` (words only) |
-| `answer` | "Según «title» (version): passage", or "No consta en la documentación de tu curso" |
-| `citations` | Document, title, version, validity and the passage used |
+| `answer` | The written text with `[A4]` citations, "Según «title» (version): passage", or "No consta en los documentos de tu ámbito" with who to ask and which documents exist |
+| `citations` | One card per cited document: title, version, validity and its most relevant passage |
 | `as_of` | Cut-off date: validity is checked on this date (today, in Madrid) |
 | `scope_cohorts` | Cohorts that were searched |
 
@@ -25,7 +30,7 @@ Output:
 | Coder | Those of the cohorts of their **active** enrollments. A coder who left sees nothing |
 | Teacher and coordination | Those of the cohorts inside their scope (`knowledge.read` permission) |
 | Administration | All |
-| Recruitment, selection and applicants | None: `403` |
+| Recruitment, selection and applicants | None: `403`. The web shows them the assistant with the notice "Todavía no hay documentos del asistente para tu perfil" |
 
 The server decides the scope, never the question. Asking for another cohort with `cohort_id` returns `403`.
 
@@ -38,7 +43,32 @@ The server decides the scope, never the question. Asking for another cohort with
 
 If Gemini fails, the search continues with words only. Vectors are used only with `GISTAR_RAG_EMBED=true` and `GEMINI_API_KEY`.
 
-## Measurement with the question bank (23 Nov 2026)
+## Conversation and AI-written answers (KAN-63, `app/modules/assistant/`)
+
+1. **Personal data first.** If the question contains emails, phone numbers, ID numbers or people's names, it is not sent to the AI and the person is asked to rewrite it. History messages with personal data are not sent either.
+2. **Understand the message.** Greetings, thanks and "what can you do?" are recognised by fixed rules and answered instantly, without AI. Gemini classifies the rest (question, small talk, help or off topic) and, for a follow-up ("and in which room?"), rewrites it as a complete question using the history.
+3. **Figures from the tools.** Staff questions about absences, submissions or competencies go to the read-only tools, without AI (`source_kind: records`).
+4. **Search** with the complete question, as explained above (up to 5 passages).
+5. **Write.** Gemini writes a short answer, in the second person, **using only those passages** and citing every fact with its reference (`[A4]`).
+6. **Check on the server** before showing anything:
+   - it cites a document it was not given → discarded (`rejected_unknown_citation`);
+   - it gives facts without a citation → discarded (`rejected_uncited_answer`);
+   - it says there is no source but gives facts → discarded (`rejected_facts_without_support`);
+   - it says there is no source → its text is never shown: the server's fixed reply is shown instead.
+   When the answer is discarded, the extractive one is shown, as without AI.
+7. **Always visible.** Under each answer the web says whether the AI wrote it (and with which model), whether it is automatic, or whether the AI was unavailable.
+
+Settings: `GISTAR_LLM_ENABLED` (off by default; on in Render), `GISTAR_LLM_MODEL` (`gemini-3.5-flash-lite`) and the same `GEMINI_API_KEY` as the vectors. 12-second limit, no retry on timeout and one retry on 429 or 503.
+
+## Assistant usage policy (KAN-250)
+
+- **What it answers:** only what the valid documents in the asker's scope say, with a citation. Staff figures come from the read-only tools.
+- **What it does not do:** it decides nothing about people (no admissions, withdrawals or grades), gives no data about other people, does not answer from its own knowledge and does not invent rules, dates or figures.
+- **Who maintains the documents:** only the teaching team (Melissa, round 3, Q16). When something is not there, the assistant points to a person and suggests adding it to the documents.
+- **Human oversight:** its answers guide; a person always makes the decisions.
+- **Data:** synthetic only. The question and the passages are sent to Gemini on the free tier, whose terms let Google use that content. That is why connecting it to real data is forbidden; real data would need the paid tier, a service in Europe (GDPR) or an own model (ADR-0005).
+
+## Search measurement with the question bank (23 Nov 2026)
 
 24 questions (`evals/rag/questions.jsonl`), reference date 1 Dec 2026. A question with an expected document is right when that document comes first; one without an expected document is right when the assistant abstains.
 
@@ -65,13 +95,14 @@ If Gemini fails, the search continues with words only. Vectors are used only wit
 ## Known limits
 
 - **Synonyms in words-only mode.** "Fecha límite" does not find "Entrega": the words-only mode abstains more (7/14 answered). The hybrid mode covers it (12/14).
-- **Overfitting.** The thresholds were tuned on the same bank that measures them. KAN-188 should add new questions before moving them again.
+- **Overfitting.** The thresholds were tuned on the same bank that measures them. That is why KAN-188 added a held-out bank (`questions_holdout.jsonl`): with questions phrased differently, the search finds less and the assistant abstains more. Details in `docs/rag/assistant-evaluation-en.md`.
+- **Gemini request limit.** The free tier allows few requests per minute and each question uses two (understand and write). If many questions come in a row, Gemini returns 429 and the assistant switches to basic mode, saying so. In the demo, ask with some pause.
 - **Staging.** Vectors are on (`GISTAR_RAG_EMBED=true`) and need `GEMINI_API_KEY` in the Render dashboard. Without the key, or if Gemini fails, the assistant searches by keywords only.
-- **No generation.** The answer is the literal passage; the `generated` mode with citation checking arrives with T10.
+- **General questions about one's own progress** ("how am I doing?") end in "no source": coders see their data in "Mi progreso".
 
 ## Audit
 
-Each question leaves an `assistant.ask` row with the outcome (`answered`, `no_source` or `forbidden`), the search mode, the documents used and, if any, the Gemini error code. **The text of the question is never stored.**
+Each question leaves an `assistant.ask` row with the outcome (`answered`, `no_source` or `forbidden`), the mode (`generated`, `extractive` or `template`), the model, the search mode, the documents used and, if any, the fallback reason or the Gemini error code. **Neither the question nor the answer text is ever stored.**
 
 ## Repeat the measurement
 
