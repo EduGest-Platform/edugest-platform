@@ -38,6 +38,10 @@ async function openStaff(email, observe = false) {
   await page.goto(web.href)
   requireCheck('Staff sign-in form is ready', await page.waitText('Iniciar sesión'))
   await page.login(email)
+  requireCheck('Header settings are ready', await page.waitFor(`!!document.querySelector('#header-controls summary')`))
+  requireCheck('Header settings start collapsed', await page.ev(`!document.querySelector('#header-controls').open`))
+  await page.ev(`document.querySelector('#header-controls summary').click()`)
+  requireCheck('Staff member expands header settings', await page.ev(`document.querySelector('#header-controls').open`))
   requireCheck('Personal action is available', await page.waitText('Personal'))
   requireCheck('Internal account opens Personal', await page.click('Personal'))
   return page
