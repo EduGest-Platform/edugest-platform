@@ -20,7 +20,7 @@ from app.modules.submissions.service import load_assignment, load_submission, lo
 router = APIRouter(tags=["feedback"])
 
 _ERRORS = {403: {"description": "Sin permiso sobre la cohorte"}, 404: {"description": "No encontrado"}}
-_CONFLICT = {409: {"description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"}}
+_CONFLICT = {409: {"description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"}}
 REVIEW = "submissions.review"
 
 
@@ -48,20 +48,22 @@ def list_feedback_queue(p: CurrentPrincipal, db: DB, cohort_id: str, limit: int 
             .subquery()
         )
         drafts = db.execute(
-            select(FeedbackDraft.submission_id, FeedbackDraft.status, FeedbackDraft.submission_revision)
+            select(FeedbackDraft.submission_id, FeedbackDraft.status, FeedbackDraft.submission_revision,
+                   FeedbackDraft.check_results)
             .join(latest_versions, (FeedbackDraft.submission_id == latest_versions.c.submission_id)
                   & (FeedbackDraft.version == latest_versions.c.version))
         )
-        latest = {submission_id: (status, revision) for submission_id, status, revision in drafts}
+        latest = {submission_id: (status, revision, results) for submission_id, status, revision, results in drafts}
 
     items = []
     for submission, title, name in rows:
-        status, revision = latest.get(submission.id, (None, None))
+        status, revision, results = latest.get(submission.id, (None, None, None))
         items.append(FeedbackQueueItem(
             submission_id=submission.id, assignment_title=title, learner_name=name,
             revision=submission.revision, submitted_at=submission.submitted_at,
             has_check_results=bool((submission.check_results or {}).get("total")),
             latest_status=status, latest_revision=revision,
+            latest_results_current=None if status is None else (results or {}) == (submission.check_results or {}),
         ))
 
     audit.record(db, p, "feedback.queue_viewed", "cohort", cohort_id, offset=offset, limit=limit)
@@ -84,6 +86,8 @@ def list_feedback_drafts(submission_id: uuid.UUID, p: CurrentPrincipal, db: DB) 
     submission = load_submission(db, submission_id)
     require_cohort(db, p, REVIEW, load_assignment(db, submission.assignment_id).cohort_id)
     return FeedbackDraftList(submission_id=submission.id, current_revision=submission.revision,
+                             current_check_results=submission.check_results or None,
+                             results_editable=submission.status != "reviewed",
                              items=[draft_out(d) for d in versions(db, submission.id)])
 
 

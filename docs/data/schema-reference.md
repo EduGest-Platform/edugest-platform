@@ -21,6 +21,13 @@ erDiagram
         UUID reviewed_by FK
         UUID applied_assignment_id FK
     }
+    admission_withdrawal {
+        UUID id PK
+        UUID application_id FK
+        UUID enrollment_id FK
+        VARCHAR cohort_id FK
+        UUID actor_user_id FK
+    }
     app_user {
         UUID id PK
         UUID person_id FK
@@ -36,6 +43,22 @@ erDiagram
         UUID application_id FK
         UUID next_action_owner_id FK
         UUID actor_user_id FK
+    }
+    application_label {
+        UUID application_id PK,FK
+        VARCHAR label PK
+        UUID created_by FK
+    }
+    application_mark {
+        UUID id PK
+        UUID application_id FK
+        UUID created_by FK
+        UUID removed_by FK
+    }
+    application_observation {
+        UUID id PK
+        UUID application_id FK
+        UUID author_user_id FK
     }
     assignment {
         UUID id PK
@@ -72,9 +95,18 @@ erDiagram
         VARCHAR call_id FK
         UUID recorded_by FK
     }
+    board_presence {
+        UUID user_id PK,FK
+        UUID application_id PK,FK
+    }
     call {
         VARCHAR id PK
         VARCHAR program_id FK
+    }
+    call_places_change {
+        UUID id PK
+        VARCHAR call_id FK
+        UUID actor_user_id FK
     }
     call_requirement {
         UUID id PK
@@ -120,6 +152,12 @@ erDiagram
         VARCHAR program_id FK
         UUID created_by FK
         UUID resolved_by FK
+    }
+    email_outbox {
+        UUID id PK
+        VARCHAR cohort_id FK
+        UUID created_by FK
+        UUID enrollment_id FK
     }
     enrollment {
         UUID id PK
@@ -251,6 +289,10 @@ erDiagram
     app_user ||--o{ access_change_request : requested_by
     app_user |o--o{ access_change_request : reviewed_by
     staff_profile ||--o{ access_change_request : staff_profile_id
+    app_user ||--o{ admission_withdrawal : actor_user_id
+    application ||--o| admission_withdrawal : application_id
+    cohort ||--o{ admission_withdrawal : cohort_id
+    enrollment ||--o{ admission_withdrawal : enrollment_id
     person |o--o| app_user : person_id
     call ||--o{ application : call_id
     app_user |o--o{ application : created_by
@@ -258,6 +300,13 @@ erDiagram
     app_user |o--o{ application_event : actor_user_id
     application ||--o{ application_event : application_id
     app_user |o--o{ application_event : next_action_owner_id
+    application ||--o{ application_label : application_id
+    app_user ||--o{ application_label : created_by
+    application ||--o{ application_mark : application_id
+    app_user ||--o{ application_mark : created_by
+    app_user |o--o{ application_mark : removed_by
+    application ||--o{ application_observation : application_id
+    app_user ||--o{ application_observation : author_user_id
     cohort ||--o{ assignment : cohort_id
     app_user ||--o{ assignment : created_by
     enrollment ||--o{ attendance_record : enrollment_id
@@ -272,7 +321,11 @@ erDiagram
     application ||--o{ automation_execution : application_id
     call ||--o{ automation_execution : call_id
     app_user ||--o{ automation_execution : recorded_by
+    application ||--o{ board_presence : application_id
+    app_user ||--o{ board_presence : user_id
     program ||--o{ call : program_id
+    app_user ||--o{ call_places_change : actor_user_id
+    call ||--o{ call_places_change : call_id
     call ||--o{ call_requirement : call_id
     app_user ||--o{ call_requirement : created_by
     call |o--o{ cohort : call_id
@@ -295,6 +348,9 @@ erDiagram
     app_user ||--o{ discussion_thread : created_by
     program |o--o{ discussion_thread : program_id
     app_user |o--o{ discussion_thread : resolved_by
+    cohort ||--o{ email_outbox : cohort_id
+    app_user ||--o{ email_outbox : created_by
+    enrollment |o--o{ email_outbox : enrollment_id
     application |o--o{ enrollment : application_id
     cohort ||--o{ enrollment : cohort_id
     app_user |o--o{ enrollment : documentation_accredited_by
@@ -365,9 +421,13 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | access_change_request | requested_role | ck_access_request_role | `["admin", "captacion", "seleccion", "docente", "coordinacion"]` |
 | access_change_request | scope_type | ck_access_request_scope | `["global", "program", "call", "cohort"]` |
 | access_change_request | state | ck_access_request_state | `["requested", "approved", "rejected", "applied", "revoked"]` |
+| admission_withdrawal | kind | ck_admission_withdrawal_kind | `["renuncia", "baja"]` |
 | application | origin_channel | ck_application_origin_channel | `["formulario", "correo", "telefono", "derivacion", "registro_manual", "redes"]` |
 | application | stage | ck_application_stage | `["enviada", "requisitos_en_revision", "convocada", "evaluacion_en_curso", "pendiente_decision_humana", "admitida", "lista_espera", "no_admitida", "retirada"]` |
 | application_event | tipo | ck_application_event_tipo | `["creada", "contacto", "nota", "recordatorio", "cambio_etapa"]` |
+| application_label | label | ck_application_label | `["documentacion_pendiente", "pendiente_de_llamada", "segunda_entrevista", "revisar_requisitos"]` |
+| application_mark | kind | ck_application_mark_kind | `["tal_vez", "recomendacion"]` |
+| application_observation | opinion | ck_application_observation_opinion | `["sin_opinion", "a_favor", "con_dudas", "en_contra"]` |
 | assignment | status | ck_assignment_status | `["draft", "published"]` |
 | attendance_record | status | ck_attendance_record_status | `["presente", "retraso", "ausente"]` |
 | attendance_session | shift | ck_attendance_session_shift | `["manana", "tarde", "completa"]` |
@@ -377,6 +437,7 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | call_requirement | kind | ck_call_requirement_kind | `["required", "recommended"]` |
 | cohort | timezone | ck_cohort_timezone | `["Europe/Madrid", "Atlantic/Canary", "Europe/Lisbon"]` |
 | competency_framework | estado | ck_competency_framework_estado | `["borrador", "publicada", "archivada"]` |
+| email_outbox | status | ck_email_outbox_status | `["pending", "sending", "sent", "failed", "uncertain", "cancelled"]` |
 | enrollment | documentation_state | ck_enrollment_documentation_state | `["pending", "accredited"]` |
 | enrollment | estado | ck_enrollment_estado | `["activa", "finalizada", "baja_voluntaria"]` |
 | feedback_draft | source | ck_feedback_draft_source | `["template", "teacher"]` |
@@ -442,6 +503,33 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - FK `unnamed`: `(staff_profile_id) -> (staff_profile.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - INDEX `ix_access_change_request_staff_profile_id`: `access_change_request.staff_profile_id`
+
+### admission_withdrawal
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| enrollment_id | UUID | no | enrollment.id | — |
+| cohort_id | VARCHAR(20) | no | cohort.id | — |
+| kind | VARCHAR(10) | no | — | — |
+| reason | VARCHAR(500) | no | — | — |
+| actor_user_id | UUID | no | app_user.id | — |
+| occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_admission_withdrawal_kind`: `kind IN ('renuncia', 'baja')`
+
+- CHECK `ck_admission_withdrawal_reason`: `length(btrim(reason)) > 0`
+
+- FK `unnamed`: `(actor_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(cohort_id) -> (cohort.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(enrollment_id) -> (enrollment.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- UNIQUE `uq_admission_withdrawal_application`: `application_id`
 
 ### app_user
 
@@ -532,6 +620,71 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - FK `unnamed`: `(next_action_owner_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - INDEX `ix_application_event_application_id`: `application_event.application_id`
+
+### application_label
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| application_id | UUID | no | application.id | — |
+| label | VARCHAR(30) | no | — | — |
+| created_by | UUID | no | app_user.id | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_label`: `label IN ('documentacion_pendiente', 'pendiente_de_llamada', 'segunda_entrevista', 'revisar_requisitos')`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+### application_mark
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| kind | VARCHAR(20) | no | — | — |
+| detail | VARCHAR(300) | no | — | — |
+| created_by | UUID | no | app_user.id | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| removed_by | UUID | sí / yes | app_user.id | — |
+| removed_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+
+- CHECK `ck_application_mark_detail`: `length(btrim(detail)) > 0`
+
+- CHECK `ck_application_mark_kind`: `kind IN ('tal_vez', 'recomendacion')`
+
+- CHECK `ck_application_mark_removal`: `num_nonnulls(removed_by, removed_at) IN (0, 2)`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(removed_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_application_mark_application_id`: `application_mark.application_id`
+
+- UNIQUE INDEX `uq_active_application_mark`: `application_mark.application_id, application_mark.kind` WHERE `removed_at IS NULL`
+
+### application_observation
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| author_user_id | UUID | no | app_user.id | — |
+| body | VARCHAR(1000) | no | — | — |
+| opinion | VARCHAR(20) | no | — | application (not evaluated / sin evaluar) |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_observation_body`: `length(btrim(body)) > 0`
+
+- CHECK `ck_application_observation_opinion`: `opinion IN ('sin_opinion', 'a_favor', 'con_dudas', 'en_contra')`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(author_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_application_observation_application_id`: `application_observation.application_id`
 
 ### assignment
 
@@ -708,6 +861,20 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 
 - INDEX `ix_automation_execution_call_id`: `automation_execution.call_id`
 
+### board_presence
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| user_id | UUID | no | app_user.id | — |
+| application_id | UUID | no | application.id | — |
+| seen_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(user_id) -> (app_user.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_board_presence_application_id`: `board_presence.application_id`
+
 ### call
 
 | Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
@@ -725,6 +892,8 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | silence_max_contacts | INTEGER | no | — | server: 4; application (not evaluated / sin evaluar) |
 | silence_warning_contacts | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | selection_quorum | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
+| seat_reuse_months | INTEGER | no | — | server: 3; application (not evaluated / sin evaluar) |
+| released_places_open | INTEGER | no | — | server: 0; application (not evaluated / sin evaluar) |
 | publication_state | VARCHAR(10) | no | — | server: draft; application (not evaluated / sin evaluar) |
 | publication_version | INTEGER | no | — | server: 1; application (not evaluated / sin evaluar) |
 
@@ -733,6 +902,10 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - CHECK `ck_call_publication_state`: `publication_state IN ('draft','published')`
 
 - CHECK `ck_call_publication_version`: `publication_version >= 1`
+
+- CHECK `ck_call_released_places_open`: `released_places_open >= 0`
+
+- CHECK `ck_call_seat_reuse_months`: `seat_reuse_months BETWEEN 0 AND 24`
 
 - CHECK `ck_call_selection_quorum`: `selection_quorum BETWEEN 1 AND 5`
 
@@ -747,6 +920,28 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - UNIQUE `unnamed`: `codigo_prefix`
 
 - INDEX `ix_call_program_id`: `call.program_id`
+
+### call_places_change
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| call_id | VARCHAR(30) | no | call.id | — |
+| plazas_before | INTEGER | no | — | — |
+| plazas_after | INTEGER | no | — | — |
+| reason | VARCHAR(500) | no | — | — |
+| actor_user_id | UUID | no | app_user.id | — |
+| occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_call_places_change_reason`: `length(btrim(reason)) > 0`
+
+- CHECK `ck_call_places_change_values`: `plazas_before >= 0 AND plazas_after >= 0`
+
+- FK `unnamed`: `(actor_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(call_id) -> (call.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_call_places_change_call_id`: `call_places_change.call_id`
 
 ### call_requirement
 
@@ -964,6 +1159,45 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - INDEX `ix_discussion_thread_application_id`: `discussion_thread.application_id`
 
 - INDEX `ix_discussion_thread_program_id`: `discussion_thread.program_id`
+
+### email_outbox
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| idempotency_key | VARCHAR(128) | no | — | — |
+| cohort_id | VARCHAR(20) | no | cohort.id | — |
+| created_by | UUID | no | app_user.id | — |
+| enrollment_id | UUID | sí / yes | enrollment.id | — |
+| topic_code | VARCHAR(40) | sí / yes | — | — |
+| recipient | VARCHAR(320) | no | — | — |
+| subject | VARCHAR(200) | no | — | — |
+| text_body | TEXT | no | — | — |
+| html_body | TEXT | sí / yes | — | — |
+| status | VARCHAR(16) | no | — | application (not evaluated / sin evaluar) |
+| attempts | INTEGER | no | — | application (not evaluated / sin evaluar) |
+| available_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| requested_available_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| claimed_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+| sent_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+| error_code | VARCHAR(64) | sí / yes | — | — |
+
+- CHECK `ck_email_outbox_attempts`: `attempts >= 0`
+
+- CHECK `ck_email_outbox_status`: `status IN ('pending', 'sending', 'sent', 'failed', 'uncertain', 'cancelled')`
+
+- FK `unnamed`: `(cohort_id) -> (cohort.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(enrollment_id) -> (enrollment.id)`; ON DELETE `SET NULL`; ON UPDATE `NO ACTION`
+
+- UNIQUE `uq_email_outbox_sender_key`: `created_by, idempotency_key`
+
+- INDEX `ix_email_outbox_cohort_id`: `email_outbox.cohort_id`
+
+- INDEX `ix_email_outbox_status`: `email_outbox.status`
 
 ### enrollment
 

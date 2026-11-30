@@ -39,7 +39,7 @@ export async function readAssistantStream(body: ReadableStream<Uint8Array>, prog
         switch (event) {
           case 'phase': {
             const source: unknown = payload.source_kind
-            if (source === 'documents' || source === 'records') progress.onPhase(source)
+            if (source === 'documents' || source === 'records' || source === 'conversation') progress.onPhase(source)
             break
           }
           case 'delta': {
@@ -50,8 +50,8 @@ export async function readAssistantStream(body: ReadableStream<Uint8Array>, prog
           case 'answer':
             if (typeof payload.answer !== 'string'
               || (payload.status !== 'answered' && payload.status !== 'no_source')
-              || (payload.source_kind !== 'documents' && payload.source_kind !== 'records')
-              || (payload.mode !== 'extractive' && payload.mode !== 'template')
+              || (payload.source_kind !== 'documents' && payload.source_kind !== 'records' && payload.source_kind !== 'conversation')
+              || (payload.mode !== 'generated' && payload.mode !== 'extractive' && payload.mode !== 'template')
               || (payload.retrieval !== null && payload.retrieval !== 'hybrid' && payload.retrieval !== 'keyword')
               || typeof payload.as_of !== 'string'
               || !Array.isArray(payload.citations)

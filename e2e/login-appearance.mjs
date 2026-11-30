@@ -13,38 +13,99 @@ function requireCheck(label, ok) {
   if (!ok) throw new Error(label)
 }
 
+async function checkSignOutDuringDemoSwitch() {
+  const demoPage = await newBrowser()
+  const targetId = '00000000-0000-4000-8000-000000000357'
+  await demoPage.initScript(`(() => {
+    const fetchOriginal = window.fetch.bind(window)
+    const lateToken = 'local-synthetic-demo-switch'
+    window.demoSwitchRevoked = false
+    window.fetch = (input, init) => {
+      const request = new Request(input, init)
+      const path = new URL(request.url).pathname
+      if (path === '/api/v1/auth/demo-accounts') {
+        return Promise.resolve(Response.json({ enabled: true, items: [{
+          user_id: ${JSON.stringify(targetId)}, display_name: 'Synthetic learner', email: 'learner@example.test',
+          roles: [], is_person: true,
+        }] }))
+      }
+      if (path === '/api/v1/auth/demo-switch') {
+        return new Promise(resolve => {
+          window.completeDemoSwitch = () => resolve(Response.json({
+            access_token: lateToken,
+            me: { id: ${JSON.stringify(targetId)}, person_id: ${JSON.stringify(targetId)},
+              display_name: 'Synthetic learner', roles: [], enrollments: [], application_ids: [] },
+          }))
+        })
+      }
+      if (path === '/api/v1/auth/logout' && request.headers.get('Authorization') === 'Bearer ' + lateToken) {
+        window.demoSwitchRevoked = true
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return fetchOriginal(request)
+    }
+  })()`)
+  await demoPage.goto(web.href)
+  await demoPage.login('docente@gistar.example')
+  await demoPage.waitFor("!!document.querySelector('#demo-account')")
+  await demoPage.set('#demo-account', targetId)
+  requireCheck('The demo switch waits for a response', await demoPage.waitFor("typeof window.completeDemoSwitch === 'function'"))
+  await demoPage.ev("document.querySelector('[aria-label=\"Cerrar sesión\"]').click()")
+  requireCheck('Sign-out clears the session while the switch is pending', await demoPage.waitFor(
+    "!!document.querySelector('#lg-pass') && !sessionStorage.getItem('gistar-api-token')",
+  ))
+  await demoPage.ev('window.completeDemoSwitch()')
+  requireCheck('A stale switch is revoked and the browser stays signed out', await demoPage.waitFor(
+    "window.demoSwitchRevoked && !!document.querySelector('#lg-pass') && !sessionStorage.getItem('gistar-api-token') && !sessionStorage.getItem('edugest-demo-origin')",
+  ))
+}
+
 try {
+  await page.emulateMotion(360, 844, false)
+  await page.emulateColorScheme('dark')
   await page.goto(web.href)
   requireCheck('The public login exposes appearance preferences', await page.waitText('Iniciar sesión') &&
     await page.click('EN') && await page.waitText('Demo account') && await page.waitText('Password'))
-  const nightAlreadyActive = await page.ev("document.documentElement.dataset.theme === 'dark'")
-  requireCheck('The login applies the selected dark theme',
-    (nightAlreadyActive || await page.click('Night mode')) &&
+  requireCheck('Public sign-in starts light even with the OS in dark mode',
+    await page.ev("matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme === 'light'"))
+  const toggleTheme = () => page.ev(`document.querySelector('button[aria-label="Night mode"]')?.click()`)
+  await toggleTheme()
+  requireCheck('Night mode is available from the public header',
     await page.ev("document.documentElement.dataset.theme === 'dark'"))
-  await page.goto(web.href)
-  requireCheck('English and dark mode persist before sign-in', await page.waitText('Demo account') &&
+  await page.reload()
+  requireCheck('Reload preserves English and starts light again', await page.waitText('Demo account') &&
     await page.ev(`(() => {
       const field = document.getElementById('lg-pass')
-      return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'dark' &&
+      return document.documentElement.lang === 'es' && document.documentElement.dataset.theme === 'light' &&
         field?.closest('[lang]')?.lang === 'en' && !!document.querySelector('nav[aria-label="Public access"]')
     })()`))
-  requireCheck('Other public pages retain their Spanish fallback',
+  requireCheck('The selected language reaches the catalogue heading and filters',
     await page.click('Browse courses', "document.querySelector('nav[aria-label=\"Public access\"]')") &&
-    await page.ev(`(() => {
-      const main = document.querySelector('main')
-      return document.documentElement.lang === 'es' && !main.hasAttribute('lang') &&
-        !document.getElementById('lg-pass')
-    })()`))
+    await page.waitText('Available courses') && await page.waitText('Intake status'))
+  requireCheck('Public application form also switches to English',
+    await page.click('Apply for a course') && await page.waitText('Demo email') && await page.waitText('Submit application'))
+  await toggleTheme()
   requireCheck('The translated form submits with unchanged synthetic credentials',
     await page.click('Sign in', "document.querySelector('nav[aria-label=\"Public access\"]')") &&
     await page.set('#lg-email', 'docente@gistar.example') && await page.set('#lg-pass', password) &&
     await page.click('Sign in', 'document.querySelector("form")'))
-  requireCheck('The authenticated layout inherits both preferences', await page.waitText('Supporting every learning journey') &&
+  requireCheck('The authenticated layout inherits both preferences', await page.waitText('Teacher dashboard') &&
     await page.ev(`document.documentElement.dataset.theme === 'dark' &&
       !!document.querySelector('nav[aria-label="Main navigation"]')`))
   await page.ev("document.querySelector('[aria-label=\"Sign out\"]').click()")
   requireCheck('Signing out preserves language and theme', await page.waitText('Demo account') &&
     await page.ev("document.documentElement.dataset.theme === 'dark'"))
+  requireCheck('Coordination dashboard and its cards switch to English',
+    await page.set('#lg-email', 'coordinacion@gistar.example') && await page.set('#lg-pass', password) &&
+    await page.click('Sign in', 'document.querySelector("form")') &&
+    await page.waitText('Admissions dashboard') && await page.waitText('Places offered') &&
+    await page.waitText('Manual application entry'))
+  const selectedIntake = await page.ev("document.querySelector('#coordination-call')?.value")
+  requireCheck('Language changes preserve the selected intake and dark theme',
+    await page.click('ES') && await page.waitText('Seguimiento de convocatorias') &&
+    await page.ev(`document.querySelector('#coordination-call')?.value === ${JSON.stringify(selectedIntake)} &&
+      document.documentElement.dataset.theme === 'dark'`))
+  await checkSignOutDuringDemoSwitch()
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)

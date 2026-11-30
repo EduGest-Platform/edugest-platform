@@ -31,6 +31,6 @@ def test_rotation_revokes_old_invitation_and_receipt_is_not_cacheable(client, db
     assert row.revoked_at is not None
 
 
-def test_capture_staff_cannot_invite_and_person_accounts_are_not_targets(client, db):
+def test_capture_staff_without_an_active_profile_cannot_invite_and_person_accounts_are_not_targets(client, db):
     assert issue(client, db, login(client, CAPT_IA)).status_code == 403
     assert issue(client, db, login(client, ADMIN), CODER).status_code == 409

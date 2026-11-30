@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import audit
@@ -12,13 +12,17 @@ from app.core.errors import UserFacingError
 from app.modules.admissions.identity_reviews import has_pending_review
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.catalog.models import Call, Cohort
+from app.modules.identity.models import RoleAssignment, User
 from app.modules.learning.models import Enrollment
 from app.modules.preselection.service import SELECTION_STAGES, STAGE_LABELS
 from app.modules.requirements.service import require_access
-from app.modules.selection.models import SelectionApproval, SelectionDecision
+from app.modules.selection.models import AdmissionWithdrawal, SelectionApproval, SelectionDecision
+from app.modules.selection.places import check_free_place, occupied_places, take_place
+from app.modules.selection.withdrawal_service import vacancy_notices
 from app.modules.selection.authority import signature_authority
+from app.modules.selection.external_message import external_communication
 from app.modules.selection.schemas import (
-    WAITING_ORDER_BASIS, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
+    WAITING_ORDER_BASIS, CallCohort, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
 )
 
 # An admission decision can be taken while the application is in selection, or from the waiting list (promotion or final refusal).
@@ -50,7 +54,12 @@ def own_selection_outcome(db: Session, actor: Principal, application_id: uuid.UU
     result = db.execute(
         select(Application.id, Application.stage, applied.c.decision, applied.c.occurred_at,
                Enrollment.id.label("enrollment_id"), Enrollment.cohort_id, Enrollment.estado)
-        .outerjoin(applied, (applied.c.decision == Application.stage) & (applied.c.to_stage == Application.stage))
+        .outerjoin(AdmissionWithdrawal, AdmissionWithdrawal.application_id == Application.id)
+        .outerjoin(applied, or_(
+            and_(applied.c.decision == Application.stage, applied.c.to_stage == Application.stage),
+            # A resignation cancels the admission afterwards: the applied decision and its enrollment stay visible.
+            and_(Application.stage == "retirada", applied.c.decision == "admitida", AdmissionWithdrawal.id.is_not(None)),
+        ))
         .outerjoin(Enrollment, and_(
             applied.c.decision == "admitida",
             Enrollment.id == applied.c.enrollment_id,
@@ -67,6 +76,7 @@ def own_selection_outcome(db: Session, actor: Principal, application_id: uuid.UU
         enrollment = OwnOutcomeEnrollment(enrollment_id=result.enrollment_id, cohort_id=result.cohort_id, status=result.estado)
     return OwnSelectionOutcome(
         application_id=result.id, stage=result.stage, outcome=result.decision, decided_at=result.occurred_at, enrollment=enrollment,
+        communication=None if result.estado == "baja_voluntaria" else external_communication(result.decision, result.stage),
     )
 
 
@@ -105,10 +115,12 @@ def selection_overview(db: Session, actor: Principal, call: Call) -> SelectionOv
         select(Application).where(Application.call_id == call.id, Application.stage.in_(SELECTION_STAGES)).order_by(Application.codigo)
     ).all()
     queue = waiting_list_order(db, call.id)
+    occupied = occupied_places(db, call.id)
     audit.record(db, actor, "selection.overview_viewed", "call", call.id, in_selection=len(candidates), waiting=len(queue))
     db.commit()
     return SelectionOverview(
-        call_id=call.id, plazas=call.plazas, admitted=admitted, free_places=max(call.plazas - admitted, 0),
+        call_id=call.id, cohorts=_call_cohorts(db, call), voters=_voters(db, call), plazas=call.plazas, admitted=admitted, occupied=occupied, free_places=max(call.plazas - occupied, 0),
+        seat_reuse_months=call.seat_reuse_months, vacancies=vacancy_notices(db, call),
         in_selection=len(candidates), waiting=len(queue),
         candidates=[
             SelectionCandidate(application_id=a.id, codigo=a.codigo, stage=a.stage, stage_label=STAGE_LABELS.get(a.stage, a.stage)) for a in candidates
@@ -119,6 +131,36 @@ def selection_overview(db: Session, actor: Principal, call: Call) -> SelectionOv
         ],
         waiting_order_basis=WAITING_ORDER_BASIS, waiting_order_confirmed=False,
     )
+
+
+def _call_cohorts(db: Session, call: Call) -> list[CallCohort]:
+    rows = db.scalars(select(Cohort).where(Cohort.call_id == call.id).order_by(Cohort.inicio, Cohort.id))
+    return [CallCohort(id=cohort.id, nombre=cohort.nombre) for cohort in rows]
+
+
+def _voters(db: Session, call: Call) -> list[str]:
+    """Active staff who can sign a decision in this call from the web."""
+    users: dict[uuid.UUID, tuple[User, list[RoleAssignment]]] = {}
+    rows = db.execute(select(User, RoleAssignment).join(RoleAssignment, RoleAssignment.user_id == User.id)
+                      .where(User.is_active, User.person_id.is_(None), RoleAssignment.revoked_at.is_(None)))
+    for user, assignment in rows:
+        users.setdefault(user.id, (user, []))[1].append(assignment)
+    able = [user.display_name for user, assignments in users.values()
+            if _can_sign(db, Principal(user=user, assignments=assignments), call)]
+    return sorted(able)
+
+
+def _can_sign(db: Session, actor: Principal, call: Call) -> bool:
+    """The vote lives in the dossier, so listing someone who cannot open it would promise a vote they cannot cast.
+
+    Coordination keeps the permission in the API and should be able to vote; its screen is pending (PO 30/11/2026).
+    """
+    try:
+        require_access(db, actor, "selection.decide", call)
+        require_access(db, actor, "applications.read", call)
+    except HTTPException:
+        return False
+    return True
 
 
 def _conflict(code: str, message: str) -> UserFacingError:
@@ -183,16 +225,6 @@ def _check_cohort(db: Session, application: Application, call: Call, cohort_id: 
     return cohort
 
 
-def _check_places(db: Session, call: Call) -> None:
-    admitted = db.scalar(select(func.count()).select_from(Application).where(Application.call_id == call.id, Application.stage == "admitida"))
-    if admitted >= call.plazas:
-        raise _conflict(
-            "no_places_left",
-            f"La convocatoria ya tiene todas sus plazas cubiertas ({admitted} de {call.plazas}). "
-            "Puedes dejar a la persona en lista de espera.",
-        )
-
-
 def pending_approvals(db: Session, application_id: uuid.UUID) -> list[SelectionApproval]:
     query = select(SelectionApproval).where(SelectionApproval.application_id == application_id, SelectionApproval.decision_id.is_(None))
     return list(db.scalars(query.order_by(SelectionApproval.occurred_at, SelectionApproval.id)))
@@ -222,13 +254,13 @@ def decide(db: Session, actor: Principal, application_id: uuid.UUID, body: Selec
         _check_identity(db, application)
     # Checked on every vote, so a wrong cohort or a full call is caught before anyone waits for a second person.
     cohort = _check_cohort(db, application, call, body.cohort_id or "") if body.decision == "admitida" else None
+    now = utcnow()
     if cohort:
-        _check_places(db, call)
+        check_free_place(db, call, cohort, now)
 
     pending = pending_approvals(db, application.id)
     if any(a.actor_user_id == actor.user.id for a in pending):
         raise _conflict("already_approved", "Ya registraste tu voto sobre esta candidatura. La decisión necesita a otra persona distinta.")
-    now = utcnow()
     vote = SelectionApproval(application_id=application.id, decision=body.decision, cohort_id=cohort.id if cohort else None,
                              reason=body.reason, actor_user_id=actor.user.id, occurred_at=now,
                              authority=signature_authority(actor, call.program_id, call.id))
@@ -269,6 +301,7 @@ def _apply(db: Session, actor: Principal, application: Application, call: Call, 
 
     enrollment: Enrollment | None = None
     if cohort:
+        take_place(db, call)
         enrollment = Enrollment(person_id=application.person_id, cohort_id=cohort.id, application_id=application.id, estado="activa")
         db.add(enrollment)
         db.flush()

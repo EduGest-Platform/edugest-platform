@@ -4,6 +4,7 @@ import { useGistar } from '../../store'
 import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
 import { useAcademicCohorts } from './ApiCohorts'
 import { ApiLearnerDeliveries } from './ApiLearnerDeliveries'
+import { describesResults } from './FeedbackCheckResults'
 import { FeedbackReviewModal } from './FeedbackReviewModal'
 
 const PAGE_SIZE = 25
@@ -11,6 +12,7 @@ const PAGE_SIZE = 25
 function feedbackLabel(item: Schemas['FeedbackQueueItem']) {
   if (!item.latest_status) return 'Sin borrador'
   if (item.latest_revision !== item.revision) return 'Feedback de una revisión anterior'
+  if (item.latest_results_current === false) return 'Feedback con resultados anteriores'
   return item.latest_status === 'approved' ? 'Feedback publicado' : 'Borrador pendiente'
 }
 
@@ -30,6 +32,8 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
         revision: versions.current_revision,
         latest_status: latest?.status ?? null,
         latest_revision: latest?.submission_revision ?? null,
+        has_check_results: versions.current_check_results != null,
+        latest_results_current: latest ? describesResults(latest.check_results, versions.current_check_results) : null,
       } : item),
     })
   }, [])

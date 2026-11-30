@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.modules.admissions.schemas import Stage
+from app.modules.selection.withdrawal_schemas import VacancyNotice
 
 Decision = Literal["admitida", "lista_espera", "no_admitida"]
 
@@ -81,6 +82,7 @@ class SelectionDecisionList(BaseModel):
     items: list[SelectionDecisionOut]
     quorum: int = Field(description="Personas distintas que deben coincidir en esta convocatoria")
     pending_votes: list[SelectionApprovalOut] = Field(description="Votos que aún no han alcanzado el quórum")
+    my_vote_pending: bool = Field(description="Quien consulta ya tiene un voto pendiente en esta candidatura")
 
 
 class OwnOutcomeEnrollment(BaseModel):
@@ -89,12 +91,25 @@ class OwnOutcomeEnrollment(BaseModel):
     status: Literal["activa", "finalizada", "baja_voluntaria"]
 
 
+class ExternalCommunication(BaseModel):
+    """Fixed, generic wording for the applicant. Never built from the internal reason of a decision."""
+
+    code: Literal["admitted", "waiting_list", "not_admitted"]
+    message: str
+    support_recommendation: str | None = Field(
+        description="Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual."
+    )
+
+
 class OwnSelectionOutcome(BaseModel):
     application_id: uuid.UUID
     stage: Stage
-    outcome: Decision | None = Field(description="Decisión vigente registrada; nulo mientras no exista una decisión aplicada.")
+    outcome: Decision | None = Field(description="Decisión aplicada; nulo mientras no exista. Tras una renuncia la etapa es «retirada» y se conserva la decisión «admitida».")
     decided_at: datetime | None
     enrollment: OwnOutcomeEnrollment | None = Field(description="Matrícula vinculada y verificada de la persona solicitante.")
+    communication: ExternalCommunication | None = Field(
+        description="Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja."
+    )
 
 
 # Provisional rule until the foundation confirms the priority criteria (review of PR #95, point 2).
@@ -118,11 +133,22 @@ class WaitingListEntry(BaseModel):
     is_next: bool = Field(description="Primera de la lista: es la que se propone si se libera una plaza. Una persona decide siempre.")
 
 
+class CallCohort(BaseModel):
+    id: str
+    nombre: str
+
+
 class SelectionOverview(BaseModel):
     call_id: str
+    cohorts: list[CallCohort] = Field(description="Cohortes de la convocatoria en las que se puede matricular")
+    voters: list[str] = Field(
+        description="Personas del equipo que hoy pueden votar la admisión en esta convocatoria. No incluye datos de contacto")
     plazas: int
-    admitted: int
+    admitted: int = Field(description="Candidaturas en etapa admitida, incluidas las que después causaron baja")
+    occupied: int = Field(description="Plazas ocupadas: admitidas sin renuncia ni baja")
     free_places: int = Field(description="Plazas sin cubrir (nunca negativo)")
+    seat_reuse_months: int = Field(description="Meses desde el inicio de la cohorte para ocupar una plaza liberada")
+    vacancies: list[VacancyNotice] = Field(description="Avisos de plazas liberadas, uno por renuncia o baja. No promueven a nadie")
     in_selection: int
     waiting: int
     candidates: list[SelectionCandidate]

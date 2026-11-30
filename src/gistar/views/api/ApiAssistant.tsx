@@ -1,4 +1,4 @@
-import { BookOpen, ChartNoAxesCombined, Send, Sparkles, Square, Trash2, UserRound } from "lucide-react"
+import { BookOpen, ChartNoAxesCombined, MessageCircle, Send, Sparkles, Square, Trash2, UserRound } from "lucide-react"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { AssistantStreamError, streamAssistant, type AssistantSource } from "../../../shared/api/assistantStream"
 import type { Schemas } from "../../../shared/api/client"
@@ -13,6 +13,42 @@ const participants = {
   assistant: { name: "Asistente EduGest", icon: Sparkles },
   documents: { name: "Asistente documental", icon: BookOpen },
   records: { name: "Asistente de registros", icon: ChartNoAxesCombined },
+  conversation: { name: "Asistente EduGest", icon: MessageCircle },
+}
+
+/** KAN-63: the last three exchanges, so the server can understand follow-ups. The server never stores them. */
+export function historyFrom(turns: { question: string; result?: Answer }[]): Schemas["HistoryTurn"][] {
+  return turns.filter(turn => turn.result).slice(-3).flatMap(turn => [
+    { role: "user" as const, text: turn.question.slice(0, 1500) },
+    { role: "assistant" as const, text: (turn.result as Answer).answer.slice(0, 1500) },
+  ])
+}
+
+/** KAN-63: always say whether the AI wrote the answer, and why not when it did not. */
+export function AnswerMode({ result }: { result: Answer }) {
+  if (result.source_kind === "records")
+    return <p className="text-xs text-muted">Datos de registros, sin IA.</p>
+  if (result.mode === "generated" || (result.model && result.source_kind === "conversation"))
+    return (
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-blue">
+        <Sparkles className="size-3.5 shrink-0" aria-hidden />
+        {result.mode !== "generated" ? "Respondido con IA"
+          : result.status === "no_source" ? "Respondido con IA · no consta en tus documentos"
+            : "Redactado con IA a partir de tus documentos"}
+        {result.model ? ` · ${result.model}` : ""}
+      </p>
+    )
+  if (result.source_kind === "conversation" && !result.fallback)
+    return <p className="text-xs text-muted">Respuesta automática, sin IA.</p>
+  if (result.fallback === "personal_data")
+    return <p className="text-xs text-muted">Por privacidad, este mensaje no se ha enviado a la IA.</p>
+  const unavailable = !!result.fallback && result.fallback !== "llm_disabled"
+  return (
+    <p className="text-xs text-muted">
+      {unavailable ? "Modo básico: la IA no está disponible ahora mismo" : "Modo básico, sin IA"}
+      {result.mode === "extractive" && result.status === "answered" ? ". Se muestra el texto literal del documento." : "."}
+    </p>
+  )
 }
 
 function ChatMessage({ name, avatar, own = false, children }: {
@@ -20,7 +56,7 @@ function ChatMessage({ name, avatar, own = false, children }: {
 }) {
   return (
     <div className={`assistant-message flex items-start gap-2.5 sm:gap-3 ${own ? "flex-row-reverse" : ""}`}>
-      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${own ? "bg-navy text-white" : "bg-mist text-navy"}`}>
+      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${own ? "bg-navy text-white" : "bg-mist text-heading"}`}>
         {avatar}
       </span>
       <div className={`min-w-0 max-w-[min(85%,45rem)] ${own ? "text-right" : ""}`}>
@@ -59,18 +95,26 @@ export function DocumentAnswer({ result }: { result: Answer }) {
         </p>
       </div>
     )
+  if (result.source_kind === "conversation")
+    return (
+      <div className="grid gap-2 text-sm">
+        <p className="whitespace-pre-wrap wrap-anywhere">{result.answer}</p>
+        <AnswerMode result={result} />
+      </div>
+    )
   if (result.status === "no_source")
     return (
-      <Notice>
-        No consta en la documentación de tu ámbito. Consulta con tu equipo
-        docente.
-      </Notice>
+      <div className="grid gap-2 text-sm">
+        <Notice><span className="whitespace-pre-wrap wrap-anywhere">{result.answer}</span></Notice>
+        <AnswerMode result={result} />
+      </div>
     )
   return (
     <div className="grid gap-3 text-sm">
       <p className="whitespace-pre-wrap wrap-anywhere">{result.answer}</p>
+      <AnswerMode result={result} />
       <p className="text-xs text-muted">
-        Respuesta extractiva · búsqueda{" "}
+        Búsqueda{" "}
         {result.retrieval === "hybrid" ? "híbrida" : "por palabras"} · vigencia
         comprobada a {result.as_of}
       </p>
@@ -168,7 +212,7 @@ export function ApiAssistant() {
     setStatus("Consultando las fuentes autorizadas…")
 
     try {
-      const result = await streamAssistant({ question: text, cohort_id: cohort.trim() || null }, controller.signal, {
+      const result = await streamAssistant({ question: text, cohort_id: cohort.trim() || null, history: historyFrom(messages) }, controller.signal, {
         onPhase: source => {
           setActive(turn => turn?.id === id ? { ...turn, source } : turn)
           if (pending.current === controller)
@@ -200,7 +244,7 @@ export function ApiAssistant() {
       <PageTitle title="Asistente EduGest" sub="Consulta la documentación del curso y los registros de tu ámbito." />
       <section aria-label="Chat de EduGest" className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
-          <h2 className="font-semibold text-navy">Conversación</h2>
+          <h2 className="font-semibold text-heading">Conversación</h2>
           <Button variant="ghost" size="sm" onClick={clear} disabled={!busy && !messages.length && !question && !error}>
             <Trash2 className="size-4" aria-hidden /> Limpiar conversación
           </Button>
@@ -259,7 +303,7 @@ export function ApiAssistant() {
                 onChange={event => setQuestion(event.target.value)} />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted">Evita compartir datos sensibles. Los mensajes se conservan solo en esta vista.</p>
+              <p className="text-xs text-muted">No incluyas datos personales. Recuerdo los últimos mensajes para entenderte; no se guardan en el servidor.</p>
               {busy ? (
                 <Button variant="ghost" onClick={stop}><Square className="size-4" aria-hidden /> Detener consulta</Button>
               ) : (

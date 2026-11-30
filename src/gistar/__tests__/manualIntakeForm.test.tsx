@@ -97,12 +97,17 @@ describe('where each registrar finds the form', () => {
   })
 
   it('keeps manual intake access unchanged and adds the server board only to its roles', () => {
-    for (const role of ['coordinacion', 'docente', 'aspirante'] as const) {
-      expect(menuFor(role, true)).toEqual(menuFor(role, false))
-    }
-    for (const role of ['seleccion', 'fundacion'] as const) {
-      expect(menuFor(role, true)).toEqual([...menuFor(role, false), 'tablero'])
-    }
+    // PO 30/11/2026: with the server, the views with local demo data are not offered.
+    const kept = (role: Parameters<typeof menuFor>[0], hidden: string[]) =>
+      menuFor(role, false).filter((view) => !hidden.includes(view))
+    expect(menuFor('docente', true)).toEqual(kept('docente', ['calendario', 'alumnado']))
+    expect(menuFor('aspirante', true)).toEqual(kept('aspirante', ['calendario']))
+    // PO 30/11/2026: coordination follows the shared board of candidatures.
+    // PO 30/11/2026 (block 3): coordination also changes permissions and sets up training.
+    expect(menuFor('coordinacion', true))
+      .toEqual([...kept('coordinacion', ['calendario']), 'candidaturas', 'accesos', 'programas'])
+    expect(menuFor('seleccion', true)).toEqual([...kept('seleccion', ['calendario']), 'tablero'])
+    expect(menuFor('fundacion', true)).toEqual([...kept('fundacion', ['calendario', 'alertas']), 'tablero'])
   })
 })
 

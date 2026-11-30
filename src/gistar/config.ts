@@ -20,6 +20,7 @@ import {
   UserRoundCheck,
   type LucideIcon,
 } from 'lucide-react'
+import { dataSourceFor } from '../shared/api/config'
 import type { Role, View } from './types'
 
 export const ROLES: Record<Role, string> = {
@@ -48,16 +49,30 @@ export const EXTRA_VIEWS: Partial<Record<Role, View[]>> = { docente: ['ficha'] }
 const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
   coder: ['candidatura'],
   // KAN-275 (PO 27/11/2026): administration registers applications from the screen too.
-  admin: ['candidaturas', 'tablero'],
+  admin: ['candidaturas', 'cohortes', 'tablero', 'accesos'],
   fundacion: ['tablero'],
   seleccion: ['tablero'],
+  // PO 30/11/2026: coordination follows the shared board of candidatures.
+  coordinacion: ['candidaturas', 'accesos', 'programas'],
 }
 
+/** Views without a server source that say so instead of showing local data (KAN-278), so they are safe to offer. */
+export const HONEST_WITHOUT_SERVER: View[] = ['eventos']
+
+const safeWithServer = (view: View, role: Role) =>
+  dataSourceFor(view, true, role) === 'api' || HONEST_WITHOUT_SERVER.includes(view)
+
+/**
+ * With the server, never a view with local demo data: its figures and names are not those of whoever signed in, and a
+ * person must only see what is theirs (PO decision 30/11/2026).
+ */
 export const menuFor = (role: Role, apiMode: boolean): View[] =>
-  apiMode ? [...MENUS[role], ...(API_ONLY_VIEWS[role] ?? [])] : MENUS[role]
+  apiMode
+    ? [...MENUS[role], ...(API_ONLY_VIEWS[role] ?? [])].filter((view) => safeWithServer(view, role))
+    : MENUS[role]
 
 export const canOpen = (role: Role, v: View, apiMode = false) =>
-  menuFor(role, apiMode).includes(v) || !!EXTRA_VIEWS[role]?.includes(v)
+  menuFor(role, apiMode).includes(v) || (!apiMode && !!EXTRA_VIEWS[role]?.includes(v))
 
 export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   dashboard: { label: 'Inicio', icon: Home },
@@ -67,6 +82,7 @@ export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   rubricas: { label: 'Rúbricas', icon: ClipboardList },
   ficha: { label: 'Ficha del coder', icon: IdCard },
   programas: { label: 'Programas', icon: LayoutGrid },
+  accesos: { label: 'Personas y accesos', icon: Users },
   competencias: { label: 'Competencias', icon: ListChecks },
   auditoria: { label: 'Auditoría', icon: ScrollText },
   alumnado: { label: 'Alumnado', icon: Users },

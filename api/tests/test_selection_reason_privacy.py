@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.modules.admissions.models import ApplicationEvent
 from app.modules.audit.models import AuditEvent
+from app.modules.selection.external_message import external_communication
 from tests.conftest import ADMIN, CAPT_IA, COORD, DOCENTE, SEL_IA, login
 from tests.test_own_selection_outcome import create_applicant_account, own_outcome_path
 from tests.test_selection_decisions import DATA_CALL, decide, history, make_application
@@ -73,6 +74,7 @@ def assert_applicant_views_hide_the_reasons(
         "outcome": outcome,
         "decided_at": decided_at,
         "enrollment": None,
+        "communication": external_communication(outcome).model_dump() if outcome else None,
     }
 
 

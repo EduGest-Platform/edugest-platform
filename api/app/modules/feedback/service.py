@@ -16,6 +16,8 @@ from app.core.db import utcnow
 from app.core.errors import UserFacingError
 from app.modules.feedback.models import FeedbackDraft
 from app.modules.feedback.schemas import FeedbackDraftOut, PublishedFeedbackOut
+from app.modules.learning.access import require_not_withdrawn
+from app.modules.learning.models import Enrollment
 from app.modules.submissions.models import Assignment, Submission
 from app.modules.submissions.service import delivery_state
 
@@ -84,11 +86,17 @@ def compose(assignment: Assignment, submission: Submission, now: datetime) -> st
     if rubric:
         lines.append("Criterios de la rúbrica que valorará el equipo docente:")
         lines.extend(f"- {criterion}" for criterion in rubric)
-    lines.append("Borrador automático: lo revisa y aprueba el equipo docente antes de publicarse.")
     return "\n".join(lines)
 
 
+def _require_learner_still_enrolled(db: Session, submission_id) -> None:
+    """KAN-164: no new feedback text for someone who has left. What already exists is kept and stays readable."""
+    enrollment = db.scalar(select(Enrollment).join(Submission, Submission.enrollment_id == Enrollment.id).where(Submission.id == submission_id))
+    require_not_withdrawn(db, enrollment)
+
+
 def generate(db: Session, p: Principal, assignment: Assignment, submission: Submission) -> FeedbackDraft:
+    _require_learner_still_enrolled(db, submission.id)
     body = compose(assignment, submission, utcnow())
     draft = FeedbackDraft(
         submission_id=submission.id, submission_revision=submission.revision, version=_next_version(db, submission.id),
@@ -109,12 +117,21 @@ def _require_latest(db: Session, draft: FeedbackDraft) -> None:
                               "Hay una versión más reciente de este feedback. Vuelve a cargarla antes de continuar.")
 
 
+def _require_current_results(draft: FeedbackDraft, submission: Submission) -> None:
+    """KAN-56: a draft describes the results it was written from. After a correction it is no longer trustworthy."""
+    if (draft.check_results or {}) != (submission.check_results or {}):
+        raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_results_changed",
+                              "Los resultados de las pruebas han cambiado desde este borrador. Genera uno nuevo antes de continuar.")
+
+
 def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_version: int) -> FeedbackDraft:
     """An edit never overwrites: it creates a new teacher version with the same provenance."""
+    _require_learner_still_enrolled(db, draft.submission_id)
     _require_latest(db, draft)
     if expected_version != draft.version:
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_outdated",
                               "Hay una versión más reciente de este feedback. Vuelve a cargarla antes de continuar.")
+    _require_current_results(draft, db.get(Submission, draft.submission_id))
     new = FeedbackDraft(
         submission_id=draft.submission_id, submission_revision=draft.submission_revision, version=draft.version + 1,
         source="teacher", status="draft", body=body, rubric=list(draft.rubric or []), check_results=dict(draft.check_results or {}),
@@ -130,12 +147,14 @@ def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_ve
 
 def approve(db: Session, p: Principal, draft: FeedbackDraft, submission: Submission, expected_revision: int) -> FeedbackDraft:
     """Only the latest version of the current submission revision can be published, and only by a person."""
+    _require_learner_still_enrolled(db, submission.id)
     _require_latest(db, draft)
     if draft.status == "approved":
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_already_approved", "Esta versión del feedback ya está aprobada.")
     if expected_revision != submission.revision or draft.submission_revision != submission.revision:
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_stale",
                               "La entrega ha cambiado desde este borrador. Genera uno nuevo con la revisión actual.")
+    _require_current_results(draft, submission)
     draft.status, draft.approved_by, draft.approved_at = "approved", p.user.id, utcnow()
     audit.record(db, p, "feedback.approved", "submission", str(submission.id), version=draft.version,
                  submission_revision=submission.revision, source=draft.source)

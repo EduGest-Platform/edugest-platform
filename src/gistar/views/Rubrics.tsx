@@ -179,7 +179,7 @@ function RubricEditor({ rubric, tareaId, duplicateOf, tasks, onClose }: { rubric
       subtitle="Los criterios valoran la entrega; las competencias vinculadas reciben el nivel en el historial del coder."
       footer={
         <>
-          <span className={`mr-auto text-xs ${error ? 'text-amber-700' : 'text-teal-700'}`}>{error ?? 'Lista para publicar'}</span>
+          <span className={`mr-auto text-xs ${error ? 'text-caution' : 'text-positive'}`}>{error ?? 'Lista para publicar'}</span>
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
@@ -221,7 +221,7 @@ function RubricEditor({ rubric, tareaId, duplicateOf, tasks, onClose }: { rubric
             />
             Usar pesos
           </label>
-          {weighted && <span className={`font-semibold tabular-nums ${Math.abs(sum - 100) < 0.001 ? 'text-teal-700' : 'text-amber-700'}`}>Suma: {sum}% / 100%</span>}
+          {weighted && <span className={`font-semibold tabular-nums ${Math.abs(sum - 100) < 0.001 ? 'text-positive' : 'text-caution'}`}>Suma: {sum}% / 100%</span>}
         </div>
       </div>
       <ol className="grid gap-3">

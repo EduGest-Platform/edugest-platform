@@ -4,6 +4,143 @@
  */
 
 export interface paths {
+    "/api/v1/admin/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear una convocatoria */
+        post: operations["post_call_api_v1_admin_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear una cohorte de una convocatoria */
+        post: operations["post_cohort_api_v1_admin_cohorts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personal, sus roles activos y qué puede cambiar quien consulta */
+        get: operations["get_people_api_v1_admin_people_get"];
+        put?: never;
+        /** Solo Administración. Demostración: crea una cuenta sintética con contraseña provisional. No envía correo */
+        post: operations["post_person_api_v1_admin_people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/people/{user_id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Quitar o devolver el acceso a una cuenta. Desactivar cierra sus sesiones */
+        put: operations["put_active_api_v1_admin_people__user_id__active_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/people/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar un rol en un ámbito */
+        post: operations["post_role_api_v1_admin_people__user_id__roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear un programa */
+        post: operations["post_program_api_v1_admin_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar un rol (queda el historial) */
+        delete: operations["delete_role_api_v1_admin_roles__assignment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programas, convocatorias y cohortes, con lo que falta para poder usarlas */
+        get: operations["get_setup_api_v1_admin_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications": {
         parameters: {
             query?: never;
@@ -33,6 +170,23 @@ export interface paths {
         get: operations["get_application_api_v1_applications__application_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}/admission-withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar la renuncia (antes de formalizar la matrícula) o la baja voluntaria de una persona admitida. Libera su plaza; no promueve a nadie */
+        post: operations["post_admission_withdrawal_api_v1_applications__application_id__admission_withdrawals_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -122,6 +276,23 @@ export interface paths {
         put?: never;
         /** Decidir si un posible duplicado es la misma persona (queda registrado quién, cuándo y por qué) */
         post: operations["post_identity_review_api_v1_applications__application_id__identity_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}/learner-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demostración: crear la cuenta de coder de una persona admitida y devolver sus datos de acceso. No envía correo */
+        post: operations["provision_learner_account_api_v1_applications__application_id__learner_account_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -317,7 +488,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Preguntar a la documentación del curso: respuesta citada o «no consta» */
+        /** Preguntar al asistente: respuesta citada, redactada con IA cuando está activa, o «no consta» */
         post: operations["ask_api_v1_assistant_ask_post"];
         delete?: never;
         options?: never;
@@ -496,6 +667,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demostración: cuentas a las que esta sesión puede cambiar (vacía si no está permitido) */
+        get: operations["list_demo_accounts_api_v1_auth_demo_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demostración: abrir una sesión de otra cuenta sintética. Nunca en producción */
+        post: operations["demo_switch_api_v1_auth_demo_switch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -547,6 +752,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tablero común: tarjetas visibles para quien consulta, con la columna derivada de la etapa y las marcas */
+        get: operations["get_board_api_v1_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board/applications/{application_id}/labels/{label}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner una etiqueta de la lista cerrada. No toca las demás */
+        put: operations["put_label_api_v1_board_applications__application_id__labels__label__put"];
+        post?: never;
+        /** Quitar una etiqueta. No toca las demás */
+        delete: operations["delete_label_api_v1_board_applications__application_id__labels__label__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board/applications/{application_id}/marks/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marcar «Tal vez» o una recomendación. No cambia la etapa ni decide la admisión */
+        put: operations["put_mark_api_v1_board_applications__application_id__marks__kind__put"];
+        post?: never;
+        /** Quitar una marca (queda quién la puso y quién la quitó) */
+        delete: operations["delete_mark_api_v1_board_applications__application_id__marks__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board/applications/{application_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Observaciones del equipo y votos pendientes de una candidatura */
+        get: operations["get_observations_api_v1_board_applications__application_id__observations_get"];
+        put?: never;
+        /** Añadir una observación u opinión. Una opinión no cuenta como voto */
+        post: operations["post_observation_api_v1_board_applications__application_id__observations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board/applications/{application_id}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avisar de que se tiene la tarjeta abierta */
+        post: operations["post_presence_api_v1_board_applications__application_id__presence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calls": {
         parameters: {
             query?: never;
@@ -557,6 +850,24 @@ export interface paths {
         /** Convocatorias (público: solo datos de la oferta) */
         get: operations["list_calls_api_v1_calls_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plazas de la convocatoria, cuántas están libres y el historial de cambios con su motivo */
+        get: operations["get_call_places_api_v1_calls__call_id__places_get"];
+        /** Cambiar el número de plazas, también con la cohorte en marcha. No promueve a nadie */
+        put: operations["put_call_places_api_v1_calls__call_id__places_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -612,6 +923,24 @@ export interface paths {
         put?: never;
         /** Publicar una definición inmutable; solo administración. Nunca decide admisión */
         post: operations["create_call_requirement_api_v1_calls__call_id__requirements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/seat-reuse-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plazo de la convocatoria para ocupar plazas liberadas por renuncias o bajas */
+        get: operations["get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get"];
+        /** Cambiar el plazo para ocupar plazas liberadas (captación, selección, coordinación o administración; auditado) */
+        put: operations["put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -817,6 +1146,92 @@ export interface paths {
         };
         /** Matrículas y nombres necesarios para evaluar competencias dentro del ámbito docente */
         get: operations["get_competency_roster_api_v1_cohorts__cohort_id__competency_roster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification History */
+        get: operations["notification_history_api_v1_cohorts__cohort_id__email_notifications_get"];
+        put?: never;
+        /** Request Academic Notification */
+        post: operations["request_academic_notification_api_v1_cohorts__cohort_id__email_notifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/notifications/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notification Recovery */
+        post: operations["notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/notifications/{message_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Academic Notification */
+        post: operations["cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification Recipients */
+        get: operations["notification_recipients_api_v1_cohorts__cohort_id__email_recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cohorts/{cohort_id}/email/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notification Topics */
+        get: operations["notification_topics_api_v1_cohorts__cohort_id__email_topics_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1078,6 +1493,23 @@ export interface paths {
         put?: never;
         /** Resolver o reabrir el hilo propio, o moderar como administración, sin alterar candidaturas */
         post: operations["resolve_thread_api_v1_discussion_threads__thread_id__resolution_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrollments/{enrollment_id}/admission-withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar la renuncia o baja desde la matrícula, para el equipo docente de la cohorte. No da acceso al expediente */
+        post: operations["post_enrollment_withdrawal_api_v1_enrollments__enrollment_id__admission_withdrawals_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1650,6 +2082,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions/{submission_id}/check-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Registrar a mano los resultados de las pruebas de una entrega (equipo docente). La plataforma no ejecuta código */
+        put: operations["put_check_results_api_v1_submissions__submission_id__check_results_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions/{submission_id}/feedback": {
         parameters: {
             query?: never;
@@ -1817,6 +2266,23 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** AcademicNotificationIn */
+        AcademicNotificationIn: {
+            /**
+             * Available At
+             * Format: date-time
+             */
+            available_at: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Topic */
+            topic: string;
+        };
         /** AccessApplicationOut */
         AccessApplicationOut: {
             /**
@@ -1977,6 +2443,54 @@ export interface components {
             proposed_owner?: string | null;
             /** Text */
             text: string;
+        };
+        /** ActiveWrite */
+        ActiveWrite: {
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** AdmissionWithdrawalOut */
+        AdmissionWithdrawalOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** AdmissionWithdrawalWrite */
+        AdmissionWithdrawalWrite: {
+            /**
+             * Reason
+             * @description Motivo operativo. No incluir datos de salud ni situación personal.
+             */
+            reason: string;
         };
         /** AlertReviewOut */
         AlertReviewOut: {
@@ -2252,6 +2766,11 @@ export interface components {
              */
             cohort_id?: string | null;
             /**
+             * History
+             * @description Hasta 6 mensajes anteriores de la conversación, para entender los seguimientos. No se guardan
+             */
+            history?: components["schemas"]["HistoryTurn"][];
+            /**
              * Question
              * @description Pregunta sobre la documentación del curso
              */
@@ -2270,11 +2789,21 @@ export interface components {
             /** Citations */
             citations: components["schemas"]["Citation"][];
             /**
+             * Fallback
+             * @description Por qué no se ha usado la IA (llm_disabled, personal_data, un error del proveedor o una respuesta rechazada por no citar bien); nulo si se ha usado o no hacía falta
+             */
+            fallback?: string | null;
+            /**
              * Mode
-             * @description extractive = fragmento literal del documento; template = frase fija con los totales de una herramienta
+             * @description generated = redactada por la IA solo con los documentos citados; extractive = fragmento literal del documento; template = frase fija (totales de una herramienta, saludo o ayuda)
              * @enum {string}
              */
-            mode: "extractive" | "template";
+            mode: "generated" | "extractive" | "template";
+            /**
+             * Model
+             * @description Modelo de IA que ha redactado o entendido el mensaje; nulo sin IA
+             */
+            model?: string | null;
             /** @description Solo si source_kind = records: herramienta, fuente, regla y momento de la consulta */
             record?: components["schemas"]["RecordSource"] | null;
             /**
@@ -2289,11 +2818,11 @@ export interface components {
             scope_cohorts: string[];
             /**
              * Source Kind
-             * @description documents = documentos del curso; records = registros operativos actuales
+             * @description documents = documentos del curso; records = registros operativos actuales; conversation = saludo, ayuda o mensaje fuera de tema, sin datos del curso
              * @default documents
              * @enum {string}
              */
-            source_kind: "documents" | "records";
+            source_kind: "documents" | "records" | "conversation";
             /**
              * Status
              * @description no_source = abstención: no hay fuente o no hay registros
@@ -2534,6 +3063,130 @@ export interface components {
             /** Stage At Evaluation */
             stage_at_evaluation: string;
         };
+        /** BoardCardOut */
+        BoardCardOut: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Call Id */
+            call_id: string;
+            /** Call Name */
+            call_name: string;
+            /**
+             * Can Edit
+             * @description Puede poner marcas y etiquetas
+             */
+            can_edit: boolean;
+            /** Can Open Dossier */
+            can_open_dossier: boolean;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "aspirantes" | "entrevistados" | "admitidos" | "lista_espera" | "tal_vez" | "esta_vez_no" | "recomendaciones";
+            /** Labels */
+            labels: ("documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos")[];
+            /** Last Observation At */
+            last_observation_at: string | null;
+            /** Marks */
+            marks: components["schemas"]["BoardMarkOut"][];
+            /** Name */
+            name: string;
+            /** Next Action Due */
+            next_action_due: string | null;
+            /** Next Action Owner */
+            next_action_owner: string | null;
+            /** Observations */
+            observations: number;
+            /** Quorum */
+            quorum: number;
+            /** Stage */
+            stage: string;
+            /**
+             * Viewers
+             * @description Otras personas del equipo con la tarjeta abierta ahora
+             */
+            viewers: string[];
+            /**
+             * Votes
+             * @description Votos pendientes. Sin el motivo interno
+             */
+            votes: components["schemas"]["BoardVoteOut"][];
+        };
+        /** BoardMarkOut */
+        BoardMarkOut: {
+            /**
+             * Detail
+             * @description Nulo para quien solo acompaña la selección (docente)
+             */
+            detail: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tal_vez" | "recomendacion";
+        };
+        /** BoardOut */
+        BoardOut: {
+            /** Cards */
+            cards: components["schemas"]["BoardCardOut"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /** BoardVoteOut */
+        BoardVoteOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "admitida" | "lista_espera" | "no_admitida";
+        };
+        /** CallCohort */
+        CallCohort: {
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string;
+        };
+        /** CallCreate */
+        CallCreate: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /**
+             * Code
+             * @description Prefijo de los códigos de candidatura, p. ej. IA27B
+             */
+            code: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /** Plazas */
+            plazas: number;
+            /** Program Id */
+            program_id: string;
+            /**
+             * Publish
+             * @description Solo Administración. Aparece en el catálogo y admite inscripciones
+             * @default false
+             */
+            publish: boolean;
+        };
         /** CallOut */
         CallOut: {
             /**
@@ -2558,6 +3211,72 @@ export interface components {
             program_id: string;
             /** Program Nombre */
             program_nombre: string;
+        };
+        /** CallPlacesChangeOut */
+        CallPlacesChangeOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Plazas After */
+            plazas_after: number;
+            /** Plazas Before */
+            plazas_before: number;
+            /** Reason */
+            reason: string;
+        };
+        /** CallPlacesOut */
+        CallPlacesOut: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Changes
+             * @description Historial de cambios del número de plazas, del más antiguo al más reciente
+             */
+            changes: components["schemas"]["CallPlacesChangeOut"][];
+            /**
+             * Free Places
+             * @description Plazas sin cubrir (nunca negativo)
+             */
+            free_places: number;
+            /**
+             * Occupied
+             * @description Plazas ocupadas: admitidas sin renuncia ni baja
+             */
+            occupied: number;
+            /** Plazas */
+            plazas: number;
+            /**
+             * Released Free Places
+             * @description De las libres, las que vienen de una renuncia o baja y tienen plazo para ocuparse
+             */
+            released_free_places: number;
+            /**
+             * Version
+             * @description Número de cambios registrados; se envía como expected_version al cambiar las plazas
+             */
+            version: number;
+        };
+        /** CallPlacesWrite */
+        CallPlacesWrite: {
+            /**
+             * Expected Version
+             * @description Versión que veía quien hace el cambio: evita pisar el de otra persona
+             */
+            expected_version: number;
+            /**
+             * Plazas
+             * @description Número total de plazas de la convocatoria
+             */
+            plazas: number;
+            /**
+             * Reason
+             * @description Motivo operativo. No incluir datos personales.
+             */
+            reason: string;
         };
         /** CallRequirementList */
         CallRequirementList: {
@@ -2621,6 +3340,49 @@ export interface components {
             /** Ref */
             ref: string;
         };
+        /** CallSetupOut */
+        CallSetupOut: {
+            /**
+             * Closes On
+             * Format: date
+             */
+            closes_on: string;
+            /** Code */
+            code: string;
+            /** Cohorts */
+            cohorts: components["schemas"]["SetupCohortOut"][];
+            /** Estado */
+            estado: string;
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Opens On
+             * Format: date
+             */
+            opens_on: string;
+            /** Plazas */
+            plazas: number;
+            /** Program Id */
+            program_id: string;
+            /**
+             * Publication Version
+             * @description Versión que hay que enviar para publicar sin pisar otro cambio
+             */
+            publication_version: number;
+            /** Published */
+            published: boolean;
+            /** Quorum */
+            quorum: number;
+            /** Requirements */
+            requirements: number;
+            /**
+             * Selectors
+             * @description Personas que hoy pueden votar la admisión desde la web (pueden abrir la ficha)
+             */
+            selectors: number;
+        };
         /** CallSummaryOut */
         CallSummaryOut: {
             /** By Stage */
@@ -2641,6 +3403,21 @@ export interface components {
          * @description Pre-computed automated checks. The platform never runs submitted code.
          */
         CheckResults: {
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * CheckResultsWrite
+         * @description Results a teacher records on a delivery that already exists, without touching the delivery itself.
+         */
+        CheckResultsWrite: {
+            /**
+             * Expected Revision
+             * @description Versión de la entrega a la que corresponden estos resultados
+             */
+            expected_revision: number;
             /** Passed */
             passed: number;
             /** Total */
@@ -2694,6 +3471,29 @@ export interface components {
             cohort_id: string;
             /** @description Versión del árbol que usa la cohorte. Nulo si aún no tiene ninguna */
             framework: components["schemas"]["FrameworkOut"] | null;
+        };
+        /** CohortCreate */
+        CohortCreate: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Fin
+             * Format: date
+             */
+            fin: string;
+            /**
+             * Inicio
+             * Format: date
+             */
+            inicio: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Timezone
+             * @default Europe/Madrid
+             * @enum {string}
+             */
+            timezone: "Europe/Madrid" | "Atlantic/Canary" | "Europe/Lisbon";
         };
         /** CohortFrameworkWrite */
         CohortFrameworkWrite: {
@@ -2909,6 +3709,11 @@ export interface components {
             /** Nombre */
             nombre: string;
         };
+        /** CreatedOut */
+        CreatedOut: {
+            /** Id */
+            id: string;
+        };
         /** CrmOwnerOut */
         CrmOwnerOut: {
             /** Display Name */
@@ -2937,6 +3742,40 @@ export interface components {
             level: (1 | 2 | 3) | null;
             /** Nombre */
             nombre: string;
+        };
+        /** DemoAccountList */
+        DemoAccountList: {
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["DemoAccountOut"][];
+        };
+        /** DemoAccountOut */
+        DemoAccountOut: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Is Person
+             * @description Cuenta de persona (aspirante o coder), sin rol interno
+             */
+            is_person: boolean;
+            /** Roles */
+            roles: string[];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** DemoSwitchIn */
+        DemoSwitchIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** DiscussionProgram */
         DiscussionProgram: {
@@ -3153,6 +3992,39 @@ export interface components {
              */
             rule: string;
         };
+        /**
+         * EnrollmentWithdrawalOut
+         * @description Answer of the enrollment route. It has no application id: teachers have no access to application dossiers.
+         */
+        EnrollmentWithdrawalOut: {
+            /** Actor */
+            actor: string | null;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+        };
         /** EventCreate */
         EventCreate: {
             /** Canal */
@@ -3206,8 +4078,28 @@ export interface components {
             /** Start Seconds */
             start_seconds: number;
         };
+        /**
+         * ExternalCommunication
+         * @description Fixed, generic wording for the applicant. Never built from the internal reason of a decision.
+         */
+        ExternalCommunication: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "admitted" | "waiting_list" | "not_admitted";
+            /** Message */
+            message: string;
+            /**
+             * Support Recommendation
+             * @description Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual.
+             */
+            support_recommendation: string | null;
+        };
         /** FeedbackDraftList */
         FeedbackDraftList: {
+            /** @description Resultados registrados ahora en la entrega; nulo si no hay */
+            current_check_results: components["schemas"]["CheckResults"] | null;
             /**
              * Current Revision
              * @description Revisión actual de la entrega
@@ -3218,6 +4110,11 @@ export interface components {
              * @description Todas las versiones, de la más antigua a la más reciente
              */
             items: components["schemas"]["FeedbackDraftOut"][];
+            /**
+             * Results Editable
+             * @description Falso cuando la entrega ya está revisada y sus resultados quedan cerrados
+             */
+            results_editable: boolean;
             /**
              * Submission Id
              * Format: uuid
@@ -3298,6 +4195,11 @@ export interface components {
             assignment_title: string;
             /** Has Check Results */
             has_check_results: boolean;
+            /**
+             * Latest Results Current
+             * @description Falso si la última versión se escribió con otros resultados; nulo si no hay versiones
+             */
+            latest_results_current: boolean | null;
             /** Latest Revision */
             latest_revision: number | null;
             /** Latest Status */
@@ -3362,6 +4264,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HistoryTurn
+         * @description One earlier message of the same conversation. The browser keeps it; the server never stores it.
+         */
+        HistoryTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** IdentityDecisionCreate */
         IdentityDecisionCreate: {
@@ -3570,6 +4485,28 @@ export interface components {
             expires_hours: number;
         };
         JsonValue: unknown;
+        /**
+         * LearnerAccountOut
+         * @description What staff need to write the welcome message. Demo environments only.
+         */
+        LearnerAccountOut: {
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Created
+             * @description Falso si la cuenta ya existía y seguía con la contraseña provisional
+             */
+            created: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Provisional Password
+             * @description Contraseña provisional de demostración, distinta de la del personal. La plataforma no la envía.
+             */
+            provisional_password: string;
+        };
         /** LearnerAttendance */
         LearnerAttendance: {
             /** Cohort Id */
@@ -3691,6 +4628,14 @@ export interface components {
             id: string;
             /** Nombre */
             nombre: string;
+        };
+        /** MarkWrite */
+        MarkWrite: {
+            /**
+             * Detail
+             * @description Qué falta o qué recurso se recomienda. Sin datos de salud ni situación personal
+             */
+            detail: string;
         };
         /** MeOut */
         MeOut: {
@@ -3823,6 +4768,107 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** NotificationAcceptedOut */
+        NotificationAcceptedOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+        };
+        /** NotificationHistoryOut */
+        NotificationHistoryOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Available At
+             * Format: date-time
+             */
+            available_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Status */
+            status: string;
+        };
+        /** NotificationRecipientOut */
+        NotificationRecipientOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+        };
+        /** NotificationRecoveryIn */
+        NotificationRecoveryIn: {
+            /** Reference */
+            reference: string;
+        };
+        /** ObservationList */
+        ObservationList: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Can Write */
+            can_write: boolean;
+            /** Items */
+            items: components["schemas"]["ObservationOut"][];
+            /** Quorum */
+            quorum: number;
+            /** Votes */
+            votes: components["schemas"]["BoardVoteOut"][];
+        };
+        /** ObservationOut */
+        ObservationOut: {
+            /** Author */
+            author: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mine */
+            mine: boolean;
+            /**
+             * Opinion
+             * @enum {string}
+             */
+            opinion: "sin_opinion" | "a_favor" | "con_dudas" | "en_contra";
+        };
+        /** ObservationWrite */
+        ObservationWrite: {
+            /**
+             * Body
+             * @description Observación operativa. Sin datos de salud ni situación personal
+             */
+            body: string;
+            /**
+             * Opinion
+             * @default sin_opinion
+             * @enum {string}
+             */
+            opinion: "sin_opinion" | "a_favor" | "con_dudas" | "en_contra";
+        };
         /** OverviewAttendance */
         OverviewAttendance: {
             /** Date From */
@@ -3920,13 +4966,15 @@ export interface components {
              * Format: uuid
              */
             application_id: string;
+            /** @description Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja. */
+            communication: components["schemas"]["ExternalCommunication"] | null;
             /** Decided At */
             decided_at: string | null;
             /** @description Matrícula vinculada y verificada de la persona solicitante. */
             enrollment: components["schemas"]["OwnOutcomeEnrollment"] | null;
             /**
              * Outcome
-             * @description Decisión vigente registrada; nulo mientras no exista una decisión aplicada.
+             * @description Decisión aplicada; nulo mientras no exista. Tras una renuncia la etapa es «retirada» y se conserva la decisión «admitida».
              */
             outcome: ("admitida" | "lista_espera" | "no_admitida") | null;
             /**
@@ -3950,6 +4998,48 @@ export interface components {
             suppressed: boolean;
             /** Timezone */
             timezone: string;
+        };
+        /** PeopleOut */
+        PeopleOut: {
+            /** Can Create People */
+            can_create_people: boolean;
+            /** Grantable Roles */
+            grantable_roles: ("admin" | "coordinacion" | "captacion" | "seleccion" | "docente")[];
+            /** People */
+            people: components["schemas"]["StaffMemberOut"][];
+            /**
+             * Scopes
+             * @description Ámbitos válidos para cada rol que se puede dar
+             */
+            scopes: {
+                [key: string]: components["schemas"]["ScopeOption"][];
+            };
+        };
+        /** PersonCreate */
+        PersonCreate: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Roles */
+            roles: components["schemas"]["RoleGrant"][];
+        };
+        /** PersonCreated */
+        PersonCreated: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Provisional Password
+             * @description Aleatoria y propia de esta cuenta. Se devuelve una sola vez; la plataforma no la envía.
+             */
+            provisional_password: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** PersonOut */
         PersonOut: {
@@ -4128,6 +5218,21 @@ export interface components {
              * @description Intentos sin respuesta para la alerta leve; salta sin esperar días
              */
             silence_warning_contacts: number;
+        };
+        /** ProgramCreate */
+        ProgramCreate: {
+            /**
+             * Code
+             * @description Código corto, p. ej. WEB
+             */
+            code: string;
+            /**
+             * Descripcion
+             * @default
+             */
+            descripcion: string;
+            /** Nombre */
+            nombre: string;
         };
         /** ProvisioningOut */
         ProvisioningOut: {
@@ -4607,6 +5712,41 @@ export interface components {
             /** Scope Type */
             scope_type: string;
         };
+        /** RoleGrant */
+        RoleGrant: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "coordinacion" | "captacion" | "seleccion" | "docente";
+            /** Scope Id */
+            scope_id?: string | null;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "global" | "program" | "call" | "cohort";
+        };
+        /** ScopeOption */
+        ScopeOption: {
+            /** Name */
+            name: string;
+            /** Scope Id */
+            scope_id: string | null;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "global" | "program" | "call" | "cohort";
+        };
+        /** SeatReusePolicy */
+        SeatReusePolicy: {
+            /**
+             * Seat Reuse Months
+             * @description Meses desde el inicio de la cohorte durante los que se puede ocupar una plaza liberada (por defecto 3)
+             */
+            seat_reuse_months: number;
+        };
         /** SelectionApprovalOut */
         SelectionApprovalOut: {
             /** Actor */
@@ -4657,6 +5797,11 @@ export interface components {
             application_id: string;
             /** Items */
             items: components["schemas"]["SelectionDecisionOut"][];
+            /**
+             * My Vote Pending
+             * @description Quien consulta ya tiene un voto pendiente en esta candidatura
+             */
+            my_vote_pending: boolean;
             /**
              * Pending Votes
              * @description Votos que aún no han alcanzado el quórum
@@ -4734,12 +5879,20 @@ export interface components {
         };
         /** SelectionOverview */
         SelectionOverview: {
-            /** Admitted */
+            /**
+             * Admitted
+             * @description Candidaturas en etapa admitida, incluidas las que después causaron baja
+             */
             admitted: number;
             /** Call Id */
             call_id: string;
             /** Candidates */
             candidates: components["schemas"]["SelectionCandidate"][];
+            /**
+             * Cohorts
+             * @description Cohortes de la convocatoria en las que se puede matricular
+             */
+            cohorts: components["schemas"]["CallCohort"][];
             /**
              * Free Places
              * @description Plazas sin cubrir (nunca negativo)
@@ -4747,8 +5900,28 @@ export interface components {
             free_places: number;
             /** In Selection */
             in_selection: number;
+            /**
+             * Occupied
+             * @description Plazas ocupadas: admitidas sin renuncia ni baja
+             */
+            occupied: number;
             /** Plazas */
             plazas: number;
+            /**
+             * Seat Reuse Months
+             * @description Meses desde el inicio de la cohorte para ocupar una plaza liberada
+             */
+            seat_reuse_months: number;
+            /**
+             * Vacancies
+             * @description Avisos de plazas liberadas, uno por renuncia o baja. No promueven a nadie
+             */
+            vacancies: components["schemas"]["VacancyNotice"][];
+            /**
+             * Voters
+             * @description Personas del equipo que hoy pueden votar la admisión en esta convocatoria. No incluye datos de contacto
+             */
+            voters: string[];
             /** Waiting */
             waiting: number;
             /** Waiting List */
@@ -4851,6 +6024,46 @@ export interface components {
              * @enum {string}
              */
             shift: "manana" | "tarde" | "completa";
+        };
+        /** SetupCohortOut */
+        SetupCohortOut: {
+            /**
+             * Fin
+             * Format: date
+             */
+            fin: string;
+            /** Id */
+            id: string;
+            /**
+             * Inicio
+             * Format: date
+             */
+            inicio: string;
+            /** Nombre */
+            nombre: string;
+            /** Teachers */
+            teachers: string[];
+        };
+        /** SetupOut */
+        SetupOut: {
+            /** Calls */
+            calls: components["schemas"]["CallSetupOut"][];
+            /** Can Define Requirements */
+            can_define_requirements: boolean;
+            /**
+             * Can Publish
+             * @description Solo Administración publica convocatorias
+             */
+            can_publish: boolean;
+            /** Programs */
+            programs: components["schemas"]["SetupProgramOut"][];
+        };
+        /** SetupProgramOut */
+        SetupProgramOut: {
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string;
         };
         /** SignatureAuthorityOut */
         SignatureAuthorityOut: {
@@ -4979,6 +6192,29 @@ export interface components {
             /** Task Ref */
             task_ref: string;
         };
+        /** StaffMemberOut */
+        StaffMemberOut: {
+            /**
+             * Can Change
+             * @description Quien consulta puede dar o quitar roles y el acceso de esta cuenta
+             */
+            can_change: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Me */
+            is_me: boolean;
+            /** Roles */
+            roles: components["schemas"]["StaffRoleOut"][];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** StaffProfileOut */
         StaffProfileOut: {
             /**
@@ -5000,6 +6236,30 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** StaffRoleOut */
+        StaffRoleOut: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Can Revoke */
+            can_revoke: boolean;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "coordinacion" | "captacion" | "seleccion" | "docente";
+            /** Scope Id */
+            scope_id: string | null;
+            /** Scope Name */
+            scope_name: string;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "global" | "program" | "call" | "cohort";
         };
         /** StageCount */
         StageCount: {
@@ -5341,6 +6601,37 @@ export interface components {
             /** Enrollment Id */
             enrollment_id?: string | null;
         };
+        /**
+         * VacancyNotice
+         * @description In-app notice of a released place, one per resignation or withdrawal. It never promotes anybody.
+         */
+        VacancyNotice: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Codigo */
+            codigo: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "renuncia" | "baja";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Reusable Until
+             * Format: date
+             * @description Último día para ocupar una plaza liberada incorporando a alguien a esta cohorte
+             */
+            reusable_until: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -5394,6 +6685,462 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    post_call_api_v1_admin_calls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_cohort_api_v1_admin_cohorts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_people_api_v1_admin_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleOut"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_person_api_v1_admin_people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCreated"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_active_api_v1_admin_people__user_id__active_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_role_api_v1_admin_people__user_id__roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleGrant"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_program_api_v1_admin_programs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_role_api_v1_admin_roles__assignment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_setup_api_v1_admin_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Sin permiso, cuenta propia o cuenta de Administración */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de acceso o dato duplicado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_applications_api_v1_applications_get: {
         parameters: {
             query?: {
@@ -5489,6 +7236,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_admission_withdrawal_api_v1_applications__application_id__admission_withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionWithdrawalWrite"];
+            };
+        };
+        responses: {
+            /** @description Ya estaba registrada: se devuelve la primera sin cambiar la salida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionWithdrawalOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una admisión con matrícula activa que se pueda dar de baja */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -5726,6 +7538,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IdentityReviewOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    provision_learner_account_api_v1_applications__application_id__learner_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerAccountOut"];
+                };
+            };
+            /** @description Sin permiso para esta convocatoria */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Candidatura no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alta no activada, persona sin matrícula activa, correo no sintético o cuenta existente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6295,7 +8159,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description La selección ya terminó, no hay plazas o la persona ya está matriculada en esa cohorte */
+            /** @description La selección ya terminó, no hay plazas, venció el plazo para ocupar una plaza liberada o la persona ya está matriculada en esa cohorte */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6462,7 +8326,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior */
+            /** @description Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6941,6 +8805,66 @@ export interface operations {
             };
         };
     };
+    list_demo_accounts_api_v1_auth_demo_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoAccountList"];
+                };
+            };
+        };
+    };
+    demo_switch_api_v1_auth_demo_switch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOut"];
+                };
+            };
+            /** @description Cambio no permitido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -7019,6 +8943,362 @@ export interface operations {
             };
         };
     };
+    get_board_api_v1_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_label_api_v1_board_applications__application_id__labels__label__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                label: "documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_label_api_v1_board_applications__application_id__labels__label__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                label: "documentacion_pendiente" | "pendiente_de_llamada" | "segunda_entrevista" | "revisar_requisitos";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_mark_api_v1_board_applications__application_id__marks__kind__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                kind: "tal_vez" | "recomendacion";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La etapa de la candidatura no admite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mark_api_v1_board_applications__application_id__marks__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+                kind: "tal_vez" | "recomendacion";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observations_api_v1_board_applications__application_id__observations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationList"];
+                };
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_observation_api_v1_board_applications__application_id__observations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La etapa de la candidatura no admite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_presence_api_v1_board_applications__application_id__presence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin acceso o sin permiso para el cambio */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tarjeta fuera de tu tablero */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_calls_api_v1_calls_get: {
         parameters: {
             query?: {
@@ -7038,6 +9318,107 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CallOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_call_places_api_v1_calls__call_id__places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallPlacesOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_call_places_api_v1_calls__call_id__places_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallPlacesWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallPlacesOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Menos plazas que las ocupadas, o cambiadas entretanto por otra persona */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7307,6 +9688,100 @@ export interface operations {
             };
             /** @description Referencia o versión en conflicto */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatReusePolicy"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatReusePolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatReusePolicy"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7990,6 +10465,210 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_history_api_v1_cohorts__cohort_id__email_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationHistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_academic_notification_api_v1_cohorts__cohort_id__email_notifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademicNotificationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationAcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_recovery_api_v1_cohorts__cohort_id__email_notifications_recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationRecoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationHistoryOut"];
+                };
+            };
+            /** @description No request with this reference for the current sender and cohort */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_academic_notification_api_v1_cohorts__cohort_id__email_notifications__message_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationAcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_recipients_api_v1_cohorts__cohort_id__email_recipients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationRecipientOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_topics_api_v1_cohorts__cohort_id__email_topics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {
@@ -8957,6 +11636,71 @@ export interface operations {
             };
         };
     };
+    post_enrollment_withdrawal_api_v1_enrollments__enrollment_id__admission_withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionWithdrawalWrite"];
+            };
+        };
+        responses: {
+            /** @description Ya estaba registrada: se devuelve la primera sin cambiar la salida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentWithdrawalOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentWithdrawalOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una admisión con matrícula activa que se pueda dar de baja */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_assessments_api_v1_enrollments__enrollment_id__assessments_get: {
         parameters: {
             query?: never;
@@ -9346,7 +12090,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9402,7 +12146,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10084,14 +12828,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestList"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10138,14 +12882,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10347,14 +13091,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10455,14 +13199,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationDirectory"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10509,14 +13253,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationIssued"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10612,14 +13356,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationIssued"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10664,14 +13408,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10727,6 +13471,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    put_check_results_api_v1_submissions__submission_id__check_results_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckResultsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -10854,7 +13654,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado */
+            /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10910,7 +13710,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior */
+            /** @description Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior */
             409: {
                 headers: {
                     [name: string]: unknown;

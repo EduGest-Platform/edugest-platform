@@ -12,9 +12,10 @@ from app.core.authz import Principal
 from app.core.db import utcnow
 from app.core.errors import UserFacingError
 from app.modules.catalog.models import Cohort
+from app.modules.learning.access import require_not_withdrawn
 from app.modules.learning.models import Enrollment
 from app.modules.submissions.models import Assignment, Submission
-from app.modules.submissions.schemas import AssignmentWrite, CheckResults, SubmissionOut, SubmissionWrite
+from app.modules.submissions.schemas import AssignmentWrite, CheckResults, CheckResultsWrite, SubmissionOut, SubmissionWrite
 
 
 def _after(instant: datetime, deadline: datetime) -> bool:
@@ -80,6 +81,7 @@ def save_submission(db: Session, p: Principal, assignment: Assignment, enrollmen
         raise UserFacingError(status.HTTP_409_CONFLICT, "assignment_not_published", "La actividad aún no está publicada.")
     query = select(Submission).where(Submission.assignment_id == assignment.id, Submission.enrollment_id == enrollment.id).with_for_update()
     submission = db.scalar(query)
+    require_not_withdrawn(db, enrollment)  # first deliveries and resubmissions alike
     now = utcnow()
     checks = body.check_results.model_dump() if body.check_results else None
     if submission is None:
@@ -113,6 +115,28 @@ def next_check_results(current: dict | None, supplied: dict | None, artifact_cha
     if supplied is not None:
         return supplied
     return None if artifact_changed else current
+
+
+def record_check_results(db: Session, p: Principal, submission: Submission, body: CheckResultsWrite) -> Submission:
+    """KAN-56: stores results on the delivery the teacher saw. The link, dates, author and revision stay as they were.
+
+    Call with a row from lock_submission. Drafts written from earlier results can no longer be edited or published
+    (app/modules/feedback/service.py).
+    """
+    require_not_withdrawn(db, db.get(Enrollment, submission.enrollment_id))
+    if submission.status == "reviewed":
+        raise UserFacingError(status.HTTP_409_CONFLICT, "submission_reviewed",
+                              "Esta entrega ya está revisada, así que sus resultados no se pueden cambiar.")
+    if submission.revision != body.expected_revision:
+        raise UserFacingError(status.HTTP_409_CONFLICT, "stale_review",
+                              "La persona ha vuelto a entregar mientras la revisabas. Recarga la entrega y revisa la versión nueva.")
+    previous = submission.check_results or {}
+    submission.check_results = {"passed": body.passed, "total": body.total}
+    audit.record(db, p, "submission.check_results_recorded", "submission", str(submission.id),
+                 revision=submission.revision, passed=body.passed, total=body.total,
+                 previous_passed=previous.get("passed"), previous_total=previous.get("total"))
+    db.commit()
+    return submission
 
 
 def lock_submission(db: Session, submission_id) -> Submission:

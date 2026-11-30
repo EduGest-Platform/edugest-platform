@@ -33,6 +33,7 @@ function endSession() {
 
 /** sessionStorage: one session per tab, so two tabs can act as two different users. */
 export const tokenStore = {
+  generation: () => sessionGeneration,
   get: () => sessionStorage.getItem(TOKEN_KEY),
   set: (t: string) => {
     sessionStorage.setItem(TOKEN_KEY, t)

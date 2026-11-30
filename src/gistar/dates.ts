@@ -34,3 +34,10 @@ export const fmtMonth = (d: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 export const fmtDateTime = (dt: string) => `${fmtShort(dt)} · ${timeOf(dt)}`
+
+// Keep defaults for untranslated screens and use the chosen language on localized screens.
+const englishDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const englishShort = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+export const localizedDay = (d: string, language: 'es' | 'en') => (language === 'en' ? englishDay : fDay).format(utc(d))
+export const localizedShort = (d: string, language: 'es' | 'en') => (language === 'en' ? englishShort : fShort).format(utc(d))
