@@ -113,7 +113,7 @@ function LookupField({ id, label, hint, error, children }: {
       <label htmlFor={id} className="text-sm font-semibold text-ink">{label} <span className="font-normal text-muted">{t('(obligatorio)', '(required)')}</span></label>
       {children}
       {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
-      {error && <p id={`${id}-error`} className="text-sm font-medium text-[#8a2a10]">{error}</p>}
+      {error && <p id={`${id}-error`} className="text-sm font-medium text-warning-text">{error}</p>}
     </div>
   )
 }
