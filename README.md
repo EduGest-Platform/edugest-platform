@@ -76,6 +76,60 @@ flowchart LR
 
 [Arquitectura y contratos / Architecture and contracts](docs/02-arquitectura-y-contratos.md) · [Contrato OpenAPI / OpenAPI contract](contracts/openapi.json)
 
+## Cómo funciona EduGest / How EduGest works
+
+### Del catálogo a la matrícula / From catalogue to enrolment
+
+```mermaid
+flowchart TD
+    Catalog["Catálogo público<br/>Public catalogue"] --> Apply["Inscripción sin cuenta<br/>Apply without an account"]
+    Apply --> Preselection["Preselección y revisión de requisitos<br/>Preselection and requirements review"]
+    Preselection -->|Invitación / Invitation| Selection["Evaluación y deliberación<br/>Assessment and deliberation"]
+    Selection --> Decision{"Decisión humana<br/>Human decision"}
+    Decision -->|Admitida / Admitted| Enrolment["Matrícula en una cohorte<br/>Cohort enrolment"]
+    Decision -->|En espera / Waitlisted| Waitlist["Lista de espera<br/>Waiting list"]
+    Decision -->|No admitida / Not admitted| Outcome["Resultado de selección<br/>Selection outcome"]
+    Waitlist -->|Plaza disponible y nueva revisión / Seat available and reviewed again| Decision
+```
+
+### Seguimiento académico / Academic follow-up
+
+```mermaid
+flowchart TD
+    Cohort["Matrícula en una cohorte<br/>Cohort enrolment"] --> Attendance["Registro de asistencia<br/>Attendance records"]
+    Cohort --> Deliveries["Entregas y revisión docente<br/>Submissions and teacher review"]
+    Cohort --> Competencies["Evaluación de competencias<br/>Competency assessment"]
+    Attendance --> Progress["Consulta del progreso<br/>Progress overview"]
+    Deliveries --> Progress
+    Competencies --> Progress
+    Progress --> Support["Acompañamiento por el equipo docente<br/>Support from teaching staff"]
+```
+
+### Consulta al asistente documental / Asking the document assistant
+
+```mermaid
+flowchart TD
+    Question["Pregunta sobre el curso<br/>Course question"] --> Scope{"¿Sesión y ámbito autorizados?<br/>Valid session and scope?"}
+    Scope -->|No| Denied["Acceso denegado<br/>Access denied"]
+    Scope -->|Sí / Yes| Search["Consulta de fuentes autorizadas y vigentes<br/>Search authorised, current sources"]
+    Search --> Found{"¿Hay evidencia suficiente?<br/>Enough evidence?"}
+    Found -->|Sí / Yes| Cited["Respuesta extractiva con citas<br/>Extractive answer with citations"]
+    Found -->|No| NoSource["Indica que no consta<br/>Reports that no source was found"]
+```
+
+### Acceso a los datos en modo servidor / Data access in server mode
+
+```mermaid
+flowchart TD
+    Request["Solicitud desde la web<br/>Request from the web app"] --> Session{"¿Sesión válida?<br/>Valid session?"}
+    Session -->|No| SignIn["401 · Iniciar sesión<br/>Sign in"]
+    Session -->|Sí / Yes| Permission{"¿Permiso y ámbito correctos?<br/>Allowed permission and scope?"}
+    Permission -->|No| Forbidden["403 · Acceso denegado<br/>Access denied"]
+    Permission -->|Sí / Yes| Process["FastAPI ejecuta la operación autorizada<br/>FastAPI runs the authorised operation"]
+```
+
+[Manuales por rol / Role manuals](docs/manuals/KAN-220-roles.md) · [Estados y permisos / States and permissions](docs/data/state-boundaries.md)
+
 ## Carpetas / Repository layout
 
 | Ruta / Path | Contenido / Contents |
