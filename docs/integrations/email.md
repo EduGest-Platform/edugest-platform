@@ -32,9 +32,9 @@ EN — Enabling the queue does not enable delivery. The worker requires a separa
 
 ### Migration coordination / Coordinación de migraciones
 
-ES — Orden propuesto: integrar #278 antes de #276. Al preparar #276 contra el nuevo `dev`, unir ambas cabezas de Alembic, regenerar OpenAPI y el cliente y verificar upgrade, drift y downgrade en PostgreSQL desechable.
+ES — Zoom (#276) se integró primero en `dev`. La revisión `0030_merge_email_zoom` une las ramas de migraciones de correo y Zoom conservando sus revisiones anteriores.
 
-EN — Proposed order: integrate #278 before #276. When preparing #276 against the updated `dev`, join both Alembic heads, regenerate OpenAPI and the client, and verify upgrade, drift and downgrade on disposable PostgreSQL.
+EN — Zoom (#276) landed in `dev` first. Revision `0030_merge_email_zoom` joins the email and Zoom migration branches while preserving their earlier revisions.
 
 
 ### Delivery eligibility and idempotency / Elegibilidad e idempotencia

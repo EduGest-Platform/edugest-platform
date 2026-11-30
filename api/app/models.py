@@ -18,3 +18,4 @@ from app.modules.staff.models import AccessChangeRequest, Invitation, StaffProfi
 from app.modules.discussions.models import DiscussionComment, DiscussionThread  # noqa: F401
 from app.modules.feedback.models import FeedbackDraft  # noqa: F401
 from app.modules.email.models import EmailOutbox  # noqa: F401
+from app.modules.zoom.models import ZoomMeeting, ZoomNotesVersion, ZoomProvisioningIntent  # noqa: F401

@@ -39,6 +39,8 @@ jobs:
         run: python -m unittest discover -s e2e/tests -v
       - name: Public catalogue outcome regressions (KAN-227)
         run: node --test e2e/tests/test_public_catalog_outcome.mjs
+      - name: Demo rehearsal process cleanup (KAN-221)
+        run: node --test e2e/tests/test_rehearsal_stage.mjs
       - name: Disposable synthetic environment
         run: |
           DB_PASS=$(openssl rand -hex 24)
