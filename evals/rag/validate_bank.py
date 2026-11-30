@@ -8,7 +8,8 @@ Checks that the bank can be trusted before measuring the assistant with it:
   - every must_include group has at least one alternative that appears in the expected document.
 
 Usage, from the repository root (standard library only):
-    python evals/rag/validate_bank.py
+    python evals/rag/validate_bank.py                                     # the main bank
+    python evals/rag/validate_bank.py evals/rag/questions_holdout.jsonl   # another bank (KAN-188)
 """
 
 from __future__ import annotations
@@ -52,12 +53,13 @@ def main() -> int:
     cohorts = {d["cohort"] for d in corpus}
 
     questions = []
-    for n, line in enumerate((ROOT / "questions.jsonl").read_text(encoding="utf-8").splitlines(), start=1):
+    bank_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "questions.jsonl"
+    for n, line in enumerate(bank_path.read_text(encoding="utf-8").splitlines(), start=1):
         if line.strip():
             try:
                 questions.append(json.loads(line))
             except json.JSONDecodeError as exc:
-                errors.append(f"questions.jsonl line {n}: invalid JSON ({exc.msg})")
+                errors.append(f"{bank_path.name} line {n}: invalid JSON ({exc.msg})")
 
     ids = [q.get("id") for q in questions]
     for dup in [i for i, c in Counter(ids).items() if c > 1]:
@@ -103,7 +105,7 @@ def main() -> int:
             errors.append(f"{doc_id}: marked obsolete but would be current on {EVAL_DATE}")
 
     split = Counter(q.get("type") for q in questions)
-    print(f"Corpus: {len(docs)} documents · Questions: {len(questions)} · Reference date: {EVAL_DATE}")
+    print(f"Corpus: {len(docs)} documents · Bank: {bank_path.name} · Questions: {len(questions)} · Reference date: {EVAL_DATE}")
     print("Split: " + ", ".join(f"{t} {c}" for t, c in sorted(split.items())))
     for error in errors:
         print(f"[FAIL] {error}")
