@@ -7,9 +7,11 @@ import pytest
 from sqlalchemy import func, select
 
 from app.core.config import settings
+from app.core.db import utcnow
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Call, Cohort
 from app.modules.identity.models import RoleAssignment, User
+from app.modules.staff.models import AccessChangeRequest, StaffProfile
 from tests.conftest import ADMIN, CAPT_IA, CODER, COORD, DOCENTE, SEL_IA, login, new_application
 
 ADMIN_URL = "/api/v1/admin"
@@ -119,10 +121,72 @@ def test_two_administrators_removing_each_other_leave_one(client, db):
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda pair: client.delete(f"{ADMIN_URL}/roles/{pair[0]}", headers=pair[1]),
                                 zip(rows, (first, second))))
-    assert sorted(r.status_code for r in results).count(204) <= 1
+    assert sorted(r.status_code for r in results) in ([204, 403], [204, 409]), [r.text for r in results]
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(RoleAssignment).where(
-        RoleAssignment.role == "admin", RoleAssignment.revoked_at.is_(None))) >= 1
+        RoleAssignment.role == "admin", RoleAssignment.revoked_at.is_(None))) == 1
+
+
+def test_two_administrators_deactivating_each_other_leave_one(client, db):
+    assert grant(client, db, ADMIN, COORD, "admin", "global", None).status_code == 204
+    first, second = login(client, ADMIN), login(client, COORD)
+    targets = uid(db, COORD), uid(db, ADMIN)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(
+            lambda pair: client.put(f"{ADMIN_URL}/people/{pair[0]}/active", headers=pair[1], json={"is_active": False}),
+            zip(targets, (first, second))))
+    codes = sorted(r.status_code for r in results)
+    assert codes[0] == 204 and codes[1] in (401, 403, 409), [r.text for r in results]
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(User).where(
+        User.email.in_([ADMIN, COORD]), User.is_active)) == 1
+
+
+def test_deactivating_the_only_teacher_of_a_cohort_is_refused(client, db):
+    path = f"{ADMIN_URL}/people/{uid(db, DOCENTE)}/active"
+    refused(client.put(path, headers=login(client, ADMIN), json={"is_active": False}), 409, "last_teacher")
+    assert client.get("/api/v1/auth/me", headers=login(client, DOCENTE)).status_code == 200
+
+
+def test_removing_a_requested_role_closes_the_request_too(client, db):
+    row = db.scalars(select(RoleAssignment).join(User, User.id == RoleAssignment.user_id).where(
+        User.email == SEL_IA, RoleAssignment.role == "seleccion")).one()
+    administrator, reviewer = uuid.UUID(uid(db, ADMIN)), uuid.UUID(uid(db, COORD))
+    profile = StaffProfile(user_id=row.user_id, created_by=administrator, state="active")
+    db.add(profile)
+    db.flush()
+    request = AccessChangeRequest(
+        staff_profile_id=profile.id, requested_role=row.role, scope_type=row.scope_type, scope_id=row.scope_id,
+        state="applied", requested_by=administrator, reviewed_by=reviewer, reviewed_at=utcnow(),
+        applied_assignment_id=row.id)
+    db.add(request)
+    db.commit()
+    assert client.delete(f"{ADMIN_URL}/roles/{row.id}", headers=login(client, ADMIN)).status_code == 204
+    db.expire_all()
+    assert db.get(AccessChangeRequest, request.id).state == "revoked"
+
+
+# Everybody who is not a global manager, on every access write.
+OUTSIDERS = [CAPT_IA, SEL_IA, DOCENTE, CODER, None]
+
+
+@pytest.mark.parametrize("who", OUTSIDERS)
+def test_only_a_manager_can_change_access(client, db, who):
+    headers = login(client, who) if who else {}
+    target, row = uid(db, COORD), assignment_id(db, COORD, "coordinacion")
+    before, users = active_roles(db), db.scalar(select(func.count()).select_from(User))
+    attempts = [
+        client.post(f"{ADMIN_URL}/people/{target}/roles", headers=headers,
+                    json={"role": "seleccion", "scope_type": "global", "scope_id": None}),
+        client.delete(f"{ADMIN_URL}/roles/{row}", headers=headers),
+        client.put(f"{ADMIN_URL}/people/{target}/active", headers=headers, json={"is_active": False}),
+        client.post(f"{ADMIN_URL}/people", headers=headers, json=NEW_PERSON),
+        client.post(f"{ADMIN_URL}/cohorts", headers=headers, json={
+            "call_id": "CONV-IA-2027A", "nombre": "No debe crearse", "inicio": "2027-03-01", "fin": "2027-07-30"}),
+    ]
+    assert [r.status_code for r in attempts] == [403 if who else 401] * len(attempts), [r.text for r in attempts]
+    db.expire_all()
+    assert active_roles(db) == before and db.scalar(select(func.count()).select_from(User)) == users
 
 
 @pytest.mark.parametrize(("role", "scope_type", "scope_id", "status", "code"), [
@@ -203,9 +267,37 @@ def create(client, who, what, body):
     return client.post(f"{ADMIN_URL}/{what}", headers=login(client, who), json=body)
 
 
+def publish(client, who, call_id="CONV-IA27B", version=1):
+    return client.put(f"/api/v1/calls/{call_id}/publication", headers=login(client, who),
+                      json={"state": "published", "expected_version": version})
+
+
+def test_coordination_cannot_publish_through_the_panel(client, db):
+    before = db.scalar(select(func.count()).select_from(Call))
+    refused(create(client, COORD, "calls", CALL), 403)
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(Call)) == before
+
+
+def test_coordination_prepares_a_draft_and_administration_publishes_it(client, db):
+    assert create(client, COORD, "calls", {**CALL, "publish": False}).status_code == 201
+    refused(publish(client, COORD), 403)
+    assert publish(client, ADMIN).status_code == 200
+
+
+def test_publishing_from_the_panel_leaves_the_usual_record(client, db):
+    assert create(client, ADMIN, "calls", CALL).status_code == 201
+    db.expire_all()
+    call = db.get(Call, "CONV-IA27B")
+    assert call.publication_state == "published" and call.publication_version == 2
+    assert db.scalar(select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == "catalog.publication_changed", AuditEvent.target_id == "CONV-IA27B")) == 1
+
+
 @pytest.mark.parametrize("who", [ADMIN, COORD])
 def test_a_new_call_and_cohort_can_be_used_from_application_to_vote(client, db, who):
-    assert create(client, who, "calls", CALL).json() == {"id": "CONV-IA27B"}
+    assert create(client, who, "calls", {**CALL, "publish": False}).json() == {"id": "CONV-IA27B"}
+    assert publish(client, ADMIN).status_code == 200
     cohort = create(client, who, "cohorts", {"call_id": "CONV-IA27B", "nombre": "Cohorte sintética",
                                              "inicio": "2027-03-01", "fin": "2027-07-30"})
     assert cohort.json() == {"id": "COH-IA27B"}, cohort.text

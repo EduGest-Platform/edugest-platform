@@ -126,7 +126,7 @@ export function CoderProfile() {
                           {fmtDay(cur.fecha)}
                           {delta !== null && (
                             <span className="inline-flex items-center gap-0.5">
-                              {delta > 0 ? <TrendingUp className="size-3.5 text-teal-700" aria-hidden /> : delta < 0 ? <TrendingDown className="size-3.5 text-amber-700" aria-hidden /> : <Minus className="size-3.5" aria-hidden />}
+                              {delta > 0 ? <TrendingUp className="size-3.5 text-positive" aria-hidden /> : delta < 0 ? <TrendingDown className="size-3.5 text-caution" aria-hidden /> : <Minus className="size-3.5" aria-hidden />}
                               {prev && `desde N${prev.nivel}`}
                             </span>
                           )}

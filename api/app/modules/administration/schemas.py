@@ -95,7 +95,7 @@ class CallCreate(_Input):
     opens_on: date
     closes_on: date
     plazas: int = Field(ge=1, le=500)
-    publish: bool = Field(default=False, description="Publicada: aparece en el catálogo y admite inscripciones")
+    publish: bool = Field(default=False, description="Solo Administración. Aparece en el catálogo y admite inscripciones")
 
     @model_validator(mode="after")
     def _dates(self) -> "CallCreate":
@@ -136,6 +136,7 @@ class CallSetupOut(BaseModel):
     plazas: int
     estado: str
     published: bool
+    publication_version: int = Field(description="Versión que hay que enviar para publicar sin pisar otro cambio")
     requirements: int
     selectors: int = Field(description="Personas que pueden votar la admisión")
     quorum: int
@@ -151,6 +152,7 @@ class SetupOut(BaseModel):
     programs: list[SetupProgramOut]
     calls: list[CallSetupOut]
     can_define_requirements: bool
+    can_publish: bool = Field(description="Solo Administración publica convocatorias")
 
 
 class CreatedOut(BaseModel):

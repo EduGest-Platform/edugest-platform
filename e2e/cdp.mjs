@@ -116,6 +116,12 @@ export async function newBrowser() {
     tab: () => pressKey('Tab', 9),
     enter: () => pressKey('Enter', 13, '\r'),
     escape: () => pressKey('Escape', 27),
+    emulateColorScheme: async (scheme) => {
+      const result = await send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-color-scheme', value: scheme }],
+      }, s)
+      if (result.error) throw new Error(result.error.message)
+    },
     emulateMotion: async (width, height, reducedMotion) => {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, s)
       await send('Emulation.setEmulatedMedia', {
@@ -130,6 +136,11 @@ export async function newBrowser() {
     },
     goto: async (url) => {
       await send('Page.navigate', { url }, s)
+      await sleep(1500)
+    },
+    reload: async () => {
+      const result = await send('Page.reload', {}, s)
+      if (result.error) throw new Error(result.error.message)
       await sleep(1500)
     },
     text: () => ev('document.body.innerText'),

@@ -10,10 +10,10 @@
 
 **Acceso en la web.** La pantalla de acceso solo ofrecía una lista fija. Se añade «Otra cuenta sintética…».
 
-**Límites y riesgos.**
+**Límites.**
 
 - No existe cambio ni recuperación de contraseña. El correo pide cambiarla y dice que aún no está disponible (decisión PO 30/11/2026: en la demo solo se avisa). No hay cambio obligatorio.
-- La contraseña provisional es la misma para todos los coders de demo: quien la vea puede entrar como cualquiera de ellos. La API se niega a arrancar si coincide con la del personal.
+- La contraseña provisional es solo de demostración y distinta de la del personal; no sirve para personas reales.
 - Quitar o cambiar la variable no desactiva las cuentas ya creadas, y no hay pantalla para desactivarlas.
 - El nombre del correo viene del formulario público: se deja en una línea, pero el personal debe leerlo antes de usarlo.
 - No es el alta de producto ni sustituye D2. Sin migración. No comprobado en staging.
@@ -28,4 +28,4 @@
 
 **Web sign-in.** The screen only offered a fixed list; it now has "Another synthetic account…".
 
-**Limits and risks.** There is no password change or recovery: the message asks for a change and says it is not available yet (PO decision: warn only for the demo). The provisional password is shared by every demo learner, so anyone who sees it can sign in as any of them. The API refuses to start if it equals the staff password. Unsetting or changing the setting does not deactivate accounts already created, and there is no screen to do it. The name in the message comes from the public form: it is kept on one line, but staff should read it. This is not the product sign-up and does not replace D2. No migration. Not verified on staging.
+**Limits.** There is no password change or recovery: the message asks for a change and says it is not available yet (PO decision: warn only for the demo). The provisional password is for demonstration only, differs from the staff one and is not meant for real people. Unsetting or changing the setting does not deactivate accounts already created, and there is no screen to do it. The name in the message comes from the public form: it is kept on one line, but staff should read it. This is not the product sign-up and does not replace D2. No migration. Not verified on staging.

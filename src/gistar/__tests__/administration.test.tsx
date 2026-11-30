@@ -20,7 +20,8 @@ const data: Schemas['PeopleOut'] = {
 
 const call = (over: Partial<CallSetup> = {}): CallSetup => ({
   id: 'C1', program_id: 'P', nombre: 'Convocatoria sintética', code: 'IA27B', opens_on: '2026-11-01',
-  closes_on: '2027-01-31', plazas: 20, estado: 'abierta', published: true, requirements: 2, selectors: 3, quorum: 2,
+  closes_on: '2027-01-31', plazas: 20, estado: 'abierta', published: true, publication_version: 2, requirements: 2,
+  selectors: 3, quorum: 2,
   cohorts: [{ id: 'COH', nombre: 'Cohorte', inicio: '2027-03-01', fin: '2027-07-30', teachers: ['Docente'] }],
   ...over,
 })
@@ -38,6 +39,16 @@ describe('finding people', () => {
 describe('what a call still lacks', () => {
   it('says nothing about a call that can go all the way', () => {
     expect(callWarnings(call())).toEqual([])
+  })
+
+  it('offers publishing a draft to administration only', () => {
+    const draft = call({ published: false })
+    const item = (canPublish: boolean) => renderToStaticMarkup(
+      <ul><CallItem call={draft} programName="IA" canDefineRequirements={false} canPublish={canPublish}
+        onSaved={async () => {}} /></ul>)
+    expect(item(true)).toContain('Publicar convocatoria')
+    expect(item(false)).toContain('La publica Administración.')
+    expect(item(false)).not.toContain('Publicar convocatoria')
   })
 
   it('warns about the gap that blocked the Data call: not enough people to vote', () => {
@@ -86,7 +97,7 @@ describe('access panel', () => {
 
 describe('training setup', () => {
   const render = (canDefine: boolean) => renderToStaticMarkup(
-    <ul><CallItem call={call({ requirements: 0 })} programName="IA" canDefineRequirements={canDefine} onSaved={async () => {}} /></ul>,
+    <ul><CallItem call={call({ requirements: 0 })} programName="IA" canDefineRequirements={canDefine} canPublish={canDefine} onSaved={async () => {}} /></ul>,
   )
 
   it('lists what is missing and offers requirements only to administration', () => {

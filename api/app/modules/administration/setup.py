@@ -18,6 +18,9 @@ from app.modules.administration.schemas import (
     SetupOut,
 )
 from app.modules.catalog.models import Call, Cohort, Program
+from app.modules.catalog.publication_policy import require_publication_admin, require_publishable
+from app.modules.catalog.publication_schemas import PublicationUpdate
+from app.modules.catalog.publication_service import update_publication
 from app.modules.identity.models import RoleAssignment, User
 from app.modules.requirements.models import CallRequirement
 
@@ -36,7 +39,8 @@ def read_setup(db: Session, actor: Principal) -> SetupOut:
     calls = [_call_out(call, requirements.get(call.id, 0), staff, cohorts.get(call.id, []))
              for call in db.scalars(select(Call).order_by(Call.opens_on.desc(), Call.id))]
     return SetupOut(programs=[SetupProgramOut(id=p.id, nombre=p.nombre) for p in programs], calls=calls,
-                    can_define_requirements=actor.can("requirements.configure", Scope()))
+                    can_define_requirements=actor.can("requirements.configure", Scope()),
+                    can_publish=actor.can("catalog.publish", Scope()))
 
 
 def _active_staff(db: Session) -> list[Principal]:
@@ -53,6 +57,7 @@ def _call_out(call: Call, requirements: int, staff: list[Principal], cohorts: li
     return CallSetupOut(
         id=call.id, program_id=call.program_id, nombre=call.nombre, code=call.codigo_prefix, opens_on=call.opens_on,
         closes_on=call.closes_on, plazas=call.plazas, estado=call.estado, published=call.publication_state == "published",
+        publication_version=call.publication_version,
         requirements=requirements, selectors=sum(1 for person in staff if person.can("selection.decide", scope)),
         quorum=call.selection_quorum,
         cohorts=[SetupCohortOut(id=c.id, nombre=c.nombre, inicio=c.inicio, fin=c.fin, teachers=sorted(
@@ -85,6 +90,9 @@ def create_program(db: Session, actor: Principal, body: ProgramCreate) -> Create
 
 def create_call(db: Session, actor: Principal, body: CallCreate) -> CreatedOut:
     require_manager(actor)
+    # Publishing keeps its own rule, whatever screen asks for it. Checked first so a refusal creates nothing.
+    if body.publish:
+        require_publication_admin(actor)
     if db.get(Program, body.program_id) is None:
         raise not_found("program_not_found", "No encontramos ese programa.")
     message = "Ya existe una convocatoria con ese código. Elige otro."
@@ -94,8 +102,15 @@ def create_call(db: Session, actor: Principal, body: CallCreate) -> CreatedOut:
         raise conflict("already_exists", message)
     row = Call(id=call_id, program_id=body.program_id, nombre=body.nombre, codigo_prefix=body.code,
                opens_on=body.opens_on, closes_on=body.closes_on, plazas=body.plazas, estado="abierta",
-               publication_state="published" if body.publish else "draft")
-    return _save(db, actor, row, "setup.call_created", "call", message)
+               publication_state="draft")
+    if body.publish:
+        require_publishable(row)
+    created = _save(db, actor, row, "setup.call_created", "call", message)
+    if body.publish:
+        # The catalogue service checks completeness, moves the version and records who published.
+        update_publication(db, actor, created.id,
+                           PublicationUpdate(state="published", expected_version=row.publication_version))
+    return created
 
 
 def create_cohort(db: Session, actor: Principal, body: CohortCreate) -> CreatedOut:

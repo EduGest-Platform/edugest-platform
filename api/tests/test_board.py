@@ -91,6 +91,58 @@ def test_a_teacher_still_cannot_open_the_dossier_or_mark_or_vote(client, db):
     vote(client, receipt, DOCENTE, "no_admitida", 403)
 
 
+def test_the_limit_never_hides_a_card_the_caller_may_see(client, monkeypatch):
+    mine = apply(client)
+    for number in range(2):  # newer applications of the other call, outside this recruiter's scope
+        response = client.post("/api/v1/applications", json=new_application(
+            email=f"newer.{number}@example.test", call_id="CONV-DATA-2027A"))
+        assert response.status_code == 201, response.text
+    monkeypatch.setattr("app.modules.board.service.CARD_LIMIT", 1)
+    assert list(board(client, CAPT_IA)) == [mine["codigo"]]
+
+
+@pytest.mark.parametrize("who", [CAPT_DATA, CODER, None])
+def test_nobody_outside_the_scope_writes_on_a_card(client, who):
+    receipt = apply(client)
+    headers = login(client, who) if who else {}
+    attempts = [
+        client.put(card_url(receipt, "marks/tal_vez"), headers=headers, json={"detail": "Synthetic"}),
+        client.delete(card_url(receipt, "marks/tal_vez"), headers=headers),
+        client.put(card_url(receipt, "labels"), headers=headers, json={"labels": ["pendiente_de_llamada"]}),
+        client.post(card_url(receipt, "observations"), headers=headers,
+                    json={"body": "Synthetic", "opinion": "a_favor"}),
+        client.get(card_url(receipt, "observations"), headers=headers),
+        client.post(card_url(receipt, "presence"), headers=headers),
+    ]
+    expected = {401} if who is None else {403, 404}
+    assert {r.status_code for r in attempts} <= expected, [r.status_code for r in attempts]
+    assert board(client, CAPT_IA)[receipt["codigo"]]["observations"] == 0
+
+
+def test_a_teacher_cannot_label_or_remove_marks(client):
+    receipt = apply(client)
+    invite(client, receipt)
+    mark(client, receipt, SEL_IA)
+    teacher = login(client, DOCENTE)
+    assert client.put(card_url(receipt, "labels"), headers=teacher,
+                      json={"labels": ["pendiente_de_llamada"]}).status_code == 403
+    assert client.delete(card_url(receipt, "marks/tal_vez"), headers=teacher).status_code == 403
+    assert board(client, CAPT_IA)[receipt["codigo"]]["column"] == "tal_vez"
+
+
+def test_coordination_moves_cards_without_opening_the_dossier_or_changing_the_stage(client, db):
+    receipt = apply(client)
+    card = board(client, COORD)[receipt["codigo"]]
+    assert card["can_edit"] and not card["can_open_dossier"]
+    assert mark(client, receipt, COORD).status_code == 204
+    assert board(client, COORD)[receipt["codigo"]]["column"] == "tal_vez"
+    assert client.delete(card_url(receipt, "marks/tal_vez"), headers=login(client, COORD)).status_code == 204
+    assert board(client, COORD)[receipt["codigo"]]["column"] == "aspirantes"
+    db.expire_all()
+    assert db.get(Application, uuid.UUID(receipt["id"])).stage == "enviada"
+    assert client.get(f"/api/v1/applications/{receipt['id']}", headers=login(client, COORD)).status_code == 403
+
+
 @pytest.mark.parametrize("who", [CODER])
 def test_a_person_account_has_no_board(client, who):
     assert client.get("/api/v1/board", headers=login(client, who)).status_code == 403

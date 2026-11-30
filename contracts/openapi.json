@@ -2174,7 +2174,7 @@
           },
           "publish": {
             "default": false,
-            "description": "Publicada: aparece en el catálogo y admite inscripciones",
+            "description": "Solo Administración. Aparece en el catálogo y admite inscripciones",
             "title": "Publish",
             "type": "boolean"
           }
@@ -2552,6 +2552,11 @@
             "title": "Program Id",
             "type": "string"
           },
+          "publication_version": {
+            "description": "Versión que hay que enviar para publicar sin pisar otro cambio",
+            "title": "Publication Version",
+            "type": "integer"
+          },
           "published": {
             "title": "Published",
             "type": "boolean"
@@ -2580,6 +2585,7 @@
           "plazas",
           "estado",
           "published",
+          "publication_version",
           "requirements",
           "selectors",
           "quorum",
@@ -8786,6 +8792,11 @@
             "title": "Can Define Requirements",
             "type": "boolean"
           },
+          "can_publish": {
+            "description": "Solo Administración publica convocatorias",
+            "title": "Can Publish",
+            "type": "boolean"
+          },
           "programs": {
             "items": {
               "$ref": "#/components/schemas/SetupProgramOut"
@@ -8797,7 +8808,8 @@
         "required": [
           "programs",
           "calls",
-          "can_define_requirements"
+          "can_define_requirements",
+          "can_publish"
         ],
         "title": "SetupOut",
         "type": "object"

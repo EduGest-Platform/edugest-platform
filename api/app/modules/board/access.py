@@ -9,11 +9,14 @@ This does not give anybody access to dossiers: that is still `applications.read`
 
 from dataclasses import dataclass
 
+from sqlalchemy import ColumnElement, false, or_, true
+
 from app.core.authz import Principal, Scope
+from app.modules.admissions.models import Application
 from app.modules.catalog.models import Call
 
 TEAM_ROLES = {"admin", "coordinacion", "captacion", "seleccion"}
-# Coordination follows the board but does not move cards: marks belong to those who work the dossiers.
+# Coordination moves cards too (PO decision 30/11/2026). Moving a card is a mark: it never opens a dossier or decides.
 EDITOR_ROLES = {"admin", "coordinacion", "captacion", "seleccion"}
 SELECTION_STAGES = ("convocada", "evaluacion_en_curso", "pendiente_decision_humana")
 
@@ -54,6 +57,25 @@ def card_access(principal: Principal, call: Call, stage: str) -> CardAccess | No
     if stage in SELECTION_STAGES and any(a.role == "docente" for a in principal.assignments):
         return CardAccess(full=False)
     return None
+
+
+def visible_cards(principal: Principal) -> ColumnElement[bool]:
+    """The same rule as card_access, as a database filter: a limit must only ever cut cards the caller may see."""
+    if not is_staff(principal):
+        return false()
+    conditions: list[ColumnElement[bool]] = []
+    for assignment in principal.assignments:
+        if assignment.role == "docente":
+            conditions.append(Application.stage.in_(SELECTION_STAGES))
+        if assignment.role not in TEAM_ROLES:
+            continue
+        if assignment.scope_type == "global":
+            return true()
+        if assignment.scope_type == "program":
+            conditions.append(Call.program_id == assignment.scope_id)
+        if assignment.scope_type == "call":
+            conditions.append(Call.id == assignment.scope_id)
+    return or_(false(), *conditions)
 
 
 def can_edit(principal: Principal, call: Call) -> bool:

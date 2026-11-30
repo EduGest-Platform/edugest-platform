@@ -3166,7 +3166,7 @@ export interface components {
             program_id: string;
             /**
              * Publish
-             * @description Publicada: aparece en el catálogo y admite inscripciones
+             * @description Solo Administración. Aparece en el catálogo y admite inscripciones
              * @default false
              */
             publish: boolean;
@@ -3350,6 +3350,11 @@ export interface components {
             plazas: number;
             /** Program Id */
             program_id: string;
+            /**
+             * Publication Version
+             * @description Versión que hay que enviar para publicar sin pisar otro cambio
+             */
+            publication_version: number;
             /** Published */
             published: boolean;
             /** Quorum */
@@ -6016,6 +6021,11 @@ export interface components {
             calls: components["schemas"]["CallSetupOut"][];
             /** Can Define Requirements */
             can_define_requirements: boolean;
+            /**
+             * Can Publish
+             * @description Solo Administración publica convocatorias
+             */
+            can_publish: boolean;
             /** Programs */
             programs: components["schemas"]["SetupProgramOut"][];
         };

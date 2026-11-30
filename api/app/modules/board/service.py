@@ -12,7 +12,7 @@ from app.core.db import utcnow
 from app.core.errors import UserFacingError
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.audit.models import AuditEvent
-from app.modules.board.access import SELECTION_STAGES, CardAccess, can_edit, card_access, has_board
+from app.modules.board.access import SELECTION_STAGES, CardAccess, can_edit, card_access, has_board, visible_cards
 from app.modules.board.models import (
     ApplicationLabel,
     ApplicationMark,
@@ -62,7 +62,8 @@ def read_board(db: Session, actor: Principal) -> BoardOut:
     rows = db.execute(
         select(Application, Call, Person.display_name)
         .join(Call, Call.id == Application.call_id).join(Person, Person.id == Application.person_id)
-        .where(Application.stage != "retirada").order_by(Application.created_at.desc()).limit(CARD_LIMIT)
+        .where(Application.stage != "retirada", visible_cards(actor))
+        .order_by(Application.created_at.desc()).limit(CARD_LIMIT)
     ).all()
     visible = [(application, call, name, access) for application, call, name in rows
                if (access := card_access(actor, call, application.stage))]

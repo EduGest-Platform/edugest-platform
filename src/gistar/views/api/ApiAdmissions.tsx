@@ -1,3 +1,4 @@
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { CircleCheck, RefreshCw, Search, Send } from 'lucide-react'
 import { api, type Schemas } from '../../../shared/api/client'
@@ -81,6 +82,8 @@ function useCalls(estado?: 'abierta') {
 
 /** Public inscription form (also used by a logged-in aspirant). Creates or reuses the Person record. */
 export function InscriptionForm({ onViewApplications, initialCallId }: { onViewApplications?: () => void; initialCallId?: string }) {
+  const language = useLanguage()
+  const t = useTranslation()
   const { me, refresh } = useApiSession()
   const { calls, loading: callsLoading, error: callsError, retry: retryCalls } = useCalls('abierta')
   const empty = () => ({ call_id: initialCallId ?? '', nombre: me?.display_name ?? '', email: me?.email ?? '', motivacion: '', disponibilidad: 'Mañana' as 'Mañana' | 'Tarde' | 'Flexible', acepta: false })
@@ -122,15 +125,15 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
 
   if (receipt)
     return (
-      <div className="grid gap-3">
+      <div lang={language} className="grid gap-3">
         <div ref={feedbackRef} tabIndex={-1} data-application-feedback>
           <Notice live="polite">
-            <CircleCheck className="mr-1 inline size-4 align-[-3px] text-teal-700" aria-hidden />
-            Candidatura recibida con el código <b className="font-mono">{receipt.codigo}</b>. Queda registrada en el historial.
+            <CircleCheck className="mr-1 inline size-4 align-[-3px]" aria-hidden />
+            {t('Candidatura recibida con el código', 'Application received with code')} <b className="font-mono">{receipt.codigo}</b>. {t('Queda registrada en el historial.', 'The application is recorded in your history.')}
           </Notice>
         </div>
         <div className="flex flex-wrap gap-2">
-          {onViewApplications && <Button onClick={onViewApplications}>Ir a Mi candidatura</Button>}
+          {onViewApplications && <Button onClick={onViewApplications}>{t('Ir a Mi candidatura', 'Go to My application')}</Button>}
           <Button
             variant="ghost"
             onClick={() => {
@@ -138,63 +141,63 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
               setF({ ...empty(), call_id: f.call_id })
             }}
           >
-            Enviar otra candidatura
+            {t('Enviar otra candidatura', 'Send another application')}
           </Button>
         </div>
       </div>
     )
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <Field label="Convocatoria" htmlFor="ins-call">
+    <form lang={language} onSubmit={submit} className="grid gap-4">
+      <Field label={t('Convocatoria', 'Intake')} htmlFor="ins-call">
         <select id="ins-call" className={inputCls} value={callId} onChange={(e) => setF({ ...f, call_id: e.target.value })} disabled={callsLoading || !calls.length || !!initialCallId} required>
-          {!calls.length && <option value="">Selecciona una convocatoria</option>}
+          {!calls.length && <option value="">{t('Selecciona una convocatoria', 'Select an intake')}</option>}
           {calls.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.nombre} · {c.plazas} plazas
+              {c.nombre} · {c.plazas} {t('plazas', 'places')}
             </option>
           ))}
         </select>
       </Field>
-      {callsLoading && <Notice live="polite">Cargando convocatorias…</Notice>}
+      {callsLoading && <Notice live="polite">{t('Cargando convocatorias…', 'Loading intakes…')}</Notice>}
       {callsError && (
         <div className="grid justify-items-start gap-2">
-          <Notice tone="warning" live="assertive">{callsError}</Notice>
-          <Button type="button" variant="ghost" onClick={retryCalls}>Volver a cargar convocatorias</Button>
+          <Notice tone="warning" live="assertive"><span lang="es">{callsError}</span></Notice>
+          <Button type="button" variant="ghost" onClick={retryCalls}>{t('Volver a cargar convocatorias', 'Reload intakes')}</Button>
         </div>
       )}
-      {!callsLoading && !callsError && !calls.length && <Notice live="polite">No hay convocatorias abiertas.</Notice>}
-      {initialCallId && !callsLoading && !callsError && !target.available && <Notice tone="warning" live="assertive">Esta formación ya no admite solicitudes. Vuelve al catálogo para elegir otra; no se enviará la candidatura a una formación diferente.</Notice>}
+      {!callsLoading && !callsError && !calls.length && <Notice live="polite">{t('No hay convocatorias abiertas.', 'There are no open intakes.')}</Notice>}
+      {initialCallId && !callsLoading && !callsError && !target.available && <Notice tone="warning" live="assertive">{t('Esta formación ya no admite solicitudes. Vuelve al catálogo para elegir otra; no se enviará la candidatura a una formación diferente.', 'This course is no longer accepting applications. Return to the catalogue to choose another course. Your application will only be sent to the course you select.')}</Notice>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre (ficticio)" htmlFor="ins-name">
+        <Field label={t('Nombre (ficticio)', 'Name (fictional)')} htmlFor="ins-name">
           <input id="ins-name" className={inputCls} required minLength={2} maxLength={120} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
         </Field>
-        <Field label="Correo de demostración" htmlFor="ins-email" hint="Usa un dominio reservado, p. ej. @example.test">
+        <Field label={t('Correo de demostración', 'Demo email')} htmlFor="ins-email" hint={t('Usa un dominio reservado, p. ej. @example.test', 'Use a reserved domain, such as @example.test')}>
           <input id="ins-email" type="email" className={inputCls} required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         </Field>
       </div>
-      <Field label="Motivación" htmlFor="ins-mot">
+      <Field label={t('Motivación', 'Motivation')} htmlFor="ins-mot">
         <textarea id="ins-mot" className={`${inputCls} min-h-24`} required minLength={10} maxLength={2000} value={f.motivacion} onChange={(e) => setF({ ...f, motivacion: e.target.value })} />
       </Field>
-      <Field label="Disponibilidad" htmlFor="ins-av">
+      <Field label={t('Disponibilidad', 'Availability')} htmlFor="ins-av">
         <select id="ins-av" className={inputCls} value={f.disponibilidad} onChange={(e) => setF({ ...f, disponibilidad: e.target.value as typeof f.disponibilidad })}>
-          <option>Mañana</option>
-          <option>Tarde</option>
-          <option>Flexible</option>
+          <option value="Mañana">{t('Mañana', 'Morning')}</option>
+          <option value="Tarde">{t('Tarde', 'Afternoon')}</option>
+          <option value="Flexible">Flexible</option>
         </select>
       </Field>
       <label className="flex items-start gap-2.5 text-sm">
         <input type="checkbox" className="mt-0.5 size-4 accent-teal" required checked={f.acepta} onChange={(e) => setF({ ...f, acepta: e.target.checked })} />
-        Entiendo que esta plataforma utiliza exclusivamente datos sintéticos
+        {t('Entiendo que esta plataforma utiliza exclusivamente datos sintéticos', 'I understand that this platform uses synthetic data only')}
       </label>
       {error && (
         <div ref={feedbackRef} tabIndex={-1} data-application-feedback>
-          <Notice tone="warning" live="assertive">{error}</Notice>
+          <Notice tone="warning" live="assertive"><span lang="es">{error}</span></Notice>
         </div>
       )}
       <div>
         <Button type="submit" disabled={busy || callsLoading || !!callsError || !target.available}>
-          <Send className="size-4" aria-hidden /> {busy ? 'Enviando…' : 'Enviar candidatura'}
+          <Send className="size-4" aria-hidden /> {busy ? t('Enviando…', 'Submitting…') : t('Enviar candidatura', 'Submit application')}
         </Button>
       </div>
     </form>

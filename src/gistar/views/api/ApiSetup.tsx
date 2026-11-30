@@ -33,12 +33,13 @@ export function ApiSetup() {
           <>
             <div className="grid items-start gap-3 lg:grid-cols-2">
               <NewProgram onSaved={load} />
-              <NewCall programs={setup.programs} onSaved={load} />
+              <NewCall programs={setup.programs} canPublish={setup.can_publish} onSaved={load} />
             </div>
             <Card title={`Convocatorias (${setup.calls.length})`}>
               <ul className="grid gap-3">
                 {setup.calls.map((call) => (
-                  <CallItem key={call.id} call={call} canDefineRequirements={setup.can_define_requirements} onSaved={load}
+                  <CallItem key={call.id} call={call} canDefineRequirements={setup.can_define_requirements}
+                    canPublish={setup.can_publish} onSaved={load}
                     programName={setup.programs.find((program) => program.id === call.program_id)?.nombre ?? call.program_id} />
                 ))}
               </ul>
@@ -50,10 +51,11 @@ export function ApiSetup() {
   )
 }
 
-export function CallItem({ call, programName, canDefineRequirements, onSaved }: {
+export function CallItem({ call, programName, canDefineRequirements, canPublish, onSaved }: {
   call: CallSetup
   programName: string
   canDefineRequirements: boolean
+  canPublish: boolean
   onSaved: () => Promise<void>
 }) {
   const [panel, setPanel] = useState<'cohort' | 'requirement' | null>(null)
@@ -87,6 +89,8 @@ export function CallItem({ call, programName, canDefineRequirements, onSaved }: 
           ))}
         </ul>
       )}
+      {!call.published && !canPublish && <p className="text-xs text-muted">La publica Administración.</p>}
+      {!call.published && canPublish && <PublishCall call={call} onSaved={onSaved} />}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" aria-expanded={panel === 'cohort'}
           onClick={() => setPanel(panel === 'cohort' ? null : 'cohort')}>
@@ -102,6 +106,22 @@ export function CallItem({ call, programName, canDefineRequirements, onSaved }: 
       {panel === 'cohort' && <NewCohort callId={call.id} onSaved={done} />}
       {panel === 'requirement' && <NewRequirement callId={call.id} onSaved={done} />}
     </li>
+  )
+}
+
+/** Opens a draft call to the public. Asks first: from then on anyone can apply. */
+function PublishCall({ call, onSaved }: { call: CallSetup; onSaved: () => Promise<void> }) {
+  return (
+    <CreateForm submitLabel="Publicar convocatoria" onSaved={() => { void onSaved() }}
+      send={() => api.PUT('/api/v1/calls/{call_id}/publication', {
+        params: { path: { call_id: call.id } },
+        body: { state: 'published', expected_version: call.publication_version },
+      })}>
+      <label className="flex items-center gap-2 text-xs">
+        <input type="checkbox" required />
+        Aparecerá en el catálogo y admitirá inscripciones.
+      </label>
+    </CreateForm>
   )
 }
 
@@ -171,8 +191,12 @@ function NewProgram({ onSaved }: { onSaved: () => Promise<void> }) {
   )
 }
 
-function NewCall({ programs, onSaved }: { programs: Setup['programs']; onSaved: () => Promise<void> }) {
-  const empty = { program_id: '', code: '', nombre: '', opens_on: '', closes_on: '', plazas: '25', publish: true }
+function NewCall({ programs, canPublish, onSaved }: {
+  programs: Setup['programs']
+  canPublish: boolean
+  onSaved: () => Promise<void>
+}) {
+  const empty = { program_id: '', code: '', nombre: '', opens_on: '', closes_on: '', plazas: '25', publish: canPublish }
   const [f, setF] = useState(empty)
   return (
     <Card title="Nueva convocatoria">
@@ -195,10 +219,12 @@ function NewCall({ programs, onSaved }: { programs: Setup['programs']; onSaved: 
           <Input id="call-places" label="Plazas" type="number" min={1} max={500} value={f.plazas}
             onChange={(plazas) => setF({ ...f, plazas })} />
         </div>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={f.publish} onChange={(event) => setF({ ...f, publish: event.target.checked })} />
-          Publicarla ya: aparece en el catálogo y admite inscripciones
-        </label>
+        {canPublish ? (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={f.publish} onChange={(event) => setF({ ...f, publish: event.target.checked })} />
+            Publicarla ya: aparece en el catálogo y admite inscripciones
+          </label>
+        ) : <p className="text-xs text-muted">Se crea como borrador. La publica Administración.</p>}
       </CreateForm>
     </Card>
   )

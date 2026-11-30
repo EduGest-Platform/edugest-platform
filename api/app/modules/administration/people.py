@@ -31,6 +31,7 @@ from app.modules.administration.schemas import (
 )
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import AuthSession, RoleAssignment, User
+from app.modules.staff.assignment_history import end_assignment
 
 ROLE_ORDER = ["admin", "coordinacion", "captacion", "seleccion", "docente"]
 # Where each role makes sense. A teacher always works on concrete cohorts.
@@ -116,6 +117,21 @@ def _lock_target(db: Session, actor: Principal, user_id: uuid.UUID) -> tuple[Use
     return user, roles
 
 
+def _serialise_removals(db: Session, actor: Principal) -> Principal:
+    """One removal at a time, then check the caller again: two people removing each other cannot both succeed.
+
+    Same lock as the staff access revocation, so the two screens cannot cross each other either.
+    """
+    require_manager(actor)
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtext("staff.access_revocation"))))
+    db.refresh(actor.user)
+    current = Principal(user=actor.user, assignments=_active_roles(db, actor.user.id))
+    if not current.user.is_active:
+        raise forbidden("Tu acceso ha cambiado. Vuelve a iniciar sesión.")
+    require_manager(current)
+    return current
+
+
 def _check_grant(db: Session, actor: Principal, grant: RoleGrant) -> None:
     if grant.role not in grantable_roles(actor):
         raise forbidden("Solo Administración puede dar el rol de Administración.", "admin_role")
@@ -149,7 +165,7 @@ def grant_role(db: Session, actor: Principal, user_id: uuid.UUID, grant: RoleGra
 
 
 def revoke_role(db: Session, actor: Principal, assignment_id: uuid.UUID) -> None:
-    require_manager(actor)
+    actor = _serialise_removals(db, actor)
     assignment = db.get(RoleAssignment, assignment_id)
     if assignment is None or assignment.revoked_at is not None:
         raise not_found("role_not_found", "Ese rol ya no está activo. Actualiza la lista.")
@@ -161,7 +177,8 @@ def revoke_role(db: Session, actor: Principal, assignment_id: uuid.UUID) -> None
         _require_another_admin(db, user.id)
     if assignment.role == "docente" and assignment.scope_type == "cohort":
         _require_another_teacher(db, assignment.scope_id, user.id)
-    assignment.revoked_at = utcnow()
+    # The same ending as everywhere else: an access request that granted this role stops showing as applied.
+    end_assignment(db, assignment)
     audit.record(db, actor, "access.role_revoked", "user", str(user.id), role=assignment.role,
                  scope_type=assignment.scope_type, scope_id=assignment.scope_id)
     db.commit()
@@ -177,22 +194,29 @@ def _require_another_admin(db: Session, leaving: uuid.UUID) -> None:
 
 
 def _require_another_teacher(db: Session, cohort_id: str, leaving: uuid.UUID) -> None:
-    others = db.scalar(select(func.count()).select_from(RoleAssignment).where(
+    # The cohort row lock the teaching-team screen also takes, so neither screen counts a teacher the other is removing.
+    db.execute(select(Cohort.id).where(Cohort.id == cohort_id).with_for_update())
+    others = db.scalar(select(func.count()).select_from(RoleAssignment)
+                       .join(User, User.id == RoleAssignment.user_id).where(
         RoleAssignment.role == "docente", RoleAssignment.scope_type == "cohort",
         RoleAssignment.scope_id == cohort_id, RoleAssignment.revoked_at.is_(None),
-        RoleAssignment.user_id != leaving))
+        RoleAssignment.user_id != leaving, User.is_active))
     if not others:
         raise conflict("last_teacher", "Es la única persona docente de la cohorte. Añade a otra antes de quitarla.")
 
 
 def set_active(db: Session, actor: Principal, user_id: uuid.UUID, is_active: bool) -> None:
     """Removes or restores access to the whole account. Deactivating also closes its open sessions."""
+    if not is_active:
+        actor = _serialise_removals(db, actor)
     user, roles = _lock_target(db, actor, user_id)
     if user.is_active == is_active:
         return
     if not is_active:
         if any(a.role == "admin" for a in roles):
             _require_another_admin(db, user.id)
+        for cohort_id in sorted({a.scope_id for a in roles if a.role == "docente" and a.scope_type == "cohort"}):
+            _require_another_teacher(db, cohort_id, user.id)
         for session in db.scalars(select(AuthSession).where(
                 AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))):
             session.revoked_at = utcnow()

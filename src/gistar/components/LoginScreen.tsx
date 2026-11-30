@@ -20,8 +20,6 @@ const DEMO_ACCOUNTS = [
   ['seleccion.ia@gistar.example', 'Selección · convocatoria IA 2027A', 'Selection · AI intake 2027A'],
   ['docente@gistar.example', 'Docente · COH-IA y COH-DATA', 'Teacher · COH-IA and COH-DATA'],
   ['coordinacion@gistar.example', 'Coordinación (agregados)', 'Coordination (aggregates)'],
-  ['seleccion.data@gistar.example', 'Selección · convocatoria Data 2027A', 'Selection · Data intake 2027A'],
-  ['laura@gistar.example', 'Laura · captación y selección', 'Laura · recruitment and selection'],
   ['aspirante-01@example.test', 'Aspirante (persona A-001)', 'Applicant (person A-001)'],
   ['coder-01@example.test', 'Coder (persona E-001)', 'Learner (person E-001)'],
 ] as const
@@ -73,10 +71,10 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
               <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" />
             </svg>
           </span>
-          <span className="text-2xl font-extrabold tracking-tight text-navy">EduGest</span>
-          <span className="ml-auto rounded-md bg-[#fff0cc] px-2 py-0.5 text-[11px] font-bold text-[#6d5014]" lang={language}>{en ? 'DEMO · Synthetic data' : 'DEMO · Datos sintéticos'}</span>
+          <span className="mr-auto text-2xl font-extrabold tracking-tight text-heading">EduGest</span>
+          <div className="ml-auto flex"><AppearanceControls {...appearance} /></div>
+          <span className="rounded-md bg-[#fff0cc] px-2 py-0.5 text-[11px] font-bold text-[#6d5014]" lang={language}>{en ? 'DEMO · Synthetic data' : 'DEMO · Datos sintéticos'}</span>
         </div>
-        <div className="mb-4 flex"><AppearanceControls {...appearance} /></div>
         {tab === 'login' && (
           <section lang={language} aria-labelledby="public-welcome" className="mb-6 rounded-2xl bg-navy px-6 py-7 text-white sm:px-8">
             <h1 id="public-welcome" className="text-2xl font-bold tracking-tight sm:text-3xl">{en ? 'Find your next course' : 'Encuentra tu próxima formación'}</h1>
@@ -91,7 +89,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
             >
               {en ? 'Explore the catalogue' : 'Explorar el catálogo'}
             </Button>
-            <span lang="es"><UserJourneyLink className="mt-5 text-white hover:bg-white/10" /></span>
+            <span><UserJourneyLink className="mt-5 text-white hover:bg-white/10" /></span>
           </section>
         )}
         {notice && !apiDown && (
@@ -139,7 +137,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
                   </Button>
                 </div>
               </form>
-              <div className="mt-3" lang="es"><UserManualLink /></div>
+              <div className="mt-3"><UserManualLink /></div>
               <p className="mt-3 text-xs text-muted">{en
                 ? 'Each tab keeps its own session. Open another tab to use a different role. The API checks permissions.'
                 : 'Cada pestaña mantiene su propia sesión: abre otra pestaña para actuar con otro perfil a la vez. Los permisos los comprueba la API.'}</p>
@@ -148,13 +146,15 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
         ) : tab === 'catalogo' ? (
           <PublicCatalog onApply={(course) => navigateAccess({ view: 'inscripcion', callId: course.id })} />
         ) : (
-          <Card title="Solicitud de acceso">
-            {callId && <div className="mb-4 grid gap-2">
-              <p className="text-sm">Solicitud para la formación elegida. Enviar no garantiza admisión.</p>
-              <Button variant="ghost" onClick={() => navigateAccess({ view: 'catalogo' })}>Volver al catálogo</Button>
-            </div>}
-            <InscriptionForm key={callId ?? 'general'} initialCallId={callId} />
-          </Card>
+          <div lang={language}>
+            <Card title={en ? 'Course application' : 'Solicitud de acceso'}>
+              {callId && <div className="mb-4 grid gap-2">
+                <p className="text-sm">{en ? 'Application for the selected course. Applying does not guarantee admission.' : 'Solicitud para la formación elegida. Enviar no garantiza admisión.'}</p>
+                <Button variant="ghost" onClick={() => navigateAccess({ view: 'catalogo' })}>{en ? 'Back to catalogue' : 'Volver al catálogo'}</Button>
+              </div>}
+              <InscriptionForm key={callId ?? 'general'} initialCallId={callId} />
+            </Card>
+          </div>
         )}
       </div>
     </main>
