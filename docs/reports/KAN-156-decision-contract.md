@@ -38,6 +38,32 @@ PostgreSQL 16.15 con pgvector, desechable y local; Python 3.13.15 (CI: 3.12). So
 
 No ejecutado / Not run: comprobación de que `src/shared/api/schema.gen.ts` está regenerado / freshness check of the generated TypeScript client.
 
+## Decisiones de PO 28/11/2026 / PO decisions 2026-11-28
+
+Responden a las cinco preguntas de abajo (histórico). / They answer the five questions below (historical).
+
+**ES**
+
+1. **Lista de espera calculada: aceptada para el MVP.** `WaitingListEntry` se deriva de las decisiones `selection_decision` (solo adición), así que no puede desincronizarse y no duplica estado. Se persistirá solo si hace falta un orden almacenado.
+2. **Admisión y matrícula en una transacción: aceptado.** La plaza se ocupa con la admisión definitiva (política del 22/11). El paso posterior de formalización documental (acreditar/revocar) actúa sobre esa matrícula y **no consume otra plaza**: lo demuestra `test_seat_acceptance_scenarios.py::test_scenario_2_*`.
+3. **Orden de espera:** por entrada en la lista, como referencia. Se puede promover fuera de orden con motivo obligatorio; la auditoría marca `out_of_waiting_order`. `waiting_order_confirmed` sigue en `false` porque la fundación aún no ha confirmado el criterio: no se le atribuye aprobación.
+4. **Liberación de plaza:** aceptada tal como la implementa #344 (una plaza, un aviso, nadie promovido), condicionada a que #344 se fusione. Matriz de pruebas: [KAN-163-acceptance-matrix.md](KAN-163-acceptance-matrix.md).
+5. **Revisión cruzada de David:** pendiente. No cierra el ticket este documento.
+
+**EN**
+
+1. **Computed waiting list: accepted for the MVP.** `WaitingListEntry` is derived from the append-only `selection_decision` records, so it cannot drift and duplicates no state. It will be stored only if a stored rank is needed.
+2. **Admission and enrollment in one transaction: accepted.** The place is taken at definitive admission (22/11 policy). The later documentary formalisation (accredit/revoke) acts on that enrollment and **takes no second place**, proven by `test_seat_acceptance_scenarios.py::test_scenario_2_*`.
+3. **Waiting order:** entry into the list, as a reference. Out-of-order promotion needs the mandatory reason; the audit flags `out_of_waiting_order`. `waiting_order_confirmed` stays `false` because the foundation has not confirmed the criterion; no approval is attributed to it.
+4. **Place release:** accepted as #344 implements it (one place, one notice, nobody promoted), conditional on #344 being merged. Test matrix: [KAN-163-acceptance-matrix.md](KAN-163-acceptance-matrix.md).
+5. **David's cross-review:** pending. This document does not close the ticket.
+
+**Verificación de #344 / #344 check (2026-11-28):** contrato OpenAPI y esquema al día, una cabecera Alembic (`0026`), sin deriva, 188 pruebas relacionadas en PostgreSQL local. Sin cambios de contrato en este PR. / OpenAPI contract and schema reference current, one Alembic head, no drift, 188 related tests on local PostgreSQL. No contract change in this PR.
+
+---
+
+## Histórico: preguntas del 27/11 / Historical: 27/11 questions
+
 ## Pendiente de aceptación de PO / Awaiting PO acceptance
 
 **ES**
