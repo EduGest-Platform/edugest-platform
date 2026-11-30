@@ -19,6 +19,7 @@ from app.modules.selection.models import AdmissionWithdrawal, SelectionApproval,
 from app.modules.selection.places import check_free_place, occupied_places, take_place
 from app.modules.selection.withdrawal_service import vacancy_notices
 from app.modules.selection.authority import signature_authority
+from app.modules.selection.external_message import external_communication
 from app.modules.selection.schemas import (
     WAITING_ORDER_BASIS, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
 )
@@ -74,6 +75,7 @@ def own_selection_outcome(db: Session, actor: Principal, application_id: uuid.UU
         enrollment = OwnOutcomeEnrollment(enrollment_id=result.enrollment_id, cohort_id=result.cohort_id, status=result.estado)
     return OwnSelectionOutcome(
         application_id=result.id, stage=result.stage, outcome=result.decision, decided_at=result.occurred_at, enrollment=enrollment,
+        communication=None if result.estado == "baja_voluntaria" else external_communication(result.decision, result.stage),
     )
 
 
