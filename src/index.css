@@ -10,6 +10,23 @@
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --color-navy: #15295a;
+  --color-heading: #15295a;
+  --color-surface: #ffffff;
+  --color-control-line: #77869a;
+  --color-warning-surface: #f4f2ff;
+  --color-warning-line: #d2caff;
+  --color-warning-text: #3a2a9e;
+  --color-info-surface: #f0fdfa;
+  --color-info-line: #99f6e4;
+  --color-info-text: #134e4a;
+  --color-subtle-surface: #fafcfd;
+  --color-positive: #0f6e67;
+  --color-caution: #4a36ca;
+  --color-chart-teal: #0f6e67;
+  --color-unrated-text: #5b6b80;
+  --color-unrated-surface: #ffffff;
+  --color-unrated-stripe: #eef2f5;
+  --color-chart-violet: #4f38e0;
   --color-blue: #4f38e0;
   --color-teal: #138c83;
   --color-gold: #d2caff;
@@ -54,6 +71,7 @@
 @layer base {
   html {
     background: var(--color-canvas);
+    color-scheme: light;
   }
   body {
     color: var(--color-ink);
@@ -81,7 +99,24 @@ html[data-theme="dark"] {
   --color-canvas: #101827;
   --color-ink: #edf2fa;
   --color-muted: #b4c2d5;
-  --color-line: #46566e;
+  --color-line: #64748b;
+  --color-heading: #edf2fa;
+  --color-surface: #1c293d;
+  --color-control-line: #8292aa;
+  --color-warning-surface: #292445;
+  --color-warning-line: #8f7fee;
+  --color-warning-text: #e9e5ff;
+  --color-info-surface: #142e33;
+  --color-info-line: #4f938a;
+  --color-info-text: #a4eadf;
+  --color-subtle-surface: #202d42;
+  --color-positive: #7de5d5;
+  --color-caution: #d2caff;
+  --color-chart-teal: #64d8c8;
+  --color-unrated-text: #d7e0ee;
+  --color-unrated-surface: #27374e;
+  --color-unrated-stripe: #364761;
+  --color-chart-violet: #b8acf6;
   --color-mist: #252c48;
   --color-blue: #b8acf6;
   --color-teal: #64d8c8;
@@ -89,9 +124,9 @@ html[data-theme="dark"] {
   --color-action-quiet-hover: #34415f;
   --color-action-quiet-text: #edf2fa;
 }
-html[data-theme="dark"] .bg-white { background-color: #1c293d; }
+html[data-theme="dark"] .bg-white { background-color: var(--color-surface); }
 html[data-theme="dark"] .bg-white\/90 { background-color: rgb(28 41 61 / 90%); }
-html[data-theme="dark"] .bg-white.text-navy { color: #edf2fa; }
+html[data-theme="dark"] .appearance-input:disabled { background-color: #27374e; color: #b4c2d5; }
 html[data-theme="dark"] :focus-visible { outline-color: #b8acf6; }
 
 @keyframes assistant-enter {
