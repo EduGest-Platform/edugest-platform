@@ -122,6 +122,121 @@
         display: inline-block;
         margin-bottom: 12px;
       }
+      .flowchart {
+        margin: 24px 0;
+        padding: clamp(16px, 3vw, 28px);
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+      }
+      .flowchart figcaption {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 16px;
+      }
+      .flow-path, .flow-branches {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 36px;
+      }
+      .flow-path > li, .flow-branches > li {
+        position: relative;
+        min-width: 0;
+      }
+      .flow-path > li + li::before {
+        content: "↓";
+        position: absolute;
+        top: -34px;
+        left: calc(50% - 8px);
+        font-size: 24px;
+        line-height: 32px;
+        color: #41546b;
+      }
+      .flow-node {
+        display: block;
+        padding: 16px;
+        border: 2px solid #517295;
+        border-radius: 12px;
+        background: #f0f6fd;
+        color: #172b42;
+        overflow-wrap: anywhere;
+      }
+      .flow-node p {
+        margin: 8px 0 0;
+      }
+      .flow-kind {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+        color: #41546b;
+      }
+      .flow-decision {
+        border-color: #926400;
+        border-style: dashed;
+        background: #fff5dc;
+      }
+      .flow-end {
+        border-color: #34745b;
+        background: #eff9f3;
+      }
+      .flow-pending {
+        border-color: #64748b;
+        border-style: dashed;
+        background: #f4f6fa;
+      }
+      .flow-branches {
+        margin-top: 36px;
+        border-left: 2px solid #64748b;
+        padding-left: 24px;
+      }
+      .flow-branches > li::before {
+        content: "→";
+        position: absolute;
+        left: -25px;
+        top: 16px;
+        color: #41546b;
+        font-size: 24px;
+        line-height: 32px;
+      }
+      .flow-branches > li > .flow-node {
+        height: 100%;
+      }
+      .flow-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0;
+        list-style: none;
+      }
+      .flow-legend li {
+        padding: 8px 12px;
+      }
+      @media (min-width: 760px) {
+        .flow-branches {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 20px;
+          border-top: 2px solid #64748b;
+          border-left: 0;
+          padding-top: 24px;
+          padding-left: 0;
+        }
+        .flow-branches > li::before {
+          content: "↓";
+          top: -28px;
+          left: calc(50% - 8px);
+        }
+      }
+      @media print {
+        .flowchart {
+          border-color: #172b42;
+        }
+        .flow-node {
+          break-inside: avoid;
+        }
+      }
     </style>
   </head>
   <body>
@@ -139,6 +254,7 @@
         <a href="#recorrido">Recorrido</a><a href="#decisiones">Decisiones</a
         ><a href="#perfiles">Perfiles</a><a href="#rutas">Rutas por perfil</a>
         <a href="#etapas-detalladas">Etapas explicadas</a>
+        <a href="#diagramas">Diagramas de flujo</a>
         <a href="#traspasos">Traspasos y bloqueos</a>
         <a href="./user-manual.html">Manual paso a paso</a>
       </nav>
@@ -192,6 +308,118 @@
             </p>
           </li>
         </ol>
+      </section>
+      <section id="diagramas" aria-labelledby="flowcharts-heading">
+        <h2 id="flowcharts-heading">Diagramas de flujo del recorrido</h2>
+        <p>Lee cada diagrama de arriba abajo. Las flechas conectan pasos; cuando
+          aparecen varias salidas, sigue únicamente la que corresponda al resultado.
+          Los nombres de perfil indican quién actúa, no permisos nuevos. En móvil,
+          las alternativas se apilan y conservan sus etiquetas.</p>
+        <ul class="flow-legend" aria-label="Leyenda de los diagramas">
+          <li class="flow-node">Paso del proceso</li>
+          <li class="flow-node flow-decision">Decisión o comprobación</li>
+          <li class="flow-node flow-end">Resultado de esa ruta</li>
+          <li class="flow-node flow-pending">Propuesta pendiente</li>
+        </ul>
+        <figure class="flowchart" aria-labelledby="flow-overview-title">
+          <figcaption id="flow-overview-title">1. De la candidatura al seguimiento académico</figcaption>
+          <ol class="flow-path">
+            <li><div class="flow-node"><span class="flow-kind">Aspirante · Inicio</span>
+              <strong>Leer la convocatoria y enviar la candidatura</strong>
+              <p>Comprobar requisitos y datos. Conservar la confirmación: el alta no es una admisión.</p>
+            </div></li>
+            <li><div class="flow-node"><span class="flow-kind">Captación y personal autorizado</span>
+              <strong>Revisar requisitos y registrar el seguimiento</strong>
+              <p>Aclarar información pendiente y dejar el historial comprensible para Selección.</p>
+            </div></li>
+            <li><div class="flow-node flow-decision"><span class="flow-kind">Selección · Decisión humana</span>
+              <strong>Valorar evidencias y completar la decisión autorizada</strong>
+              <p>Si faltan firmas, la decisión continúa pendiente. Cuando se aplica, seguir
+                la alternativa del <a href="#flow-outcomes-title">diagrama de resultados</a>.</p>
+            </div></li>
+            <li><div class="flow-node"><span class="flow-kind">Solo la ruta de admisión con matrícula activa</span>
+              <strong>Comprobar el acceso al contexto académico</strong>
+              <p>El alumnado accede con su cuenta y comprueba la cohorte. Espera y no admisión
+                no pasan automáticamente a este punto.</p>
+            </div></li>
+            <li><div class="flow-node"><span class="flow-kind">Alumnado y docente</span>
+              <strong>Entregar evidencias, registrar asistencia y revisar el progreso</strong>
+              <p>El alumnado consulta lo propio; el docente trabaja con sus cohortes asignadas.</p>
+            </div></li>
+            <li><div class="flow-node flow-end"><span class="flow-kind">Coordinación · Seguimiento</span>
+              <strong>Revisar indicadores agregados y coordinar el apoyo</strong>
+              <p>El acompañamiento requiere interpretación humana; una señal no aplica sanciones.</p>
+            </div></li>
+          </ol>
+          <p class="note">El cierre académico completo sigue siendo una propuesta pendiente.
+            El final de este diagrama no implica certificación ni baja automática.</p>
+        </figure>
+        <figure class="flowchart" aria-labelledby="flow-outcomes-title">
+          <figcaption id="flow-outcomes-title">2. Tres alternativas tras la decisión de selección</figcaption>
+          <div class="flow-node flow-decision"><span class="flow-kind">Equipo autorizado · Punto de bifurcación</span>
+            <strong>¿Qué resultado se ha aplicado?</strong>
+            <p>Comprobar el resultado efectivo, no solo una propuesta o un voto individual.
+              Las tres rutas son alternativas, no etapas consecutivas.</p>
+          </div>
+          <ul class="flow-branches" aria-label="Resultados alternativos de selección">
+            <li><div class="flow-node flow-end"><span class="flow-kind">Salida: admisión</span>
+              <strong>Comprobar matrícula activa y cohorte</strong>
+              <p>La versión actual crea la matrícula al aplicar la admisión. Si el vínculo
+                está disponible para la cuenta, continuar hacia formación.</p>
+              <p>Si no aparece, consultar al equipo autorizado antes de repetir el alta.</p>
+              <p><a href="#flow-overview-title">Continuar por la ruta académica</a>.</p>
+            </div></li>
+            <li><div class="flow-node"><span class="flow-kind">Salida: lista de espera</span>
+              <strong>Seguir las indicaciones de la convocatoria</strong>
+              <p>No existe paso automático a matrícula. Si se plantea una promoción,
+                el equipo debe completar el procedimiento autorizado con las condiciones aplicables.</p>
+              <p>Solo una nueva admisión aplicada permite volver a comprobar la ruta académica.</p>
+            </div></li>
+            <li><div class="flow-node flow-end"><span class="flow-kind">Salida: no admisión</span>
+              <strong>Consultar la resolución disponible y la orientación institucional</strong>
+              <p>Esta ruta no conduce a una matrícula. Las notas y deliberaciones internas
+                no forman parte del acceso privado de la persona solicitante.</p>
+              <p>Utilizar el canal indicado por la institución para aclaraciones.</p>
+            </div></li>
+          </ul>
+          <p class="note">La formalización posterior de matrícula como paso independiente
+            sigue pendiente. No se representa como una pantalla ya disponible.</p>
+        </figure>
+        <figure class="flowchart" aria-labelledby="flow-recovery-title">
+          <figcaption id="flow-recovery-title">3. Qué hacer después de guardar o enviar</figcaption>
+          <ol class="flow-path">
+            <li><div class="flow-node"><span class="flow-kind">Persona que realiza la tarea</span>
+              <strong>Revisar el contexto y confirmar una sola vez</strong>
+              <p>Comprobar candidatura, matrícula o cohorte antes de registrar la operación.</p>
+            </div></li>
+            <li><div class="flow-node flow-decision"><span class="flow-kind">Comprobación del resultado</span>
+              <strong>¿Qué respuesta muestra la pantalla?</strong>
+              <p>Una animación de carga no confirma que se haya guardado. Seguir la salida correspondiente.</p>
+            </div></li>
+          </ol>
+          <ul class="flow-branches" aria-label="Respuestas y acciones de recuperación">
+            <li><div class="flow-node flow-end"><span class="flow-kind">Salida: resultado confirmado</span>
+              <strong>Comprobar el estado actualizado</strong>
+              <p>Leer la ficha o el historial y conservar la referencia si se ofrece.
+                Continuar con el siguiente paso del proceso.</p>
+            </div></li>
+            <li><div class="flow-node"><span class="flow-kind">Salida: validación o permiso denegado</span>
+              <strong>Corregir el dato o solicitar revisión del acceso</strong>
+              <p>Revisar el mensaje y el ámbito. Si hay una actualización concurrente,
+                recargar y leer los cambios antes de decidir si procede repetir.</p>
+            </div></li>
+            <li><div class="flow-node flow-decision"><span class="flow-kind">Salida: respuesta incierta</span>
+              <strong>Consultar antes de repetir</strong>
+              <p>Conservar borrador y referencia cuando existan; comprobar el historial.
+                Si se confirma, seguir la primera salida. Si no es verificable, pedir
+                ayuda por el canal autorizado antes de crear un posible duplicado.</p>
+            </div></li>
+          </ul>
+          <p>No todas las pantallas conservan borradores ni ofrecen la misma recuperación.
+            Consulta <a href="./user-manual.html#resultados">confirmaciones, errores y recuperación</a>
+            en el manual para entender las precauciones.</p>
+        </figure>
+        <a href="#recorrido">Volver al recorrido principal</a>
       </section>
       <section id="etapas-detalladas">
         <h2>Etapas explicadas: propósito, acciones y resultado</h2>

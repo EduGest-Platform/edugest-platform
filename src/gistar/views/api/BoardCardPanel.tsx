@@ -1,0 +1,145 @@
+import { useCallback, useState, type FormEvent } from 'react'
+import { api } from '../../../shared/api/client'
+import { describeApiError, problemText } from '../../../shared/api/errors'
+import { LABEL_TEXT, movesFor, type Card, type Label, type Move } from '../../board'
+import { Modal } from '../../components/Modal'
+import { Button, Field, Notice, inputCls } from '../../ui'
+import { ObservationsPanel } from './ObservationsPanel'
+import { usePolling } from './usePolling'
+
+const HEARTBEAT_MS = 5000
+type MarkKind = 'tal_vez' | 'recomendacion'
+type Answer = { response: Response; error?: unknown }
+
+const MARK_QUESTION: Record<MarkKind, string> = {
+  tal_vez: '¿Qué queda pendiente?',
+  recomendacion: '¿Qué recurso se recomienda?',
+}
+
+/** One card opened from the board: moves, labels, observations and votes. It tells the others that it is open. */
+export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
+  card: Card
+  onClose: () => void
+  /** Reads the board again. The panel waits for it, so the next change starts from what the server has. */
+  onChanged: () => Promise<void>
+  onOpenDossier: (applicationId: string) => void
+}) {
+  const [problem, setProblem] = useState('')
+  const [marking, setMarking] = useState<MarkKind | null>(null)
+  const [detail, setDetail] = useState('')
+  const [observationDirty, setObservationDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const path = { application_id: card.application_id }
+
+  const beat = useCallback(async (signal: AbortSignal) => {
+    try {
+      await api.POST('/api/v1/board/applications/{application_id}/presence', {
+        params: { path: { application_id: card.application_id } }, signal,
+      })
+    } catch {
+      // Presence is a courtesy: missing one beat changes nothing.
+    }
+  }, [card.application_id])
+  usePolling(beat, HEARTBEAT_MS)
+
+  async function change(send: () => Promise<Answer>): Promise<boolean> {
+    setBusy(true)
+    setProblem('')
+    try {
+      const { response, error } = await send()
+      if (!response.ok) {
+        setProblem(problemText(describeApiError(response.status, error)))
+        return false
+      }
+      await onChanged()
+      return true
+    } catch {
+      setProblem('No se pudo confirmar el cambio. Revisa el tablero antes de repetirlo.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const dirty = observationDirty || detail.trim() !== ''
+
+  function apply(move: Move) {
+    if (move.kind === 'dossier') {
+      // Leaving the card closes this panel, so it asks the same question as closing it.
+      if (dirty && !window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) return
+      return onOpenDossier(card.application_id)
+    }
+    if (move.kind === 'mark') {
+      setDetail('')
+      return setMarking(move.mark)
+    }
+    void change(() => api.DELETE('/api/v1/board/applications/{application_id}/marks/{kind}', {
+      params: { path: { ...path, kind: move.mark } },
+    }))
+  }
+
+  async function saveMark(event: FormEvent) {
+    event.preventDefault()
+    if (!marking || !detail.trim()) return
+    const saved = await change(() => api.PUT('/api/v1/board/applications/{application_id}/marks/{kind}', {
+      params: { path: { ...path, kind: marking } }, body: { detail: detail.trim() },
+    }))
+    if (saved) setMarking(null)
+  }
+
+  function toggleLabel(label: Label) {
+    // Only this label travels: a stale card can never remove the labels somebody else just added.
+    const params = { path: { ...path, label } }
+    void change(() => card.labels.includes(label)
+      ? api.DELETE('/api/v1/board/applications/{application_id}/labels/{label}', { params })
+      : api.PUT('/api/v1/board/applications/{application_id}/labels/{label}', { params }))
+  }
+
+  return (
+    <Modal open size="md" placement="end" onClose={onClose} dirty={dirty}
+      title={card.name} subtitle={`${card.codigo} · ${card.call_name}`}>
+      <div className="grid gap-4 text-sm">
+        {card.viewers.length > 0 && (
+          <p role="status" className="rounded-lg bg-mist px-3 py-2">También la tienen abierta: {card.viewers.join(', ')}</p>
+        )}
+        {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
+        {card.marks.map((mark) => (
+          <p key={mark.kind}>
+            <b>{mark.kind === 'tal_vez' ? 'Tal vez' : 'Recomendación'}</b>{mark.detail ? `: ${mark.detail}` : ''}
+          </p>
+        ))}
+        {movesFor(card).length > 0 && (
+          <div className="flex flex-wrap gap-2" aria-label="Mover la tarjeta">
+            {movesFor(card).map((move) => (
+              <Button key={move.label} size="sm" variant="ghost" disabled={busy} onClick={() => apply(move)}>{move.label}</Button>
+            ))}
+          </div>
+        )}
+        {marking && (
+          <form className="grid gap-2 rounded-xl bg-mist/60 p-3" onSubmit={saveMark}>
+            <Field label={`${MARK_QUESTION[marking]} Sin datos de salud ni de situación personal`} htmlFor="board-mark-detail">
+              <textarea id="board-mark-detail" className={inputCls} maxLength={300} required value={detail}
+                onChange={(event) => setDetail(event.target.value)} />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" size="sm" disabled={busy || !detail.trim()}>Guardar</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setMarking(null); setDetail('') }}>Cancelar</Button>
+            </div>
+          </form>
+        )}
+        {card.can_edit && (
+          <fieldset className="grid gap-1" disabled={busy}>
+            <legend className="font-semibold">Etiquetas</legend>
+            {(Object.keys(LABEL_TEXT) as Label[]).map((label) => (
+              <label key={label} className="flex items-center gap-2">
+                <input type="checkbox" checked={card.labels.includes(label)} onChange={() => toggleLabel(label)} />
+                {LABEL_TEXT[label]}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <ObservationsPanel applicationId={card.application_id} onDirty={setObservationDirty} showVotes />
+      </div>
+    </Modal>
+  )
+}
