@@ -5,6 +5,9 @@ Fecha: 23/11/2026 · Base: `dev` con migración `0009` como cabeza.
 
 **EN summary:** adds the human admission decision that ends selection (`admitida`, `lista_espera`, `no_admitida`). Admitting creates the `Enrollment` in the same transaction, so the applicant → coder path no longer depends on the seed. Append-only decision record, fixed-text CRM entry, audit without free text, role + scope checks, place limit per call. No automatic decisions and no emails are sent.
 
+> **KAN-164:** las plazas ocupadas ya descuentan renuncias y bajas, y existe la operación para registrarlas. Ver [KAN-164-admission-withdrawal.md](KAN-164-admission-withdrawal.md), que sustituye lo dicho aquí sobre liberación de plazas y baja de matrícula.
+> **EN:** occupied places now exclude resignations and withdrawals, and there is an operation to record them. That report supersedes what this one says about released places and enrollment withdrawal.
+
 ## 1. Qué añade
 
 | Pieza | Detalle |

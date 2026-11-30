@@ -28,18 +28,20 @@ API_DIR = os.path.dirname(os.path.dirname(__file__))
 def _migrated():
     cfg = Config(os.path.join(API_DIR, "alembic.ini"))
     cfg.set_main_option("script_location", os.path.join(API_DIR, "alembic"))
-    _discard_leftover_people()
+    _discard_data_that_blocks_downgrades()
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
     yield
 
 
-def _discard_leftover_people() -> None:
-    """A previous run can leave two records with one email, and migration 0021 refuses to downgrade over them."""
+def _discard_data_that_blocks_downgrades() -> None:
+    """A previous run can leave data some downgrades refuse to lose: two records with one email (0021), or departures
+    and changed reuse periods (0026)."""
     with SessionLocal() as db:
-        if inspect(db.connection()).has_table("person"):
-            db.execute(text("TRUNCATE person CASCADE"))
-            db.commit()
+        for table in ("person", "call"):
+            if inspect(db.connection()).has_table(table):
+                db.execute(text(f"TRUNCATE {table} CASCADE"))
+        db.commit()
 
 
 @pytest.fixture(autouse=True)

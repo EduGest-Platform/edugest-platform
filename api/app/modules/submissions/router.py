@@ -35,7 +35,7 @@ router = APIRouter(tags=["submissions"])
 
 CohortId = Path(max_length=20)
 _ERRORS = {403: {"description": "Sin permiso sobre la cohorte"}, 404: {"description": "No encontrado"}}
-_CONFLICT = {409: {"description": "Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior"}}
+_CONFLICT = {409: {"description": "Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior"}}
 
 
 def _is_own_active_enrollment(p: Principal, enrollment: Enrollment) -> bool:

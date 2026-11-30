@@ -187,7 +187,7 @@ export function ServerSelection({
       </Button>
       {overview && (
         <p className="text-sm">
-          Plazas: {overview.plazas} · Admitidas: {overview.admitted} · Libres:{" "}
+          Plazas: {overview.plazas} · Ocupadas: {overview.occupied} · Libres:{" "}
           {overview.free_places} · En selección: {overview.in_selection} ·
           Reserva: {overview.waiting}. Orden de reserva provisional: entrada en
           lista.
