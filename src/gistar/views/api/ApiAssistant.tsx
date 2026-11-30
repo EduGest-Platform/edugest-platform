@@ -20,7 +20,7 @@ function ChatMessage({ name, avatar, own = false, children }: {
 }) {
   return (
     <div className={`assistant-message flex items-start gap-2.5 sm:gap-3 ${own ? "flex-row-reverse" : ""}`}>
-      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${own ? "bg-navy text-white" : "bg-mist text-navy"}`}>
+      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${own ? "bg-navy text-white" : "bg-mist text-heading"}`}>
         {avatar}
       </span>
       <div className={`min-w-0 max-w-[min(85%,45rem)] ${own ? "text-right" : ""}`}>
@@ -200,7 +200,7 @@ export function ApiAssistant() {
       <PageTitle title="Asistente EduGest" sub="Consulta la documentación del curso y los registros de tu ámbito." />
       <section aria-label="Chat de EduGest" className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
-          <h2 className="font-semibold text-navy">Conversación</h2>
+          <h2 className="font-semibold text-heading">Conversación</h2>
           <Button variant="ghost" size="sm" onClick={clear} disabled={!busy && !messages.length && !question && !error}>
             <Trash2 className="size-4" aria-hidden /> Limpiar conversación
           </Button>

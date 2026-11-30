@@ -143,7 +143,7 @@ export function ReviewModal({ entregaId, onClose }: { entregaId: string; onClose
                         {k.competencias.map((cid) => {
                           const c = data.competencias.find((x) => x.id === cid)
                           return (
-                            <span key={cid} className="rounded-md bg-mist px-1.5 py-0.5 text-[11px] font-medium text-[#15295a]">
+                            <span key={cid} className="rounded-md bg-mist px-1.5 py-0.5 text-[11px] font-medium text-heading">
                               {c?.codigo} · {c?.nombre}
                             </span>
                           )
@@ -231,7 +231,7 @@ export function ReviewModal({ entregaId, onClose }: { entregaId: string; onClose
                 </ol>
               </section>
             )}
-            {missing.length > 0 && <p className="text-xs text-amber-700">Para publicar, valora los {missing.length} criterios pendientes.</p>}
+            {missing.length > 0 && <p className="text-xs text-caution">Para publicar, valora los {missing.length} criterios pendientes.</p>}
           </div>
         </div>
       )}
