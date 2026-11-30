@@ -65,13 +65,15 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       setMe(null)
       return
     }
+    const generation = tokenStore.generation()
     try {
       const { data } = await api.GET('/api/v1/auth/me')
+      if (generation !== tokenStore.generation()) return
       if (data) markSessionOpen()
       setMe(data ?? null)
       setApiDown(false)
     } catch {
-      setApiDown(true)
+      if (generation === tokenStore.generation()) setApiDown(true)
     }
   }, [])
 
@@ -106,23 +108,27 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    const current = tokenStore.get()
     const origin = originStore.get()
-    try {
-      await api.POST('/api/v1/auth/logout')
-      // Signing out also closes the starting session, otherwise it would stay usable in this tab.
-      if (origin && origin.token !== tokenStore.get()) await closeSession(origin.token)
-    } finally {
-      originStore.clear()
-      tokenStore.clear()
-      setMe(null)
-    }
+    // End the browser session before waiting for the server, invalidating pending account switches and refreshes.
+    originStore.clear()
+    tokenStore.clear()
+    setMe(null)
+
+    const tokens = new Set([current, origin?.token].filter((token): token is string => Boolean(token)))
+    await Promise.all([...tokens].map(closeSession))
   }, [])
 
   const switchAccount = useCallback(async (userId: string) => {
     const current = tokenStore.get()
     if (!current || !me) return 'La sesión no está abierta.'
     const origin = originStore.get() ?? { token: current, name: me.display_name }
+    const generation = tokenStore.generation()
     const result = await openDemoSession(origin.token, userId)
+    if (generation !== tokenStore.generation()) {
+      if (typeof result !== 'string') await closeSession(result.access_token)
+      return null
+    }
     if (typeof result === 'string') return result
     originStore.set(origin)
     if (current !== origin.token) void closeSession(current)
