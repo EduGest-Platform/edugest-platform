@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { Button, Notice } from '../../ui'
+import { useTranslation } from '../../components/AppearanceControls'
 
 type Check = Schemas['KnowledgeCheckOut']
 
@@ -20,6 +21,7 @@ export function KnowledgeCheck({
   onState: (state: CheckState) => void
   error?: string
 }) {
+  const t = useTranslation()
   const [check, setCheck] = useState<Check | null>(null)
   const [state, setState] = useState<CheckState['status']>('loading')
   const [attempt, setAttempt] = useState(0)
@@ -56,26 +58,28 @@ export function KnowledgeCheck({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callId, attempt])
 
-  if (!callId) return <p className="text-sm text-muted">Elige primero una formación para ver su prueba.</p>
-  if (state === 'loading') return <Notice live="polite">Cargando la prueba de nivel…</Notice>
-  if (state === 'none') return <p className="text-sm text-muted">Esta formación no tiene prueba de nivel. Puedes enviar tu solicitud sin ella.</p>
+  if (!callId) return <p className="text-sm text-muted">{t('Elige primero una formación para ver su prueba.', 'Choose a course first to see its check.')}</p>
+  if (state === 'loading') return <Notice live="polite">{t('Cargando la prueba de nivel…', 'Loading the level check…')}</Notice>
+  if (state === 'none') return <p className="text-sm text-muted">{t('Esta formación no tiene prueba de nivel. Puedes enviar tu solicitud sin ella.', 'This course has no level check. You can send your application without it.')}</p>
   if (state === 'error' || !check)
     return (
       <div className="grid justify-items-start gap-2">
-        <Notice tone="warning" live="assertive">No hemos podido cargar la prueba de nivel. Inténtalo de nuevo.</Notice>
-        <Button type="button" variant="ghost" onClick={() => setAttempt((n) => n + 1)}>Volver a cargar la prueba</Button>
+        <Notice tone="warning" live="assertive">{t('No hemos podido cargar la prueba de nivel. Inténtalo de nuevo.', 'We could not load the level check. Please try again.')}</Notice>
+        <Button type="button" variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{t('Volver a cargar la prueba', 'Reload the check')}</Button>
       </div>
     )
 
   return (
     <div className="grid gap-4">
       <p className="text-sm">
-        Son {check.preguntas.length} preguntas cortas sobre <b>{check.titulo.toLowerCase()}</b>. Nos ayudan a conocer tu punto de partida:
-        no es un examen y <b>no sirve para descartar a nadie</b>. Si no sabes una respuesta, elige «Todavía no lo sé».
+        {t(`Son ${check.preguntas.length} preguntas cortas sobre`, `There are ${check.preguntas.length} short questions about`)}{' '}
+        <b lang="es">{check.titulo.toLowerCase()}</b>.{' '}
+        {t('Nos ayudan a conocer tu punto de partida: no es un examen y no sirve para descartar a nadie. Si no sabes una respuesta, elige «Todavía no lo sé».',
+          'They help us know your starting point: it is not an exam and it never rules anyone out. The questions are in Spanish; if you do not know an answer, choose «Todavía no lo sé» (I don\'t know yet).')}
       </p>
-      {check.ejemplo && <p className="text-xs text-muted">Preguntas de ejemplo, pendientes de revisión por el equipo docente.</p>}
+      {check.ejemplo && <p className="text-xs text-muted">{t('Preguntas de ejemplo, pendientes de revisión por el equipo docente.', 'Sample questions, pending review by the teaching team.')}</p>}
       {check.preguntas.map((q, index) => (
-        <fieldset key={q.id} className="grid gap-2 rounded-xl border border-line p-3">
+        <fieldset key={q.id} lang="es" className="grid gap-2 rounded-xl border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-ink">
             {index + 1}. {q.texto}
           </legend>

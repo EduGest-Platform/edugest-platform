@@ -33,7 +33,7 @@ export function ApplicationProfileDetails({ detail }: { detail: Detail }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">Prueba de nivel</p>
         {test ? (
           <p className="mt-1">
-            Nivel orientativo <b>{LEVEL_TEXT[test.level].toLowerCase()}</b> ({test.correct} de {test.total}). Es un apoyo para la valoración del equipo; no decide ni descarta.
+            Nivel orientativo <b>{LEVEL_TEXT[test.level].es.toLowerCase()}</b> ({test.correct} de {test.total}). Es un apoyo para la valoración del equipo; no decide ni descarta.
           </p>
         ) : (
           <p className="mt-1 text-muted">Sin prueba de nivel: la solicitud es anterior a la prueba o su formación no tiene una.</p>

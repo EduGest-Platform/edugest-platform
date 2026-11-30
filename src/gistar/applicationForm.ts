@@ -12,26 +12,30 @@ export type Situation = Profile['situacion'][number]
 export type Availability = 'Mañana' | 'Tarde' | 'Flexible'
 export type KnowledgeLevel = Schemas['KnowledgeResult']['level']
 
-export const GENDER_OPTIONS: { id: Gender; label: string }[] = [
-  { id: 'mujer', label: 'Mujer' },
-  { id: 'hombre', label: 'Hombre' },
-  { id: 'otro_no_binario', label: 'Otro (no binario)' },
-  { id: 'prefiero_no_decirlo', label: 'Prefiero no identificarme' },
+/** Picks the Spanish or the English text (same shape as useTranslation). Spanish is the default. */
+export type Translate = (es: string, en: string) => string
+const spanish: Translate = (es) => es
+
+export const GENDER_OPTIONS: { id: Gender; label: string; en: string }[] = [
+  { id: 'mujer', label: 'Mujer', en: 'Woman' },
+  { id: 'hombre', label: 'Hombre', en: 'Man' },
+  { id: 'otro_no_binario', label: 'Otro (no binario)', en: 'Other (non-binary)' },
+  { id: 'prefiero_no_decirlo', label: 'Prefiero no identificarme', en: 'Prefer not to say' },
 ]
 
-export const COMPUTER_OPTIONS: { id: ComputerAccess; label: string }[] = [
-  { id: 'propio', label: 'Tengo ordenador propio' },
-  { id: 'prestado', label: 'Uso un ordenador prestado' },
-  { id: 'ninguno', label: 'No tengo ordenador' },
+export const COMPUTER_OPTIONS: { id: ComputerAccess; label: string; en: string }[] = [
+  { id: 'propio', label: 'Tengo ordenador propio', en: 'I have my own computer' },
+  { id: 'prestado', label: 'Uso un ordenador prestado', en: 'I use a borrowed computer' },
+  { id: 'ninguno', label: 'No tengo ordenador', en: 'I have no computer' },
 ]
 
-export const SITUATION_OPTIONS: { id: Situation; label: string }[] = [
-  { id: 'desempleo_larga_duracion', label: 'Desempleo de larga duración' },
-  { id: 'familia_monoparental', label: 'Familia monoparental' },
-  { id: 'migrante_o_refugiada', label: 'Persona migrante o refugiada' },
-  { id: 'discapacidad', label: 'Discapacidad' },
-  { id: 'acceso_limitado_recursos', label: 'Acceso limitado a recursos' },
-  { id: 'ninguna', label: 'Ninguna de las anteriores' },
+export const SITUATION_OPTIONS: { id: Situation; label: string; en: string }[] = [
+  { id: 'desempleo_larga_duracion', label: 'Desempleo de larga duración', en: 'Long-term unemployment' },
+  { id: 'familia_monoparental', label: 'Familia monoparental', en: 'Single-parent family' },
+  { id: 'migrante_o_refugiada', label: 'Persona migrante o refugiada', en: 'Migrant or refugee' },
+  { id: 'discapacidad', label: 'Discapacidad', en: 'Disability' },
+  { id: 'acceso_limitado_recursos', label: 'Acceso limitado a recursos', en: 'Limited access to resources' },
+  { id: 'ninguna', label: 'Ninguna de las anteriores', en: 'None of the above' },
 ]
 
 export const PROVINCES = [
@@ -43,7 +47,7 @@ export const PROVINCES = [
   'Fuera de España',
 ]
 
-// ISO 3166-1 alpha-2. Names come from the browser in Spanish, so no hand-written country list can go stale.
+// ISO 3166-1 alpha-2. Names come from the browser in the page language, so no hand-written country list can go stale.
 const COUNTRY_CODES = (
   'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF ' +
   'CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH ' +
@@ -111,25 +115,25 @@ export function normalizePhone(value: string): string {
  * `questions` are the ids of the course test, or null when the course has no test.
  */
 export function validateApplicationForm(
-  f: ApplicationFormState, questions: string[] | null, answers: Record<string, string>,
+  f: ApplicationFormState, questions: string[] | null, answers: Record<string, string>, t: Translate = spanish,
 ): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!f.call_id) errors['ins-call'] = 'Elige la formación a la que quieres apuntarte.'
-  if (f.nombre.trim().length < 2) errors['ins-name'] = 'Escribe tu nombre y apellidos.'
-  if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) errors['ins-email'] = 'Escribe un correo válido, por ejemplo nombre@example.test.'
-  if (!E164.test(normalizePhone(f.telefono))) errors['ins-phone'] = 'Escribe el teléfono con prefijo, por ejemplo +34 600 000 000.'
-  if (!f.anio_nacimiento) errors['ins-year'] = 'Elige tu año de nacimiento.'
-  if (!f.nacionalidad) errors['ins-nationality'] = 'Elige tu nacionalidad.'
-  if (!f.pais_nacimiento) errors['ins-birth-country'] = 'Elige tu país de nacimiento.'
-  if (!f.genero) errors['ins-gender'] = 'Elige una opción. Puedes elegir «Prefiero no identificarme».'
-  if (!f.provincia) errors['ins-province'] = 'Elige dónde vives.'
-  if (f.motivacion.trim().length < 10) errors['ins-mot'] = 'Cuéntanos con al menos 10 caracteres por qué quieres hacer esta formación.'
+  if (!f.call_id) errors['ins-call'] = t('Elige la formación a la que quieres apuntarte.', 'Choose the course you want to apply for.')
+  if (f.nombre.trim().length < 2) errors['ins-name'] = t('Escribe tu nombre y apellidos.', 'Write your full name.')
+  if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) errors['ins-email'] = t('Escribe un correo válido, por ejemplo nombre@example.test.', 'Write a valid email, for example name@example.test.')
+  if (!E164.test(normalizePhone(f.telefono))) errors['ins-phone'] = t('Escribe el teléfono con prefijo, por ejemplo +34 600 000 000.', 'Write your phone with the country code, for example +34 600 000 000.')
+  if (!f.anio_nacimiento) errors['ins-year'] = t('Elige tu año de nacimiento.', 'Choose your year of birth.')
+  if (!f.nacionalidad) errors['ins-nationality'] = t('Elige tu nacionalidad.', 'Choose your nationality.')
+  if (!f.pais_nacimiento) errors['ins-birth-country'] = t('Elige tu país de nacimiento.', 'Choose your country of birth.')
+  if (!f.genero) errors['ins-gender'] = t('Elige una opción. Puedes elegir «Prefiero no identificarme».', 'Choose an option. You can choose «Prefer not to say».')
+  if (!f.provincia) errors['ins-province'] = t('Elige dónde vives.', 'Choose where you live.')
+  if (f.motivacion.trim().length < 10) errors['ins-mot'] = t('Cuéntanos con al menos 10 caracteres por qué quieres hacer esta formación.', 'Tell us in at least 10 characters why you want to take this course.')
   const hours = Number(f.horas_semanales)
-  if (!Number.isInteger(hours) || hours < 1 || hours > 60) errors['ins-hours'] = 'Escribe cuántas horas por semana puedes dedicar (de 1 a 60).'
-  if (!f.situacion.length) errors['ins-situation'] = 'Marca al menos una opción. Si no te corresponde ninguna, marca «Ninguna de las anteriores».'
-  if (questions && questions.some((id) => !answers[id])) errors['ins-test'] = 'Responde todas las preguntas. Si no sabes una, elige «Todavía no lo sé».'
-  if (!f.acepta_terminos) errors['ins-terms'] = 'Acepta las condiciones para enviar tu solicitud.'
-  if (!f.acepta_datos_sinteticos) errors['ins-synthetic'] = 'Confirma que usas solo datos de prueba.'
+  if (!Number.isInteger(hours) || hours < 1 || hours > 60) errors['ins-hours'] = t('Escribe cuántas horas por semana puedes dedicar (de 1 a 60).', 'Write how many hours a week you can give (1 to 60).')
+  if (!f.situacion.length) errors['ins-situation'] = t('Marca al menos una opción. Si no te corresponde ninguna, marca «Ninguna de las anteriores».', 'Tick at least one option. If none applies to you, tick «None of the above».')
+  if (questions && questions.some((id) => !answers[id])) errors['ins-test'] = t('Responde todas las preguntas. Si no sabes una, elige «Todavía no lo sé».', 'Answer every question. If you do not know one, choose «Todavía no lo sé» (I don\'t know yet).')
+  if (!f.acepta_terminos) errors['ins-terms'] = t('Acepta las condiciones para enviar tu solicitud.', 'Accept the terms to send your application.')
+  if (!f.acepta_datos_sinteticos) errors['ins-synthetic'] = t('Confirma que usas solo datos de prueba.', 'Confirm that you only use test data.')
   return errors
 }
 
@@ -160,13 +164,17 @@ export function applicationBody(
   }
 }
 
-export const LEVEL_TEXT: Record<KnowledgeLevel, string> = {
-  inicial: 'Inicial',
-  intermedio: 'Intermedio',
-  avanzado: 'Avanzado',
+export const LEVEL_TEXT: Record<KnowledgeLevel, { es: string; en: string }> = {
+  inicial: { es: 'Inicial', en: 'Beginner' },
+  intermedio: { es: 'Intermedio', en: 'Intermediate' },
+  avanzado: { es: 'Avanzado', en: 'Advanced' },
 }
 
 /** What the applicant reads about their result: orientative, never a decision. */
-export function levelMessage(result: Schemas['KnowledgeResult']): string {
-  return `Tu nivel orientativo es ${LEVEL_TEXT[result.level].toLowerCase()} (${result.correct} de ${result.total} respuestas correctas). No sirve para descartar a nadie: el equipo lo tiene en cuenta junto con el resto de tu solicitud.`
+export function levelMessage(result: Schemas['KnowledgeResult'], t: Translate = spanish): string {
+  const level = LEVEL_TEXT[result.level]
+  return t(
+    `Tu nivel orientativo es ${level.es.toLowerCase()} (${result.correct} de ${result.total} respuestas correctas). No sirve para descartar a nadie: el equipo lo tiene en cuenta junto con el resto de tu solicitud.`,
+    `Your orientative level is ${level.en.toLowerCase()} (${result.correct} of ${result.total} correct answers). It never rules anyone out: the team considers it together with the rest of your application.`,
+  )
 }

@@ -29,10 +29,19 @@ describe('lookup form', () => {
 
 describe('wording', () => {
   it('names every step state in words', () => {
-    expect(Object.values(STEP_STATE_TEXT).every((text) => text.length > 0)).toBe(true)
+    expect(Object.values(STEP_STATE_TEXT).every((text) => text.es.length > 0 && text.en.length > 0)).toBe(true)
   })
 
   it('writes dates in plain Spanish', () => {
     expect(formatStatusDate('2026-11-30T10:00:00Z')).toBe('30 de noviembre de 2026')
+  })
+
+  it('writes dates in English when the page is in English', () => {
+    expect(formatStatusDate('2026-11-30T10:00:00Z', 'en')).toBe('30 November 2026')
+  })
+
+  it('explains lookup errors in English too', () => {
+    const errors = validateLookup('', '', (_es, en) => en)
+    expect(errors['st-code']).toMatch(/^Write the code/)
   })
 })

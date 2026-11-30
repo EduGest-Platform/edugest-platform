@@ -4,6 +4,7 @@ import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { validateLookup, type LookupErrors } from '../../applicantStatus'
 import { Button, Notice, inputCls } from '../../ui'
+import { useTranslation } from '../../components/AppearanceControls'
 
 type Sent = { message: string; demoKey: string | null }
 
@@ -12,6 +13,7 @@ type Sent = { message: string; demoKey: string | null }
  * wrong. Until email sending exists (KAN-277), the local demo shows the private link on screen, clearly labelled.
  */
 export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string) => void }) {
+  const t = useTranslation()
   const [code, setCode] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<LookupErrors>({})
@@ -22,7 +24,7 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const found = validateLookup(code, email)
+    const found = validateLookup(code, email, t)
     setErrors(found)
     setServerError(null)
     const first = Object.keys(found)[0]
@@ -45,22 +47,23 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
   if (sent)
     return (
       <div className="grid gap-4">
-        <Notice live="polite">{sent.message}</Notice>
+        <Notice live="polite"><span lang="es">{sent.message}</span></Notice>
         {sent.demoKey && (
           <div className="grid gap-3 rounded-xl border border-dashed border-[#c9a24a] bg-[#fff8e6] p-4">
             <p className="text-sm text-[#5c4410]">
-              <b className="font-semibold">Solo en la demo local:</b> todavía no enviamos correos, así que te mostramos aquí el
-              enlace que recibirías. En el entorno real solo llega a tu correo.
+              <b className="font-semibold">{t('Solo en la demo local:', 'Local demo only:')}</b>{' '}
+              {t('todavía no enviamos correos, así que te mostramos aquí el enlace que recibirías. En el entorno real solo llega a tu correo.',
+                'we do not send emails yet, so the link you would receive is shown here. In the real service it only goes to your email.')}
             </p>
             <div>
               <Button onClick={() => onOpenKey(sent.demoKey!)}>
-                <KeyRound className="size-4" aria-hidden /> Abrir el enlace de mi solicitud
+                <KeyRound className="size-4" aria-hidden /> {t('Abrir el enlace de mi solicitud', 'Open my application link')}
               </Button>
             </div>
           </div>
         )}
         <div>
-          <Button variant="ghost" onClick={() => setSent(null)}>Probar con otro código</Button>
+          <Button variant="ghost" onClick={() => setSent(null)}>{t('Probar con otro código', 'Try another code')}</Button>
         </div>
       </div>
     )
@@ -68,15 +71,15 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
       <p className="text-sm text-muted">
-        Escribe el código que recibiste al enviar la solicitud y el correo que usaste. Te enviaremos un enlace privado para ver
-        su estado.
+        {t('Escribe el código que recibiste al enviar la solicitud y el correo que usaste. Te enviaremos un enlace privado para ver su estado.',
+          'Write the code you got when you sent the application and the email you used. We will send you a private link to see its status.')}
       </p>
-      <LookupField id="st-code" label="Código de la solicitud" error={errors['st-code']} hint="Por ejemplo: IA27A-0042">
+      <LookupField id="st-code" label={t('Código de la solicitud', 'Application code')} error={errors['st-code']} hint={t('Por ejemplo: IA27A-0042', 'For example: IA27A-0042')}>
         <input id="st-code" className={`${inputCls} font-mono uppercase`} autoComplete="off" value={code}
           aria-invalid={!!errors['st-code']} aria-describedby={errors['st-code'] ? 'st-code-error st-code-hint' : 'st-code-hint'}
           onChange={(e) => setCode(e.target.value)} />
       </LookupField>
-      <LookupField id="st-email" label="Correo electrónico" error={errors['st-email']}>
+      <LookupField id="st-email" label={t('Correo electrónico', 'Email')} error={errors['st-email']}>
         <input id="st-email" type="email" className={inputCls} autoComplete="email" value={email}
           aria-invalid={!!errors['st-email']} aria-describedby={errors['st-email'] ? 'st-email-error' : undefined}
           onChange={(e) => setEmail(e.target.value)} />
@@ -84,7 +87,7 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
       {serverError && <Notice tone="warning" live="assertive">{serverError}</Notice>}
       <div>
         <Button type="submit" disabled={busy}>
-          <Search className="size-4" aria-hidden /> {busy ? 'Enviando…' : 'Consultar mi solicitud'}
+          <Search className="size-4" aria-hidden /> {busy ? t('Enviando…', 'Sending…') : t('Consultar mi solicitud', 'Check my application')}
         </Button>
       </div>
     </form>
@@ -98,9 +101,10 @@ function LookupField({ id, label, hint, error, children }: {
   error?: string
   children: React.ReactNode
 }) {
+  const t = useTranslation()
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">{label} <span className="font-normal text-muted">(obligatorio)</span></label>
+      <label htmlFor={id} className="text-sm font-semibold text-ink">{label} <span className="font-normal text-muted">{t('(obligatorio)', '(required)')}</span></label>
       {children}
       {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
       {error && <p id={`${id}-error`} className="text-sm font-medium text-[#8a2a10]">{error}</p>}

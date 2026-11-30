@@ -105,12 +105,10 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   if (API_MODE && publicAccess.view === 'inscripcion')
     return (
       <ApplicationPage
+        appearance={appearance}
         callId={publicAccess.callId}
         signedIn={!!session.me}
-        onCatalogue={() => goToPublicAccess({ view: 'catalogo' })}
-        onSignIn={() => goToPublicAccess({ view: 'login' })}
         onPanel={() => goToPublicAccess({ view: 'login' })}
-        onMyApplication={() => goToPublicAccess({ view: 'estado' })}
         onCheckStatus={() => goToPublicAccess({ view: 'estado' })}
       />
     )
@@ -120,9 +118,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     return (
       <ApplicantStatusPage
         key={onlyApplicant ? session.me?.id : 'link'}
+        appearance={appearance}
         signedIn={onlyApplicant}
         displayName={session.me?.display_name}
-        onHome={() => goToPublicAccess({ view: 'login' })}
         onApply={() => goToPublicAccess({ view: 'inscripcion' })}
         onSignOut={() => { void session.logout(); goToPublicAccess({ view: 'login' }) }}
       />

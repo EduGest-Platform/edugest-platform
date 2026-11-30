@@ -3,6 +3,7 @@ import { CircleCheck, Send } from 'lucide-react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { useApiSession } from '../../../shared/api/session'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import {
   COMPUTER_OPTIONS, GENDER_OPTIONS, PROVINCES, SITUATION_OPTIONS, applicationBody, birthYears, countryOptions, emptyApplicationForm,
   levelMessage, toggleSituation, validateApplicationForm, type ApplicationFormState,
@@ -30,10 +31,11 @@ function Section({ step, title, hint, children }: { step: number; title: string;
 function Question({ id, label, required, hint, error, children }: {
   id: string; label: string; required?: boolean; hint?: string; error?: string; children: ReactNode
 }) {
+  const t = useTranslation()
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-[13px] font-semibold text-ink">
-        {label} <span className="font-normal text-muted">{required ? '(obligatorio)' : '(opcional)'}</span>
+        {label} <span className="font-normal text-muted">{required ? t('(obligatorio)', '(required)') : t('(opcional)', '(optional)')}</span>
       </label>
       {children}
       {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
@@ -50,6 +52,8 @@ function describedBy(id: string, hint: boolean, error?: string) {
 
 /** Public application form (KAN-42). Also used by a signed-in applicant. One person per call; a person always decides. */
 export function InscriptionForm({ onViewApplications, initialCallId }: { onViewApplications?: () => void; initialCallId?: string }) {
+  const language = useLanguage()
+  const t = useTranslation()
   const { me, refresh } = useApiSession()
   const { calls, loading: callsLoading, error: callsError, retry: retryCalls } = useCalls('abierta')
   const fresh = () => emptyApplicationForm({ call_id: initialCallId ?? '', nombre: me?.display_name ?? '', email: me?.email ?? '' })
@@ -63,7 +67,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
   const [serverError, setServerError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<Schemas['PublicApplicationReceipt'] | null>(null)
   const feedbackRef = useRef<HTMLDivElement>(null)
-  const countries = useMemo(() => countryOptions(), [])
+  const countries = useMemo(() => countryOptions(language), [language])
   const years = useMemo(() => birthYears(), [])
 
   const target = inscriptionTarget(calls, f.call_id, initialCallId)
@@ -81,15 +85,15 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
   const checkBlocks = check.status === 'loading' || check.status === 'error'
 
   useEffect(() => {
-    if (tried) setErrors(validateApplicationForm({ ...f, call_id: callId }, questionIds, answers))
+    if (tried) setErrors(validateApplicationForm({ ...f, call_id: callId }, questionIds, answers, t))
     // questionIds is derived from `check`; recomputing on `check` covers it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tried, f, answers, callId, check])
+  }, [tried, f, answers, callId, check, t])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy || callsLoading || callsError || !target.available) return
-    const found = validateApplicationForm({ ...f, call_id: callId }, questionIds, answers)
+    const found = validateApplicationForm({ ...f, call_id: callId }, questionIds, answers, t)
     setTried(true)
     setErrors(found)
     const first = Object.keys(found)[0]
@@ -111,7 +115,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
       setReceipt(data)
       await refresh()
     } catch {
-      setServerError('No se pudo confirmar el envío. Comprueba tu conexión e inténtalo de nuevo.')
+      setServerError(t('No se pudo confirmar el envío. Comprueba tu conexión e inténtalo de nuevo.', 'We could not confirm the submission. Check your connection and try again.'))
     } finally {
       setBusy(false)
     }
@@ -119,18 +123,18 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
 
   if (receipt)
     return (
-      <div className="grid gap-3">
+      <div lang={language} className="grid gap-3">
         <div ref={feedbackRef} tabIndex={-1} data-application-feedback className="grid gap-2">
           <Notice live="polite">
             <CircleCheck className="mr-1 inline size-4 align-[-3px] text-teal-700" aria-hidden />
-            Candidatura recibida con el código <b className="font-mono">{receipt.codigo}</b>. Guárdalo para consultar tu estado.
+            {t('Candidatura recibida con el código', 'Application received with code')} <b className="font-mono">{receipt.codigo}</b>. {t('Guárdalo para consultar tu estado.', 'Keep it to check your status.')}
           </Notice>
-          {receipt.prueba_nivel && <p className="text-sm">{levelMessage(receipt.prueba_nivel)}</p>}
+          {receipt.prueba_nivel && <p className="text-sm">{levelMessage(receipt.prueba_nivel, t)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          {onViewApplications && <Button onClick={onViewApplications}>Ver el estado de mi solicitud</Button>}
+          {onViewApplications && <Button onClick={onViewApplications}>{t('Ver el estado de mi solicitud', 'See my application status')}</Button>}
           <Button variant="ghost" onClick={() => { setReceipt(null); setAnswers({}); setErrors({}); setTried(false); setF({ ...fresh(), call_id: f.call_id }) }}>
-            Enviar otra candidatura
+            {t('Enviar otra candidatura', 'Send another application')}
           </Button>
         </div>
       </div>
@@ -139,124 +143,125 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
   const count = Object.keys(errors).length
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-5">
-      <p className="text-sm text-muted">Tardarás unos 10 minutos. Los campos marcados como obligatorios son necesarios para enviar la solicitud.</p>
+    <form lang={language} onSubmit={submit} noValidate className="grid gap-5">
+      <p className="text-sm text-muted">{t('Tardarás unos 10 minutos. Los campos marcados como obligatorios son necesarios para enviar la solicitud.', 'It takes about 10 minutes. Fields marked as required are needed to send the application.')}</p>
       {count > 0 && (
         <Notice tone="warning" live="assertive">
-          Revisa {count === 1 ? 'un campo' : `${count} campos`} del formulario. Te indicamos debajo de cada uno qué falta.
+          {t(`Revisa ${count === 1 ? 'un campo' : `${count} campos`} del formulario. Te indicamos debajo de cada uno qué falta.`,
+            `Check ${count === 1 ? 'one field' : `${count} fields`} in the form. Each one says below what is missing.`)}
         </Notice>
       )}
 
-      <Section step={1} title="La formación" hint="Elige el curso de Somos F5 al que quieres apuntarte.">
-        <Question id="ins-call" label="Formación" required error={errors['ins-call']}>
+      <Section step={1} title={t('La formación', 'The course')} hint={t('Elige el curso de Somos F5 al que quieres apuntarte.', 'Choose the Somos F5 course you want to apply for.')}>
+        <Question id="ins-call" label={t('Formación', 'Course')} required error={errors['ins-call']}>
           <select id="ins-call" className={inputCls} value={callId} onChange={(e) => set('call_id', e.target.value)}
             disabled={callsLoading || !calls.length || !!initialCallId} {...describedBy('ins-call', false, errors['ins-call'])}>
-            {!callId && <option value="">Elige una formación</option>}
-            {calls.map((c) => <option key={c.id} value={c.id}>{c.nombre} · {c.plazas} plazas</option>)}
+            {!callId && <option value="">{t('Elige una formación', 'Choose a course')}</option>}
+            {calls.map((c) => <option key={c.id} value={c.id}>{c.nombre} · {c.plazas} {t('plazas', 'places')}</option>)}
           </select>
         </Question>
-        {callsLoading && <Notice live="polite">Cargando convocatorias…</Notice>}
+        {callsLoading && <Notice live="polite">{t('Cargando convocatorias…', 'Loading intakes…')}</Notice>}
         {callsError && (
           <div className="grid justify-items-start gap-2">
-            <Notice tone="warning" live="assertive">{callsError}</Notice>
-            <Button type="button" variant="ghost" onClick={retryCalls}>Volver a cargar convocatorias</Button>
+            <Notice tone="warning" live="assertive"><span lang="es">{callsError}</span></Notice>
+            <Button type="button" variant="ghost" onClick={retryCalls}>{t('Volver a cargar convocatorias', 'Reload intakes')}</Button>
           </div>
         )}
-        {!callsLoading && !callsError && !calls.length && <Notice live="polite">No hay convocatorias abiertas.</Notice>}
+        {!callsLoading && !callsError && !calls.length && <Notice live="polite">{t('No hay convocatorias abiertas.', 'There are no open intakes.')}</Notice>}
         {initialCallId && !callsLoading && !callsError && !target.available && (
-          <Notice tone="warning" live="assertive">Esta formación ya no admite solicitudes. Vuelve al catálogo para elegir otra.</Notice>
+          <Notice tone="warning" live="assertive">{t('Esta formación ya no admite solicitudes. Vuelve al catálogo para elegir otra.', 'This course is no longer accepting applications. Go back to the catalogue to choose another.')}</Notice>
         )}
       </Section>
 
-      <Section step={2} title="Tus datos personales" hint="Este entorno es de pruebas: usa solo datos inventados.">
+      <Section step={2} title={t('Tus datos personales', 'About you')} hint={t('Este entorno es de pruebas: usa solo datos inventados.', 'This is a test environment: use made-up data only.')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Question id="ins-name" label="Nombre y apellidos" required error={errors['ins-name']}>
+          <Question id="ins-name" label={t('Nombre y apellidos', 'Full name')} required error={errors['ins-name']}>
             <input id="ins-name" className={inputCls} autoComplete="name" maxLength={120} value={f.nombre} onChange={(e) => set('nombre', e.target.value)} {...describedBy('ins-name', false, errors['ins-name'])} />
           </Question>
-          <Question id="ins-email" label="Correo electrónico" required hint="Usa un dominio de prueba, por ejemplo @example.test" error={errors['ins-email']}>
+          <Question id="ins-email" label={t('Correo de demostración', 'Demo email')} required hint={t('Usa un dominio de prueba, por ejemplo @example.test', 'Use a test domain, for example @example.test')} error={errors['ins-email']}>
             <input id="ins-email" type="email" autoComplete="email" className={inputCls} value={f.email} onChange={(e) => set('email', e.target.value)} {...describedBy('ins-email', true, errors['ins-email'])} />
           </Question>
-          <Question id="ins-phone" label="Teléfono" required hint="Con prefijo internacional, por ejemplo +34 600 000 000" error={errors['ins-phone']}>
+          <Question id="ins-phone" label={t('Teléfono', 'Phone')} required hint={t('Con prefijo internacional, por ejemplo +34 600 000 000', 'With the country code, for example +34 600 000 000')} error={errors['ins-phone']}>
             <input id="ins-phone" type="tel" autoComplete="tel" className={inputCls} value={f.telefono} onChange={(e) => set('telefono', e.target.value)} {...describedBy('ins-phone', true, errors['ins-phone'])} />
           </Question>
-          <Question id="ins-year" label="Año de nacimiento" required hint="Solo el año. La edad mínima de cada curso la revisa una persona." error={errors['ins-year']}>
+          <Question id="ins-year" label={t('Año de nacimiento', 'Year of birth')} required hint={t('Solo el año. La edad mínima de cada curso la revisa una persona.', 'Only the year. A person checks the minimum age of each course.')} error={errors['ins-year']}>
             <select id="ins-year" className={inputCls} value={f.anio_nacimiento} onChange={(e) => set('anio_nacimiento', e.target.value)} {...describedBy('ins-year', true, errors['ins-year'])}>
-              <option value="">Elige un año</option>
+              <option value="">{t('Elige un año', 'Choose a year')}</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </Question>
-          <Question id="ins-nationality" label="Nacionalidad" required error={errors['ins-nationality']}>
+          <Question id="ins-nationality" label={t('Nacionalidad', 'Nationality')} required error={errors['ins-nationality']}>
             <select id="ins-nationality" className={inputCls} value={f.nacionalidad} onChange={(e) => set('nacionalidad', e.target.value)} {...describedBy('ins-nationality', false, errors['ins-nationality'])}>
-              <option value="">Elige un país</option>
+              <option value="">{t('Elige un país', 'Choose a country')}</option>
               {countries.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </select>
           </Question>
-          <Question id="ins-birth-country" label="País de nacimiento" required error={errors['ins-birth-country']}>
+          <Question id="ins-birth-country" label={t('País de nacimiento', 'Country of birth')} required error={errors['ins-birth-country']}>
             <select id="ins-birth-country" className={inputCls} value={f.pais_nacimiento} onChange={(e) => set('pais_nacimiento', e.target.value)} {...describedBy('ins-birth-country', false, errors['ins-birth-country'])}>
-              <option value="">Elige un país</option>
+              <option value="">{t('Elige un país', 'Choose a country')}</option>
               {countries.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </select>
           </Question>
-          <Question id="ins-gender" label="Género" required error={errors['ins-gender']}>
+          <Question id="ins-gender" label={t('Género', 'Gender')} required error={errors['ins-gender']}>
             <select id="ins-gender" className={inputCls} value={f.genero} onChange={(e) => set('genero', e.target.value as ApplicationFormState['genero'])} {...describedBy('ins-gender', false, errors['ins-gender'])}>
-              <option value="">Elige una opción</option>
-              {GENDER_OPTIONS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+              <option value="">{t('Elige una opción', 'Choose an option')}</option>
+              {GENDER_OPTIONS.map((g) => <option key={g.id} value={g.id}>{t(g.label, g.en)}</option>)}
             </select>
           </Question>
         </div>
-        <p className="text-xs text-muted">Nacionalidad, país de nacimiento y género solo se usan para estadísticas agregadas. Nunca para valorar ni descartar.</p>
+        <p className="text-xs text-muted">{t('Nacionalidad, país de nacimiento y género solo se usan para estadísticas agregadas. Nunca para valorar ni descartar.', 'Nationality, country of birth and gender are only used for aggregated statistics. Never to assess or rule anyone out.')}</p>
       </Section>
 
-      <Section step={3} title="Dónde vives">
-        <Question id="ins-province" label="Provincia" required error={errors['ins-province']}>
+      <Section step={3} title={t('Dónde vives', 'Where you live')}>
+        <Question id="ins-province" label={t('Provincia', 'Province')} required error={errors['ins-province']}>
           <select id="ins-province" className={inputCls} value={f.provincia} onChange={(e) => set('provincia', e.target.value)} {...describedBy('ins-province', false, errors['ins-province'])}>
-            <option value="">Elige tu provincia</option>
-            {PROVINCES.map((p) => <option key={p}>{p}</option>)}
+            <option value="">{t('Elige tu provincia', 'Choose your province')}</option>
+            {PROVINCES.map((p) => <option key={p} value={p}>{p === 'Fuera de España' ? t(p, 'Outside Spain') : p}</option>)}
           </select>
         </Question>
       </Section>
 
-      <Section step={4} title="Tu solicitud">
-        <Question id="ins-mot" label="¿Por qué quieres hacer esta formación?" required error={errors['ins-mot']}>
+      <Section step={4} title={t('Tu solicitud', 'Your application')}>
+        <Question id="ins-mot" label={t('¿Por qué quieres hacer esta formación?', 'Why do you want to take this course?')} required error={errors['ins-mot']}>
           <textarea id="ins-mot" className={`${inputCls} min-h-24`} maxLength={2000} value={f.motivacion} onChange={(e) => set('motivacion', e.target.value)} {...describedBy('ins-mot', false, errors['ins-mot'])} />
         </Question>
-        <Question id="ins-exp" label="¿Tienes experiencia en programación?" hint="Cuéntalo con tus palabras. No escribas datos de salud ni otros datos sensibles.">
+        <Question id="ins-exp" label={t('¿Tienes experiencia en programación?', 'Do you have programming experience?')} hint={t('Cuéntalo con tus palabras. No escribas datos de salud ni otros datos sensibles.', 'Tell us in your own words. Do not write health or other sensitive data.')}>
           <textarea id="ins-exp" className={`${inputCls} min-h-20`} maxLength={1500} value={f.experiencia_programacion} onChange={(e) => set('experiencia_programacion', e.target.value)} {...describedBy('ins-exp', true)} />
         </Question>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Question id="ins-av" label="Horario preferido" required>
+          <Question id="ins-av" label={t('Horario preferido', 'Preferred schedule')} required>
             <select id="ins-av" className={inputCls} value={f.disponibilidad} onChange={(e) => set('disponibilidad', e.target.value as ApplicationFormState['disponibilidad'])}>
-              <option>Mañana</option>
-              <option>Tarde</option>
-              <option>Flexible</option>
+              <option value="Mañana">{t('Mañana', 'Morning')}</option>
+              <option value="Tarde">{t('Tarde', 'Afternoon')}</option>
+              <option value="Flexible">{t('Flexible', 'Flexible')}</option>
             </select>
           </Question>
-          <Question id="ins-hours" label="Horas por semana" required hint="Las que puedes dedicar a la formación." error={errors['ins-hours']}>
+          <Question id="ins-hours" label={t('Horas por semana', 'Hours per week')} required hint={t('Las que puedes dedicar a la formación.', 'The time you can give to the course.')} error={errors['ins-hours']}>
             <input id="ins-hours" type="number" inputMode="numeric" min={1} max={60} className={inputCls} value={f.horas_semanales} onChange={(e) => set('horas_semanales', e.target.value)} {...describedBy('ins-hours', true, errors['ins-hours'])} />
           </Question>
-          <Question id="ins-computer" label="Acceso a ordenador">
+          <Question id="ins-computer" label={t('Acceso a ordenador', 'Access to a computer')}>
             <select id="ins-computer" className={inputCls} value={f.acceso_ordenador} onChange={(e) => set('acceso_ordenador', e.target.value as ApplicationFormState['acceso_ordenador'])}>
-              <option value="">Prefiero no responder</option>
-              {COMPUTER_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              <option value="">{t('Prefiero no responder', 'I prefer not to answer')}</option>
+              {COMPUTER_OPTIONS.map((o) => <option key={o.id} value={o.id}>{t(o.label, o.en)}</option>)}
             </select>
           </Question>
         </div>
       </Section>
 
-      <Section step={5} title="Tu situación" hint="Nos ayuda a ofrecerte apoyo. Nunca sirve para descartar a nadie.">
+      <Section step={5} title={t('Tu situación', 'Your situation')} hint={t('Nos ayuda a ofrecerte apoyo. Nunca sirve para descartar a nadie.', 'It helps us offer you support. It never rules anyone out.')}>
         <div id="ins-situation-group" tabIndex={-1} role="group" aria-labelledby="ins-situation-label" {...describedBy('ins-situation', false, errors['ins-situation'])} className="grid gap-2 sm:grid-cols-2">
-          <p id="ins-situation-label" className="text-[13px] font-semibold text-ink sm:col-span-2">Marca las que te correspondan <span className="font-normal text-muted">(obligatorio, al menos una)</span></p>
+          <p id="ins-situation-label" className="text-[13px] font-semibold text-ink sm:col-span-2">{t('Marca las que te correspondan', 'Tick the ones that apply to you')} <span className="font-normal text-muted">{t('(obligatorio, al menos una)', '(required, at least one)')}</span></p>
           {SITUATION_OPTIONS.map((o) => (
             <label key={o.id} className="flex cursor-pointer items-start gap-2.5 text-sm">
               <input type="checkbox" className="mt-0.5 size-4 accent-teal" checked={f.situacion.includes(o.id)} onChange={(e) => set('situacion', toggleSituation(f.situacion, o.id, e.target.checked))} />
-              {o.label}
+              {t(o.label, o.en)}
             </label>
           ))}
         </div>
         {errors['ins-situation'] && <p id="ins-situation-error" className="text-sm font-semibold text-rose-800">{errors['ins-situation']}</p>}
       </Section>
 
-      <Section step={6} title="Prueba de nivel">
+      <Section step={6} title={t('Prueba de nivel', 'Level check')}>
         <div id="ins-test-group" tabIndex={-1} {...describedBy('ins-test', false, errors['ins-test'])}>
           <KnowledgeCheck
             callId={callId}
@@ -268,20 +273,20 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
         </div>
       </Section>
 
-      <Section step={7} title="Condiciones">
+      <Section step={7} title={t('Condiciones', 'Terms')}>
         <label className="flex items-start gap-2.5 text-sm">
           <input id="ins-terms" type="checkbox" className="mt-0.5 size-4 accent-teal" checked={f.acepta_terminos} onChange={(e) => set('acepta_terminos', e.target.checked)} {...describedBy('ins-terms', false, errors['ins-terms'])} />
           <span>
-            Acepto los términos de uso y que la Fundación trate estos datos solo para gestionar mi solicitud, según su política de privacidad. <span className="text-muted">(obligatorio)</span>
+            {t('Acepto los términos de uso y que la Fundación trate estos datos solo para gestionar mi solicitud, según su política de privacidad.', 'I accept the terms of use and that the Foundation processes this data only to manage my application, under its privacy policy.')} <span className="text-muted">{t('(obligatorio)', '(required)')}</span>
           </span>
         </label>
         {errors['ins-terms'] && <p id="ins-terms-error" className="text-sm font-semibold text-rose-800">{errors['ins-terms']}</p>}
         <label className="flex items-start gap-2.5 text-sm">
           <input id="ins-synthetic" type="checkbox" className="mt-0.5 size-4 accent-teal" checked={f.acepta_datos_sinteticos} onChange={(e) => set('acepta_datos_sinteticos', e.target.checked)} {...describedBy('ins-synthetic', false, errors['ins-synthetic'])} />
-          <span>Entiendo que esta plataforma utiliza exclusivamente datos sintéticos. <span className="text-muted">(obligatorio)</span></span>
+          <span>{t('Entiendo que esta plataforma utiliza exclusivamente datos sintéticos.', 'I understand that this platform uses synthetic data only.')} <span className="text-muted">{t('(obligatorio)', '(required)')}</span></span>
         </label>
         {errors['ins-synthetic'] && <p id="ins-synthetic-error" className="text-sm font-semibold text-rose-800">{errors['ins-synthetic']}</p>}
-        <p className="text-xs text-muted">El texto legal definitivo de los términos y de la política de privacidad lo facilita la Fundación.</p>
+        <p className="text-xs text-muted">{t('El texto legal definitivo de los términos y de la política de privacidad lo facilita la Fundación.', 'The Foundation provides the final legal text of the terms and the privacy policy.')}</p>
       </Section>
 
       {serverError && (
@@ -291,7 +296,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
       )}
       <div>
         <Button type="submit" disabled={busy || callsLoading || !!callsError || !target.available || check.status === 'loading'}>
-          <Send className="size-4" aria-hidden /> {busy ? 'Enviando…' : 'Enviar candidatura'}
+          <Send className="size-4" aria-hidden /> {busy ? t('Enviando…', 'Submitting…') : t('Enviar candidatura', 'Submit application')}
         </Button>
       </div>
     </form>
