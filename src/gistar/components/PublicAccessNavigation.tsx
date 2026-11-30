@@ -20,7 +20,7 @@ export function PublicAccessNavigation({ view, onNavigate, language = 'es' }: {
           aria-current={view === id ? 'page' : undefined}
           onClick={() => onNavigate(id)}
           className={`min-h-10 rounded-lg border px-3 text-sm font-semibold transition-colors ${
-            view === id ? 'border-navy bg-navy text-white' : 'border-line bg-white text-navy hover:bg-mist'
+            view === id ? 'border-blue bg-action-primary text-action-solid-text' : 'border-control-line bg-white text-heading hover:bg-mist'
           }`}
         >
           {language === 'en' ? en : es}

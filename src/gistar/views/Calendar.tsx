@@ -118,7 +118,7 @@ function Chip({ it, onOpen, compact }: { it: CalItem; onOpen: (i: CalItem) => vo
     <button
       type="button"
       onClick={() => onOpen(it)}
-      className={`flex w-full cursor-pointer items-center gap-1.5 truncate rounded-md border px-1.5 py-0.5 text-left text-[11.5px] font-medium ${t.chip} ${it.estado === 'cancelado' ? 'line-through opacity-60' : ''}`}
+      className={`flex w-full cursor-pointer items-center gap-1.5 truncate rounded-md border px-1.5 py-0.5 text-left text-[11.5px] font-medium ${t.chip} ${it.estado === 'cancelado' ? 'line-through' : ''}`}
       title={`${t.label} · ${it.titulo}`}
     >
       <span className={`size-1.5 shrink-0 rounded-full ${t.dot}`} />
@@ -145,7 +145,7 @@ function MonthGrid({ cursor, today, items, onOpen, onCreate }: { cursor: string;
           const list = items.filter((i) => dayOf(i.inicio) === d)
           const inMonth = d.slice(0, 7) === month
           return (
-            <div key={d} className={`group min-h-28 border-b border-r border-line p-1.5 ${inMonth ? '' : 'bg-[#fafcfd] text-slate-400'}`}>
+            <div key={d} className={`group min-h-28 border-b border-r border-line p-1.5 ${inMonth ? '' : 'bg-subtle-surface text-muted'}`}>
               <div className="mb-1 flex items-center justify-between">
                 <span className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${d === today ? 'bg-navy text-white' : ''}`}>{Number(d.slice(8))}</span>
                 {onCreate && (
@@ -204,7 +204,7 @@ function Agenda({ from, items, onOpen }: { from: string; items: CalItem[]; onOpe
             {list
               .filter((i) => dayOf(i.inicio) === d)
               .map((it) => (
-                <button key={it.id} type="button" onClick={() => onOpen(it)} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-mist ${it.estado === 'cancelado' ? 'line-through opacity-60' : ''}`}>
+                <button key={it.id} type="button" onClick={() => onOpen(it)} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-mist ${it.estado === 'cancelado' ? 'line-through' : ''}`}>
                   <span className={`size-2 shrink-0 rounded-full ${EVENT_TYPES[it.tipo].dot}`} />
                   <span className="w-24 shrink-0 tabular-nums text-muted">
                     {timeOf(it.inicio)}

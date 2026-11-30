@@ -69,7 +69,7 @@ Las fugas 1–5 se repitieron con la versión final; la 6 se probó solo con ell
 - No se revisan los logs del servidor PostgreSQL ni los de procesos externos.
 - La prueba no consulta el resumen de selección, la bandeja de captación, los agregados, el asistente ni el endpoint de auditoría. La revisión estática no encontró lecturas del motivo en la bandeja, los agregados ni el asistente.
 - La decisión del 22/11 menciona **roles autorizados configurables por convocatoria**. Hoy solo es configurable el quórum; los roles con `selection.decide` están fijos en `api/app/core/authz.py`.
-- El título del ticket menciona una **recomendación externa de no admisión**. No existe un campo ni un mensaje específico: la persona solicitante recibe etapa, resultado y fecha. La recomendación externa permanece pendiente en KAN-175; no se considera aceptada ni implementada.
+- El título del ticket menciona una **recomendación externa de no admisión**. Hasta el 27/11 no existía un campo ni un mensaje específico: la persona solicitante recibía etapa, resultado y fecha. Actualización 28/11: la recomendación genérica ya existe en `communication` (ver [KAN-175-external-message.md](KAN-175-external-message.md)); la aceptación de PO sigue pendiente.
 
 **EN**
 
@@ -77,4 +77,4 @@ Las fugas 1–5 se repitieron con la versión final; la 6 se probó solo con ell
 - PostgreSQL server logs and external process logs are not inspected.
 - The test does not query the selection overview, recruitment inbox, aggregates, assistant or audit endpoint. Static review found no read of the reason in the inbox, aggregates or assistant.
 - The 22/11 decision mentions **authorised roles configurable per call**. Only the quorum is configurable today; the roles holding `selection.decide` are fixed in `api/app/core/authz.py`.
-- The ticket title mentions an **external non-admission recommendation**. There is no specific field or message: the applicant receives stage, outcome and date. The external recommendation remains open in KAN-175; it is not considered accepted or implemented.
+- The ticket title mentions an **external non-admission recommendation**. Until 27/11 there was no specific field or message: the applicant received stage, outcome and date. Update 28/11: the generic recommendation now exists as `communication` (see [KAN-175-external-message.md](KAN-175-external-message.md)); PO acceptance is still pending.

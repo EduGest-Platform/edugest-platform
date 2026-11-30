@@ -23,8 +23,8 @@ const STATUS_LOOK: Record<RequirementStatus, { icon: LucideIcon; cls: string }> 
 
 /** Same boxes as `Notice` in ui.tsx (warning and info), plus the app's neutral mist for states with nothing to act on yet. */
 const STATE_LOOK: Record<ReviewState, string> = {
-  sin_revisar: 'border-line bg-mist/60 text-navy',
-  en_revision: 'border-line bg-mist/60 text-navy',
+  sin_revisar: 'border-line bg-mist/60 text-heading',
+  en_revision: 'border-line bg-mist/60 text-heading',
   necesita_decision_humana: 'border-amber-200 bg-amber-50/70 text-amber-950',
   cumple: 'border-teal-200 bg-teal-50/60 text-teal-950',
 }
@@ -37,7 +37,7 @@ const STATE_LOOK: Record<ReviewState, string> = {
 export function RequirementReviewPanel({ checks, source }: { checks: readonly RequirementCheck[] | null; source: 'server' | 'demo' }) {
   if (checks === null) {
     return (
-      <section aria-labelledby="req-title" className="rounded-xl border border-dashed border-line bg-[#fafcfd] px-4 py-3 text-sm">
+      <section aria-labelledby="req-title" className="rounded-xl border border-dashed border-line bg-subtle-surface px-4 py-3 text-sm">
         <h3 id="req-title" className="font-semibold">
           Revisión de requisitos
         </h3>
