@@ -3708,6 +3708,43 @@
         "title": "EvidenceSpan",
         "type": "object"
       },
+      "ExternalCommunication": {
+        "description": "Fixed, generic wording for the applicant. Never built from the internal reason of a decision.",
+        "properties": {
+          "code": {
+            "enum": [
+              "admitted",
+              "waiting_list",
+              "not_admitted"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "support_recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual.",
+            "title": "Support Recommendation"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "support_recommendation"
+        ],
+        "title": "ExternalCommunication",
+        "type": "object"
+      },
       "FeedbackDraftList": {
         "properties": {
           "current_revision": {
@@ -5424,6 +5461,17 @@
             "title": "Application Id",
             "type": "string"
           },
+          "communication": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExternalCommunication"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja."
+          },
           "decided_at": {
             "anyOf": [
               {
@@ -5485,7 +5533,8 @@
           "stage",
           "outcome",
           "decided_at",
-          "enrollment"
+          "enrollment",
+          "communication"
         ],
         "title": "OwnSelectionOutcome",
         "type": "object"
