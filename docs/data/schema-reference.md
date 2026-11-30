@@ -44,6 +44,16 @@ erDiagram
         UUID next_action_owner_id FK
         UUID actor_user_id FK
     }
+    application_knowledge_check {
+        UUID application_id PK,FK
+    }
+    application_profile {
+        UUID application_id PK,FK
+    }
+    application_status_link {
+        UUID id PK
+        UUID application_id FK
+    }
     assignment {
         UUID id PK
         VARCHAR cohort_id FK
@@ -280,6 +290,9 @@ erDiagram
     app_user |o--o{ application_event : actor_user_id
     application ||--o{ application_event : application_id
     app_user |o--o{ application_event : next_action_owner_id
+    application ||--o| application_knowledge_check : application_id
+    application ||--o| application_profile : application_id
+    application ||--o{ application_status_link : application_id
     cohort ||--o{ assignment : cohort_id
     app_user ||--o{ assignment : created_by
     enrollment ||--o{ attendance_record : enrollment_id
@@ -396,6 +409,8 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | application | origin_channel | ck_application_origin_channel | `["formulario", "correo", "telefono", "derivacion", "registro_manual", "redes"]` |
 | application | stage | ck_application_stage | `["enviada", "requisitos_en_revision", "convocada", "evaluacion_en_curso", "pendiente_decision_humana", "admitida", "lista_espera", "no_admitida", "retirada"]` |
 | application_event | tipo | ck_application_event_tipo | `["creada", "contacto", "nota", "recordatorio", "cambio_etapa"]` |
+| application_knowledge_check | level | ck_application_knowledge_level | `["inicial", "intermedio", "avanzado"]` |
+| application_profile | genero | ck_application_profile_genero | `["mujer", "hombre", "otro_no_binario", "prefiero_no_decirlo"]` |
 | assignment | status | ck_assignment_status | `["draft", "published"]` |
 | attendance_record | status | ck_attendance_record_status | `["presente", "retraso", "ausente"]` |
 | attendance_session | shift | ck_attendance_session_shift | `["manana", "tarde", "completa"]` |
@@ -588,6 +603,70 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - FK `unnamed`: `(next_action_owner_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - INDEX `ix_application_event_application_id`: `application_event.application_id`
+
+### application_knowledge_check
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| application_id | UUID | no | application.id | — |
+| bank_id | VARCHAR(40) | no | — | — |
+| answers | JSONB | no | — | — |
+| correct | INTEGER | no | — | — |
+| total | INTEGER | no | — | — |
+| level | VARCHAR(20) | no | — | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_knowledge_correct`: `correct BETWEEN 0 AND total`
+
+- CHECK `ck_application_knowledge_level`: `level IN ('inicial', 'intermedio', 'avanzado')`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+### application_profile
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| application_id | UUID | no | application.id | — |
+| telefono | VARCHAR(16) | no | — | — |
+| anio_nacimiento | INTEGER | no | — | — |
+| provincia | VARCHAR(60) | no | — | — |
+| horas_semanales | INTEGER | no | — | — |
+| experiencia_programacion | TEXT | sí / yes | — | — |
+| acceso_ordenador | VARCHAR(20) | sí / yes | — | — |
+| nacionalidad | VARCHAR(2) | no | — | — |
+| pais_nacimiento | VARCHAR(2) | no | — | — |
+| genero | VARCHAR(30) | no | — | — |
+| situacion | VARCHAR(40)[] | no | — | — |
+| terminos_aceptados_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_profile_anio`: `anio_nacimiento BETWEEN 1900 AND 2100`
+
+- CHECK `ck_application_profile_genero`: `genero IN ('mujer', 'hombre', 'otro_no_binario', 'prefiero_no_decirlo')`
+
+- CHECK `ck_application_profile_horas`: `horas_semanales BETWEEN 1 AND 60`
+
+- CHECK `ck_application_profile_ordenador`: `acceso_ordenador IS NULL OR acceso_ordenador IN ('propio', 'prestado', 'ninguno')`
+
+- CHECK `ck_application_profile_situacion`: `cardinality(situacion) >= 1`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+### application_status_link
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| token_hash | VARCHAR(64) | no | — | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| expires_at | TIMESTAMP WITH TIME ZONE | no | — | — |
+| revoked_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- UNIQUE `unnamed`: `token_hash`
+
+- INDEX `ix_application_status_link_application_id`: `application_status_link.application_id`
 
 ### assignment
 
