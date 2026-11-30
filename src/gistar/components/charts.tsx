@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
-import { fmtDay } from '../dates'
+import { fmtDay, localizedDay } from '../dates'
+import { useLanguage, useTranslation } from './AppearanceControls'
 import type { Level } from '../types'
 
 export const LEVEL_STYLE: Record<Level | 0, { bg: string; fg: string; label: string }> = {
-  0: { bg: '#ffffff', fg: '#8a98a8', label: 'Sin evaluar' },
+  0: { bg: '#ffffff', fg: 'var(--color-unrated-text)', label: 'Sin evaluar' },
   1: { bg: '#d9eeeb', fg: '#0f4e49', label: 'Nivel 1' },
   2: { bg: '#6dbdb3', fg: '#08332f', label: 'Nivel 2' },
   3: { bg: '#0f6e67', fg: '#ffffff', label: 'Nivel 3' },
 }
-export const HATCH = 'repeating-linear-gradient(135deg,#fff 0 5px,#eef2f5 5px 7px)'
+export const HATCH = 'repeating-linear-gradient(135deg,var(--color-unrated-surface) 0 5px,var(--color-unrated-stripe) 5px 7px)'
 
 export function LevelCell({ level, onClick, title }: { level: Level | null; onClick?: () => void; title?: string }) {
   const s = LEVEL_STYLE[level ?? 0]
@@ -27,12 +28,13 @@ export function LevelCell({ level, onClick, title }: { level: Level | null; onCl
 }
 
 export function LevelLegend() {
+  const t = useTranslation()
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs text-muted" aria-label="Leyenda de niveles">
+    <div className="flex flex-wrap items-center gap-3 text-xs text-muted" aria-label={t('Leyenda de niveles', 'Level legend')}>
       {([1, 2, 3, 0] as const).map((l) => (
         <span key={l} className="inline-flex items-center gap-1.5">
           <span className="inline-block size-3.5 rounded ring-1 ring-inset ring-black/10" style={{ background: l ? LEVEL_STYLE[l].bg : HATCH }} />
-          {LEVEL_STYLE[l].label}
+          {t(LEVEL_STYLE[l].label, l ? `Level ${l}` : 'Not assessed')}
         </span>
       ))}
     </div>
@@ -48,6 +50,7 @@ export interface Series {
 }
 /** Accessible multi-series line chart for proportions (0–1). Single points are drawn as dots only. */
 export function LineChart({ labels, series, ariaLabel, height = 220, notes }: { labels: string[]; series: Series[]; ariaLabel: string; height?: number; notes?: string[] }) {
+  const language = useLanguage()
   const W = 640
   const H = height
   const pad = { l: 40, r: 14, t: 12, b: 28 }
@@ -61,16 +64,16 @@ export function LineChart({ labels, series, ariaLabel, height = 220, notes }: { 
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={ariaLabel}>
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} stroke="#e7eef3" />
-            <text x={pad.l - 8} y={y(g) + 4} textAnchor="end" fontSize="11" fill="#657587">
+            <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} stroke="var(--color-line)" />
+            <text x={pad.l - 8} y={y(g) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">
               {g * 100}%
             </text>
           </g>
         ))}
         {labels.map((l, i) =>
           i % step === 0 || i === labels.length - 1 ? (
-            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#657587">
-              {fmtDay(l)}
+            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--color-muted)">
+              {localizedDay(l, language)}
             </text>
           ) : null,
         )}
@@ -92,7 +95,7 @@ export function LineChart({ labels, series, ariaLabel, height = 220, notes }: { 
               {s.values.map((v, i) =>
                 v == null ? null : (
                   <circle key={i} cx={x(i)} cy={y(v)} r={3.5} fill="#fff" stroke={s.color} strokeWidth={2}>
-                    <title>{`${s.label} · ${fmtDay(labels[i])}: ${Math.round(v * 100)}%${notes?.[i] ? ` (${notes[i]})` : ''}`}</title>
+                    <title>{`${s.label} · ${localizedDay(labels[i], language)}: ${Math.round(v * 100)}%${notes?.[i] ? ` (${notes[i]})` : ''}`}</title>
                   </circle>
                 ),
               )}
@@ -225,8 +228,8 @@ export function DotTimeline({
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={ariaLabel}>
       {[1, 2, 3].map((l) => (
         <g key={l}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(l)} y2={y(l)} stroke="#eef2f5" />
-          <text x={pad.l - 8} y={y(l) + 4} textAnchor="end" fontSize="11" fill="#657587">
+          <line x1={pad.l} x2={W - pad.r} y1={y(l)} y2={y(l)} stroke="var(--color-line)" />
+          <text x={pad.l - 8} y={y(l) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">
             N{l}
           </text>
         </g>
@@ -239,10 +242,10 @@ export function DotTimeline({
           </g>
         ) : null,
       )}
-      <text x={pad.l} y={H - 4} fontSize="10.5" fill="#657587">
+      <text x={pad.l} y={H - 4} fontSize="10.5" fill="var(--color-muted)">
         {fmtDay(from)}
       </text>
-      <text x={W - pad.r} y={H - 4} fontSize="10.5" fill="#657587" textAnchor="end">
+      <text x={W - pad.r} y={H - 4} fontSize="10.5" fill="var(--color-muted)" textAnchor="end">
         {fmtDay(to)}
       </text>
       {points.map((p, i) => (

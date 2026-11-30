@@ -20,9 +20,9 @@ export function AccessDenied({ reason }: { reason?: string }) {
   }, [])
 
   return (
-    <section aria-labelledby="access-denied-title" className="my-4 max-w-xl rounded-xl border border-amber-200 bg-amber-50/70 px-5 py-4 text-amber-950">
+    <section aria-labelledby="access-denied-title" className="my-4 max-w-xl rounded-xl border border-warning-line bg-warning-surface px-5 py-4 text-warning-text">
       <h2 id="access-denied-title" ref={headingRef} tabIndex={-1} className="flex items-center gap-2 text-base font-semibold outline-none">
-        <ShieldAlert className="size-5 shrink-0 text-amber-700" aria-hidden />
+        <ShieldAlert className="size-5 shrink-0" aria-hidden />
         {problem.title}
       </h2>
       <p className="mt-2 text-sm leading-relaxed">
