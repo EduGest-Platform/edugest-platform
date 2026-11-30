@@ -5,6 +5,7 @@ API only uses it when it is grounded in the retrieved passages, and falls back t
 """
 
 import json
+import uuid
 from datetime import date
 
 import pytest
@@ -15,6 +16,7 @@ from app.modules.assistant import router as assistant_router
 from app.modules.assistant.llm import FakeChat, LlmError
 from app.modules.audit.models import AuditEvent
 from app.modules.knowledge.ingest import run_ingest
+from app.modules.knowledge.retrieval import Hit, Retrieval
 from tests.conftest import CODER, DOCENTE, login
 
 URL = "/api/v1/assistant/ask"
@@ -122,10 +124,17 @@ def test_when_the_model_is_busy_the_answer_says_so(client, monkeypatch):
 
 
 def test_each_cited_document_shows_a_single_source_card(client, monkeypatch):
+    # Retrieval is scripted so the test does not depend on how the corpus is split or on keyword ranking.
+    def hit(key, ordinal, text):
+        return Hit(uuid.uuid4(), key, "Normas de asistencia", "v1", date(2026, 11, 1), None, ordinal, text, 1.0, 1.0, None)
+
+    hits = [hit("A4", 3, "Con 3 faltas sin justificar hay tutoría."), hit("A4", 1, "No asistir cuenta como 1 falta.")]
+    monkeypatch.setattr(assistant_router, "retrieve", lambda *args, **kwargs: Retrieval(hits=hits, mode="keyword"))
     use_chat(monkeypatch, understood("¿Cuánto puedo faltar?"),
              {"support": "full", "answer": "No hay baja automática [A4]; con 3 faltas hay tutoría [A4].", "citations": ["A4"]})
     body = ask(client, login(client, CODER), "¿Cuánto puedo faltar?").json()
-    assert body["mode"] == "generated" and [c["source_key"] for c in body["citations"]] == ["A4"]
+    assert body["mode"] == "generated"
+    assert [(c["source_key"], c["excerpt"]) for c in body["citations"]] == [("A4", "Con 3 faltas sin justificar hay tutoría.")]
 
 
 def test_help_lists_the_documents_the_person_can_ask_about(client):
