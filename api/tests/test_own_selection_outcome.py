@@ -5,6 +5,7 @@ from app.core.security import hash_password
 from app.modules.catalog.models import Call
 from app.modules.identity.models import Person, User
 from app.modules.learning.models import Enrollment
+from app.modules.selection.external_message import external_communication
 from tests.conftest import ADMIN, ASPIRANTE, COORD, SEL_IA, login
 from tests.test_selection_decisions import IA_CALL, IA_COHORT, decide, make_application, make_cohort
 
@@ -27,7 +28,7 @@ def test_applicant_sees_only_the_applied_outcome_without_internal_vote_details(c
     application = make_application(db, stage="convocada")
     owner = login(client, create_applicant_account(db, application))
     path = own_outcome_path(application.id)
-    expected = {"application_id": str(application.id), "stage": "convocada", "outcome": None, "decided_at": None, "enrollment": None}
+    expected = {"application_id": str(application.id), "stage": "convocada", "outcome": None, "decided_at": None, "enrollment": None, "communication": None}
     assert client.get(path, headers=owner).json() == expected
     assert db.get(Call, IA_CALL).selection_quorum == 2
 
@@ -41,6 +42,7 @@ def test_applicant_sees_only_the_applied_outcome_without_internal_vote_details(c
     assert private.status_code == 200 and private.headers["cache-control"] == "no-store"
     assert private.json() == {
         **expected, "stage": "no_admitida", "outcome": "no_admitida", "decided_at": final.json()["occurred_at"],
+        "communication": external_communication("no_admitida").model_dump(),
     }
 
 

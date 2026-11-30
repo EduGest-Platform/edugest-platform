@@ -3418,6 +3418,24 @@ export interface components {
             /** Start Seconds */
             start_seconds: number;
         };
+        /**
+         * ExternalCommunication
+         * @description Fixed, generic wording for the applicant. Never built from the internal reason of a decision.
+         */
+        ExternalCommunication: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "admitted" | "waiting_list" | "not_admitted";
+            /** Message */
+            message: string;
+            /**
+             * Support Recommendation
+             * @description Recomendación genérica de apoyo, solo en la no admisión; nunca contiene el motivo individual.
+             */
+            support_recommendation: string | null;
+        };
         /** FeedbackDraftList */
         FeedbackDraftList: {
             /**
@@ -4132,6 +4150,8 @@ export interface components {
              * Format: uuid
              */
             application_id: string;
+            /** @description Mensaje externo genérico del resultado vigente. Nulo antes de una decisión aplicada o tras una renuncia o baja. */
+            communication: components["schemas"]["ExternalCommunication"] | null;
             /** Decided At */
             decided_at: string | null;
             /** @description Matrícula vinculada y verificada de la persona solicitante. */
@@ -10678,14 +10698,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestList"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10732,14 +10752,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10941,14 +10961,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessRequestOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11049,14 +11069,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationDirectory"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11103,14 +11123,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationIssued"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11206,14 +11226,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationIssued"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11258,14 +11278,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvitationOut"];
                 };
             };
-            /** @description Administración global requerida */
+            /** @description Administración global, o personal de Fundación con permiso staff.invite y ficha activa (KAN-222) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invitación no encontrada */
+            /** @description Invitación no encontrada, o emitida por otra persona */
             404: {
                 headers: {
                     [name: string]: unknown;
