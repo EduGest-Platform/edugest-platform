@@ -1,6 +1,6 @@
 # Asistente de documentación: conversación con cita o abstención (KAN-130 DA6, KAN-151, KAN-63, KAN-210, KAN-250)
 
-`POST /api/v1/assistant/ask` (y su versión en directo, `/ask/stream`) responde preguntas sobre la documentación del curso. Con la IA activada, Gemini **redacta** la respuesta **solo con los fragmentos recuperados** y cita cada dato; sin IA, devuelve el **fragmento literal** con su cita. Si no hay fuente, dice explícitamente que **no consta** y a quién preguntar. Nunca inventa. Solo datos sintéticos (ADR-0005).
+`POST /api/v1/assistant/ask` (y su versión en directo, `/ask/stream`) responde preguntas sobre la documentación del curso. Con la IA activada, Gemini **redacta** la respuesta **solo con los fragmentos recuperados** y cita cada dato; sin IA, devuelve el **fragmento literal** con su cita. Si no hay fuente, dice explícitamente que **no consta** y a quién preguntar. Está diseñado para no inventar: el modelo solo recibe esos fragmentos y el servidor descarta las respuestas mal citadas. Es una protección, no una garantía: la evaluación con datos sintéticos registró una respuesta equivocada en el banco de reserva (h05). Solo datos sintéticos (ADR-0005).
 
 Evaluación, ataques y límites medidos: `docs/rag/assistant-evaluation-es.md`.
 
@@ -63,7 +63,7 @@ Configuración: `GISTAR_LLM_ENABLED` (apagado por defecto; activado en Render), 
 ## Política de uso del asistente (KAN-250)
 
 - **Qué responde:** solo lo que dicen los documentos vigentes del ámbito de quien pregunta, con cita. Las cifras del personal, desde las herramientas de solo lectura.
-- **Qué no hace:** no decide nada sobre personas (ni admisiones, ni bajas, ni notas), no da datos de otras personas, no responde con conocimiento propio y no inventa normas, fechas o cifras.
+- **Qué no debe hacer:** decidir sobre personas (ni admisiones, ni bajas, ni notas), dar datos de otras personas, responder con conocimiento propio o inventar normas, fechas o cifras. El ámbito y el control de citas lo impiden en el servidor; lo demás depende de las instrucciones del modelo y se ha comprobado solo con los casos de `docs/rag/assistant-evaluation-es.md`.
 - **Quién mantiene los documentos:** solo el equipo docente (Melissa, ronda 3, Q16). Si algo no consta, el asistente remite a una persona y sugiere añadirlo a los documentos.
 - **Supervisión humana:** sus respuestas orientan; las decisiones las toma siempre una persona.
 - **Datos:** solo sintéticos. La pregunta y los fragmentos se envían a Gemini en el nivel gratuito, cuyos términos permiten a Google usar ese contenido. Por eso está prohibido conectarlo a datos reales; con datos reales haría falta el nivel de pago, un servicio en Europa (RGPD) o un modelo propio (ADR-0005).

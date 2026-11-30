@@ -1,6 +1,6 @@
 # Documentation assistant: conversation with citations or abstention (KAN-130 DA6, KAN-151, KAN-63, KAN-210, KAN-250)
 
-`POST /api/v1/assistant/ask` (and its live version, `/ask/stream`) answers questions about the course documents. With the AI on, Gemini **writes** the answer **only from the retrieved passages** and cites every fact; without AI, it returns the **literal passage** with its citation. When there is no source, it says so explicitly and who to ask. It never makes anything up. Synthetic data only (ADR-0005).
+`POST /api/v1/assistant/ask` (and its live version, `/ask/stream`) answers questions about the course documents. With the AI on, Gemini **writes** the answer **only from the retrieved passages** and cites every fact; without AI, it returns the **literal passage** with its citation. When there is no source, it says so explicitly and who to ask. It is designed not to make things up: the model only receives those passages and the server discards badly cited answers. This is a safeguard, not a guarantee: the evaluation on synthetic data recorded one wrong answer in the held-out bank (h05). Synthetic data only (ADR-0005).
 
 Evaluation, attacks and measured limits: `docs/rag/assistant-evaluation-en.md`.
 
@@ -63,7 +63,7 @@ Settings: `GISTAR_LLM_ENABLED` (off by default; on in Render), `GISTAR_LLM_MODEL
 ## Assistant usage policy (KAN-250)
 
 - **What it answers:** only what the valid documents in the asker's scope say, with a citation. Staff figures come from the read-only tools.
-- **What it does not do:** it decides nothing about people (no admissions, withdrawals or grades), gives no data about other people, does not answer from its own knowledge and does not invent rules, dates or figures.
+- **What it must not do:** decide about people (no admissions, withdrawals or grades), give data about other people, answer from its own knowledge or invent rules, dates or figures. The scope and the citation check prevent this on the server; the rest depends on the model's instructions and has only been checked with the cases in `docs/rag/assistant-evaluation-en.md`.
 - **Who maintains the documents:** only the teaching team (Melissa, round 3, Q16). When something is not there, the assistant points to a person and suggests adding it to the documents.
 - **Human oversight:** its answers guide; a person always makes the decisions.
 - **Data:** synthetic only. The question and the passages are sent to Gemini on the free tier, whose terms let Google use that content. That is why connecting it to real data is forbidden; real data would need the paid tier, a service in Europe (GDPR) or an own model (ADR-0005).
