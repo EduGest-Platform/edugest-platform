@@ -82,6 +82,7 @@ class SelectionDecisionList(BaseModel):
     items: list[SelectionDecisionOut]
     quorum: int = Field(description="Personas distintas que deben coincidir en esta convocatoria")
     pending_votes: list[SelectionApprovalOut] = Field(description="Votos que aún no han alcanzado el quórum")
+    my_vote_pending: bool = Field(description="Quien consulta ya tiene un voto pendiente en esta candidatura")
 
 
 class OwnOutcomeEnrollment(BaseModel):
@@ -132,8 +133,16 @@ class WaitingListEntry(BaseModel):
     is_next: bool = Field(description="Primera de la lista: es la que se propone si se libera una plaza. Una persona decide siempre.")
 
 
+class CallCohort(BaseModel):
+    id: str
+    nombre: str
+
+
 class SelectionOverview(BaseModel):
     call_id: str
+    cohorts: list[CallCohort] = Field(description="Cohortes de la convocatoria en las que se puede matricular")
+    voters: list[str] = Field(
+        description="Personas del equipo que hoy pueden votar la admisión en esta convocatoria. No incluye datos de contacto")
     plazas: int
     admitted: int = Field(description="Candidaturas en etapa admitida, incluidas las que después causaron baja")
     occupied: int = Field(description="Plazas ocupadas: admitidas sin renuncia ni baja")

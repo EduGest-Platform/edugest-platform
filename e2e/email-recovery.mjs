@@ -66,7 +66,7 @@ try {
   }
   requireCheck('The enqueue committed and cohort change is blocked while pending',
     await page.ev("window.emailWrites[0]?.status === 202 && document.querySelector('#academic-cohort').disabled"))
-  await page.nav('Calendario')
+  requireCheck('Menu navigation is attempted', await page.nav('Inicio'))
   requireCheck('Menu navigation keeps the pending email in scope',
     await page.ev("!!document.querySelector('#academic-cohort')"))
   await page.ev('window.emailWrites[0].release()')

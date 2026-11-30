@@ -7,6 +7,7 @@ export const EN_MENU = {
   rubricas: 'Rubrics',
   ficha: 'Student profile',
   programas: 'Programs',
+  accesos: 'People and access',
   competencias: 'Competencies',
   auditoria: 'Audit',
   alumnado: 'Students',

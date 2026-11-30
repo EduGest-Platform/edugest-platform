@@ -36,3 +36,20 @@ class LoginOut(BaseModel):
     token_type: str = "bearer"
     expires_at: datetime
     me: MeOut
+
+
+class DemoAccountOut(BaseModel):
+    user_id: uuid.UUID
+    display_name: str
+    email: str
+    roles: list[str]
+    is_person: bool = Field(description="Cuenta de persona (aspirante o coder), sin rol interno")
+
+
+class DemoAccountList(BaseModel):
+    enabled: bool
+    items: list[DemoAccountOut]
+
+
+class DemoSwitchIn(BaseModel):
+    user_id: uuid.UUID
