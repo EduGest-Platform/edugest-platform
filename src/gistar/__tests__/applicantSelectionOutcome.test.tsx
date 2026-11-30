@@ -10,6 +10,7 @@ const pending: Schemas['OwnSelectionOutcome'] = {
   outcome: null,
   decided_at: null,
   enrollment: null,
+  communication: null,
 }
 
 describe('applicant selection outcome', () => {
@@ -22,10 +23,22 @@ describe('applicant selection outcome', () => {
   it('shows the applied waitlist result and date without enrollment', () => {
     const html = renderToStaticMarkup(<AppliedSelectionDecision outcome={{
       ...pending, stage: 'lista_espera', outcome: 'lista_espera', decided_at: '2026-11-26T08:00:00Z',
+      communication: { code: 'waiting_list', message: 'Mensaje de lista de espera del servidor.', support_recommendation: null },
     }} />)
-    expect(html).toContain('Estás en lista de espera')
+    expect(html).toContain('Mensaje de lista de espera del servidor.')
     expect(html).toContain('2026-11-26T08:00:00Z')
     expect(html).not.toContain('Estado de matrícula')
+  })
+
+  it('shows the generic non-admission message and recommendation sent by the server', () => {
+    const html = renderToStaticMarkup(<AppliedSelectionDecision outcome={{
+      ...pending, stage: 'no_admitida', outcome: 'no_admitida', decided_at: '2026-11-26T08:00:00Z',
+      communication: {
+        code: 'not_admitted', message: 'Mensaje genérico del servidor.', support_recommendation: 'Recomendación genérica del servidor.',
+      },
+    }} />)
+    expect(html).toContain('Mensaje genérico del servidor.')
+    expect(html).toContain('Recomendación genérica del servidor.')
   })
 
   it('shows the verified enrollment without exposing its identifier', () => {
