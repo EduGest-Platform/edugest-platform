@@ -12,6 +12,7 @@ from app.core.errors import UserFacingError
 from app.modules.admissions.identity_reviews import has_pending_review
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.catalog.models import Call, Cohort
+from app.modules.identity.models import RoleAssignment, User
 from app.modules.learning.models import Enrollment
 from app.modules.preselection.service import SELECTION_STAGES, STAGE_LABELS
 from app.modules.requirements.service import require_access
@@ -21,7 +22,7 @@ from app.modules.selection.withdrawal_service import vacancy_notices
 from app.modules.selection.authority import signature_authority
 from app.modules.selection.external_message import external_communication
 from app.modules.selection.schemas import (
-    WAITING_ORDER_BASIS, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
+    WAITING_ORDER_BASIS, CallCohort, OwnOutcomeEnrollment, OwnSelectionOutcome, SelectionCandidate, SelectionDecisionWrite, SelectionOverview, WaitingListEntry,
 )
 
 # An admission decision can be taken while the application is in selection, or from the waiting list (promotion or final refusal).
@@ -118,7 +119,7 @@ def selection_overview(db: Session, actor: Principal, call: Call) -> SelectionOv
     audit.record(db, actor, "selection.overview_viewed", "call", call.id, in_selection=len(candidates), waiting=len(queue))
     db.commit()
     return SelectionOverview(
-        call_id=call.id, plazas=call.plazas, admitted=admitted, occupied=occupied, free_places=max(call.plazas - occupied, 0),
+        call_id=call.id, cohorts=_call_cohorts(db, call), voters=_voters(db, call), plazas=call.plazas, admitted=admitted, occupied=occupied, free_places=max(call.plazas - occupied, 0),
         seat_reuse_months=call.seat_reuse_months, vacancies=vacancy_notices(db, call),
         in_selection=len(candidates), waiting=len(queue),
         candidates=[
@@ -130,6 +131,36 @@ def selection_overview(db: Session, actor: Principal, call: Call) -> SelectionOv
         ],
         waiting_order_basis=WAITING_ORDER_BASIS, waiting_order_confirmed=False,
     )
+
+
+def _call_cohorts(db: Session, call: Call) -> list[CallCohort]:
+    rows = db.scalars(select(Cohort).where(Cohort.call_id == call.id).order_by(Cohort.inicio, Cohort.id))
+    return [CallCohort(id=cohort.id, nombre=cohort.nombre) for cohort in rows]
+
+
+def _voters(db: Session, call: Call) -> list[str]:
+    """Active staff who can sign a decision in this call from the web."""
+    users: dict[uuid.UUID, tuple[User, list[RoleAssignment]]] = {}
+    rows = db.execute(select(User, RoleAssignment).join(RoleAssignment, RoleAssignment.user_id == User.id)
+                      .where(User.is_active, User.person_id.is_(None), RoleAssignment.revoked_at.is_(None)))
+    for user, assignment in rows:
+        users.setdefault(user.id, (user, []))[1].append(assignment)
+    able = [user.display_name for user, assignments in users.values()
+            if _can_sign(db, Principal(user=user, assignments=assignments), call)]
+    return sorted(able)
+
+
+def _can_sign(db: Session, actor: Principal, call: Call) -> bool:
+    """The vote lives in the dossier, so listing someone who cannot open it would promise a vote they cannot cast.
+
+    Coordination keeps the permission in the API and should be able to vote; its screen is pending (PO 30/11/2026).
+    """
+    try:
+        require_access(db, actor, "selection.decide", call)
+        require_access(db, actor, "applications.read", call)
+    except HTTPException:
+        return False
+    return True
 
 
 def _conflict(code: str, message: str) -> UserFacingError:

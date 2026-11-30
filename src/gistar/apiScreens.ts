@@ -1,13 +1,15 @@
 import type { ReactElement } from 'react'
 import type { View } from './types'
 import { ApiRiskAlerts } from './views/api/ApiRiskAlerts'
-import { ApiCoordinationDashboard } from './views/api/ApiCoordinationDashboard'
+import { ApiHome } from './views/api/ApiHome'
 import { ApiProgramDiscussionBoard } from './views/api/ServerDiscussions'
 import { ApiCompetencies, ApiRubrics } from './views/api/ApiCompetencies'
 import { ApiCohorts } from './views/api/ApiCohorts'
 import { ApiCohortOverview } from './views/api/ApiCohortOverview'
 import { ApiAttendance } from './views/api/ApiAttendance'
 import { ApiAssistant } from './views/api/ApiAssistant'
+import { ApiAccess } from './views/api/ApiAccess'
+import { ApiSetup } from './views/api/ApiSetup'
 import { ApiLearnerProgress } from './views/api/ApiLearnerProgress'
 import { ApiFeedbackDeliveries } from './views/api/ApiFeedbackDeliveries'
 import { ApiApplications, ApiAudit, ApiInscription, ApiMyApplications } from './views/api/ApiAdmissions'
@@ -17,7 +19,7 @@ import { ApiApplications, ApiAudit, ApiInscription, ApiMyApplications } from './
  * Must list exactly the views in API_VIEWS (src/shared/api/config.ts); a test keeps both in sync.
  */
 export const API_SCREENS: Partial<Record<View, () => ReactElement>> = {
-  dashboard: ApiCoordinationDashboard,
+  dashboard: ApiHome,
   cohortes: ApiCohorts,
   competencias: ApiCompetencies,
   rubricas: ApiRubrics,
@@ -32,4 +34,6 @@ export const API_SCREENS: Partial<Record<View, () => ReactElement>> = {
   candidaturas: ApiApplications,
   tablero: ApiProgramDiscussionBoard,
   auditoria: ApiAudit,
+  programas: ApiSetup,
+  accesos: ApiAccess,
 }

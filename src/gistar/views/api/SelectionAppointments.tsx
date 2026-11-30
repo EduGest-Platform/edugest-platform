@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
+import { interviewProgress, type InterviewProgress } from '../../dossierSteps'
 import { useApiSession } from '../../../shared/api/session'
 import { Button, Field, Notice, inputCls } from '../../ui'
 
@@ -14,7 +15,11 @@ const kinds = { group_day: 'Jornada de selección', individual_interview: 'Entre
 const states = { scheduled: 'Programada', attended: 'Asistió', no_show: 'Ausencia registrada', rescheduled: 'Reprogramada' }
 const formatDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
 
-export function SelectionAppointments({ applicationId, onDirty }: { applicationId: string; onDirty: (dirty: boolean) => void }) {
+export function SelectionAppointments({ applicationId, onDirty, onProgress }: {
+  applicationId: string
+  onDirty: (dirty: boolean) => void
+  onProgress?: (progress: InterviewProgress) => void
+}) {
   const { me } = useApiSession()
   const allowed = !!me?.roles.some(role => role.role === 'admin' || role.role === 'seleccion')
   const [data, setData] = useState<Schemas['AppointmentList']>()
@@ -26,6 +31,9 @@ export function SelectionAppointments({ applicationId, onDirty }: { applicationI
   const write = useRef<AbortController | null>(null)
 
   useEffect(() => () => write.current?.abort(), [])
+  useEffect(() => {
+    if (data) onProgress?.(interviewProgress(data.items))
+  }, [data, onProgress])
   const dirty = Boolean(draft)
   useEffect(() => {
     onDirty(dirty)

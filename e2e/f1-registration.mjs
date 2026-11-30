@@ -196,7 +196,7 @@ try {
   for (let i = 0; i < policy.silence_warning_contacts; i++) await authorized(eventPath, adminToken, 'POST', {
     tipo: 'contacto', canal: 'telefono', resultado: 'sin_respuesta', resumen: 'Synthetic unanswered contact',
   })
-  requireCheck('Close dossier before viewing call alerts', await staff.click('Cerrar'))
+  requireCheck('Close dossier before viewing call alerts', await staff.click('Volver a candidaturas', "document.querySelector('[role=dialog] footer')"))
   requireCheck('Select call for scoped silence alerts', await staff.set('#application-call', 'CONV-IA-2027A'))
   const alertRow = `[data-silence-application="${applicationId}"]`
   requireCheck('Persisted contacts produce a visible early warning', await waitFor(staff,
@@ -204,7 +204,7 @@ try {
   requireCheck('Alert offers the scoped dossier', await staff.ev(`(() => { const button = document.querySelector(${JSON.stringify(alertRow + ' button')}); if (!button) return false; button.click(); return true })()`))
   requireCheck('Alert opens the correct dossier', await staff.waitText('Historial CRM'))
   requireCheck('Alert dossier matches synthetic applicant', (await staff.text()).includes(email))
-  requireCheck('Close alert dossier', await staff.click('Cerrar'))
+  requireCheck('Close alert dossier', await staff.click('Volver a candidaturas', "document.querySelector('[role=dialog] footer')"))
   requireCheck('Reading warning does not change application stage', (await authorized(`/applications/${applicationId}`, adminToken)).stage === originalStage)
   await authorized(eventPath, adminToken, 'POST', { tipo: 'contacto', canal: 'telefono', resultado: 'respondida', resumen: 'Synthetic response clears warning' })
   requireCheck('Refresh silence evidence', await staff.click('Actualizar alertas'))
