@@ -5,6 +5,7 @@ Usage, from api/, ALWAYS against a disposable database (for example the test one
     GISTAR_DATABASE_URL=<test database> python -m app.modules.knowledge.evaluate --sweep            # coverage sweep
     GISTAR_DATABASE_URL=<test database> python -m app.modules.knowledge.evaluate --hybrid           # real Gemini vectors
     GISTAR_DATABASE_URL=<test database> python -m app.modules.knowledge.evaluate --hybrid --sweep   # similarity sweep
+    GISTAR_DATABASE_URL=<test database> python -m app.modules.knowledge.evaluate --bank questions_holdout.jsonl  # held-out bank
 
 --hybrid sends only the synthetic corpus and the synthetic bank questions to Gemini (ADR-0005), with GEMINI_API_KEY
 from api/.env. Each question is embedded once and cached, so a sweep does not repeat calls.
@@ -51,9 +52,9 @@ class _CachedQueries:
         return self._cache[text]
 
 
-def load(corpus_dir: str) -> tuple[list[dict], dict[str, dict]]:
+def load(corpus_dir: str, bank_name: str = "questions.jsonl") -> tuple[list[dict], dict[str, dict]]:
     root = Path(corpus_dir)
-    bank = [json.loads(line) for line in (root.parent / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    bank = [json.loads(line) for line in (root.parent / bank_name).read_text(encoding="utf-8").splitlines() if line.strip()]
     manifest = {e["id"]: e for e in json.loads((root / "corpus.json").read_text(encoding="utf-8"))}
     return bank, manifest
 
@@ -104,8 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Measure RAG retrieval on the synthetic question bank.")
     parser.add_argument("--sweep", action="store_true", help="print the summary for several thresholds")
     parser.add_argument("--hybrid", action="store_true", help="use real Gemini vectors (synthetic data only)")
+    parser.add_argument("--bank", default="questions.jsonl",
+                        help="question bank file next to the corpus folder (default: questions.jsonl)")
     args = parser.parse_args(argv)
-    bank, manifest = load(settings.corpus_path)
+    bank, manifest = load(settings.corpus_path, args.bank)
 
     embedder = None
     if args.hybrid:
