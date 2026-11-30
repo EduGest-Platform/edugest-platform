@@ -151,6 +151,8 @@ jobs:
         run: python -m scripts.export_openapi --check
       - name: Model-only ERD and dictionary freshness (KAN-216)
         run: python scripts/export_schema_reference.py --check
+      - name: Una sola cabeza de Alembic (dos PR con migración desde el mismo padre)
+        run: python -m scripts.check_alembic_heads
       - name: Migraciones sin deriva respecto a los modelos
         env:
           GISTAR_DATABASE_URL: postgresql+psycopg://gistar:gistar@localhost:5432/gistar_test
