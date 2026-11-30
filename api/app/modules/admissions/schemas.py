@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, datetime
 from typing import Literal
@@ -52,10 +53,89 @@ def _require_explicit_true(value: object) -> Literal[True]:
     return True
 
 
+Gender = Literal["mujer", "hombre", "otro_no_binario", "prefiero_no_decirlo"]
+ComputerAccess = Literal["propio", "prestado", "ninguno"]
+Situation = Literal["desempleo_larga_duracion", "familia_monoparental", "migrante_o_refugiada", "discapacidad", "acceso_limitado_recursos", "ninguna"]
+KnowledgeLevel = Literal["inicial", "intermedio", "avanzado"]
+_E164 = re.compile(r"^\+[1-9]\d{6,14}$")
+_COUNTRY = re.compile(r"^[A-Z]{2}$")
+
+
+class IntakeProfileIn(BaseModel):
+    """KAN-231 fields of the public form (validated 30/11/2026). None of them scores, ranks or excludes anyone."""
+
+    telefono: str = Field(description="Formato internacional E.164, p. ej. +34600000000. Solo números ficticios.")
+    anio_nacimiento: int = Field(ge=1930, le=2015, description="Solo el año: la edad mínima de cada convocatoria la revisa una persona")
+    provincia: str = Field(min_length=2, max_length=60, description="Provincia o «Fuera de España»")
+    horas_semanales: int = Field(ge=1, le=60, description="Horas por semana que la persona se compromete a dedicar")
+    experiencia_programacion: str | None = Field(default=None, max_length=1500)
+    acceso_ordenador: ComputerAccess | None = None
+    nacionalidad: str = Field(description="País ISO 3166-1 alfa-2. Dato protegido (G3)")
+    pais_nacimiento: str = Field(description="País ISO 3166-1 alfa-2. Dato protegido (G3)")
+    genero: Gender = Field(description="Dato protegido (G3); incluye «prefiero_no_decirlo»")
+    situacion: list[Situation] = Field(min_length=1, description="Al menos una opción; «ninguna» va sola. Dato protegido (G6)")
+    acepta_terminos: Literal[True] = Field(description="Acepta los términos de uso y la política de privacidad")
+
+    @field_validator("telefono", mode="before")
+    @classmethod
+    def _phone(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = re.sub(r"[\s\-()]", "", value)
+            if not _E164.match(value):
+                raise ValueError("Escribe el teléfono con prefijo internacional, por ejemplo +34600000000.")
+        return value
+
+    @field_validator("nacionalidad", "pais_nacimiento", mode="before")
+    @classmethod
+    def _country(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = value.strip().upper()
+            if not _COUNTRY.match(value):
+                raise ValueError("Elige un país de la lista.")
+        return value
+
+    @field_validator("provincia", mode="before")
+    @classmethod
+    def _trim_province(cls, value: object) -> object:
+        return _strip_if_str(value)
+
+    @field_validator("experiencia_programacion", mode="before")
+    @classmethod
+    def _optional_experience(cls, value: object) -> object:
+        """An empty answer is stored as «not answered», not as an empty text."""
+        value = _strip_if_str(value)
+        return None if value == "" else value
+
+    @field_validator("situacion")
+    @classmethod
+    def _situation(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("Cada situación solo se puede marcar una vez.")
+        if "ninguna" in value and len(value) > 1:
+            raise ValueError("«Ninguna de las anteriores» no se puede combinar con otras opciones.")
+        return value
+
+    @field_validator("acepta_terminos", mode="before")
+    @classmethod
+    def _explicit_terms(cls, value: object) -> Literal[True]:
+        if value is not True:
+            raise ValueError("Acepta los términos y la política de privacidad para enviar la solicitud.")
+        return True
+
+
+class KnowledgeResult(BaseModel):
+    level: KnowledgeLevel
+    correct: int
+    total: int
+
+
 class ApplicationCreate(IntakeFields):
     """Public inscription form."""
 
     acepta_datos_sinteticos: Literal[True] = Field(description="Confirmación obligatoria: el entorno solo usa datos sintéticos")
+    # Optional while every call form is migrated (KAN-42): the public web form always sends them.
+    perfil: IntakeProfileIn | None = Field(default=None, description="Datos ampliados de KAN-231, con aceptación de términos")
+    prueba_nivel: dict[str, str] | None = Field(default=None, description="Respuestas de la prueba de nivel: id de pregunta → id de opción")
 
     @field_validator("acepta_datos_sinteticos", mode="before")
     @classmethod
@@ -88,6 +168,12 @@ class ApplicationReceipt(BaseModel):
     call_id: str
     stage: Stage
     created_at: datetime
+
+
+class PublicApplicationReceipt(ApplicationReceipt):
+    """Receipt of the public form: adds the orientative level of the course test (KAN-42). Manual intake keeps the base receipt."""
+
+    prueba_nivel: "KnowledgeResult | None" = Field(default=None, description="Nivel orientativo de la prueba; nunca excluye")
 
 
 class PersonOut(BaseModel):
@@ -169,10 +255,27 @@ class EventOut(BaseModel):
     next_action: NextActionOut | None
 
 
+class ApplicationProfileOut(BaseModel):
+    telefono: str
+    anio_nacimiento: int
+    provincia: str
+    horas_semanales: int
+    experiencia_programacion: str | None
+    acceso_ordenador: ComputerAccess | None
+    protegidos_visibles: bool = Field(description="Falso si tu perfil no puede ver los datos protegidos (G3/G6): llegan vacíos")
+    nacionalidad: str | None
+    pais_nacimiento: str | None
+    genero: Gender | None
+    situacion: list[Situation] | None
+    terminos_aceptados_at: datetime
+
+
 class ApplicationDetail(ApplicationSummary):
     registered_by: str | None = Field(description="Cuenta que envió o registró la candidatura. Vacío si llegó por el formulario sin sesión.")
     motivacion: str
     disponibilidad: str
+    perfil: ApplicationProfileOut | None = Field(default=None, description="Datos ampliados (KAN-231). Vacío en solicitudes anteriores al formulario ampliado.")
+    prueba_nivel: KnowledgeResult | None = Field(default=None, description="Nivel orientativo de la prueba del curso; apoyo a la valoración humana, nunca excluye")
     events: list[EventOut]
     next_action: NextActionOut | None = Field(description="Próxima acción vigente: la del contacto más reciente que registró una.")
 
@@ -249,3 +352,26 @@ class RecruitmentInboxItem(BaseModel):
 class RecruitmentInbox(BaseModel):
     items: list[RecruitmentInboxItem]
     total: int
+
+
+class KnowledgeOption(BaseModel):
+    id: str
+    texto: str
+
+
+class KnowledgeQuestion(BaseModel):
+    id: str
+    texto: str
+    opciones: list[KnowledgeOption]
+
+
+class KnowledgeCheckOut(BaseModel):
+    """The questions of the chosen course, without the correct answers."""
+
+    bank_id: str
+    titulo: str
+    ejemplo: bool = Field(description="Verdadero mientras las preguntas sean el ejemplo inicial, pendiente del equipo docente")
+    preguntas: list[KnowledgeQuestion]
+
+
+PublicApplicationReceipt.model_rebuild()

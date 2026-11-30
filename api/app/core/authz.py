@@ -49,6 +49,10 @@ KNOWLEDGE_READ_PERMISSION = "knowledge.read"
 # every privilege change. Granting it to a role is the only way to allow it. It never implies a role or an elevation.
 STAFF_INVITE_PERMISSION = "staff.invite"
 
+# KAN-231 / KAN-107: nationality, country of birth, gender and situation of an applicant (groups G3 and G6). Only selection
+# (and administration through "*") reads them, and only in the application detail. Must match intake_details.py.
+PROTECTED_INTAKE_PERMISSION = "applications.protected_read"
+
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "admin": {"*"},
     # Fundación / captación: expedientes and CRM of pre-selection, requirement reviews and exceptions.
@@ -58,7 +62,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION, STAFF_INVITE_PERMISSION,
     },
     # Colaborador de selección: reads and annotates applications in its call, reviews requirements.
-    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", APPLICATION_CREATE_PERMISSION, *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
+    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", APPLICATION_CREATE_PERMISSION, PROTECTED_INTAKE_PERMISSION, *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
     # Coordinación: aggregated indicators (calls, cohort attendance), manual intake, plus requirement exceptions (KAN-128).
     "coordinacion": {"calls.aggregate", APPLICATION_CREATE_PERMISSION, KNOWLEDGE_READ_PERMISSION, ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AGGREGATE_PERMISSION, COMPETENCY_AGGREGATE_PERMISSION, *REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
     # Docente: no access to admissions, except reading and recording requirement exceptions (KAN-128).

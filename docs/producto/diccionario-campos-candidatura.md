@@ -117,6 +117,24 @@ No son campos del formulario de inscripción: los configura administración o lo
 
 El silencio solo genera una alerta; la decisión la toma una persona y queda en `preselection_decision` (append-only). La prueba `api/tests/test_data_dictionary_drift.py` vigila las columnas de `call`. / Silence only raises an alert; a person decides and the decision is stored in `preselection_decision` (append-only). `api/tests/test_data_dictionary_drift.py` guards the `call` columns.
 
+### 6.2 Formulario ampliado en EduGest (KAN-42, 30/11/2026) / Extended form in EduGest
+
+| Campo | Dónde se guarda | Obligatorio en la web | Grupo (KAN-107) |
+|---|---|---|---|
+| Teléfono (E.164) | `application_profile.telefono` | Sí | G1 |
+| Año de nacimiento | `application_profile.anio_nacimiento` | Sí | G2 |
+| Provincia | `application_profile.provincia` | Sí | G4 |
+| Horas semanales de dedicación | `application_profile.horas_semanales` | Sí | G5 |
+| Experiencia en programación | `application_profile.experiencia_programacion` | No | G5 |
+| Acceso a ordenador | `application_profile.acceso_ordenador` | No | G5 |
+| Nacionalidad, país de nacimiento | `application_profile.nacionalidad`, `pais_nacimiento` (ISO 3166-1) | Sí | G3 |
+| Género | `application_profile.genero` (con «Prefiero no identificarme») | Sí | G3 |
+| Situación actual | `application_profile.situacion` («ninguna» va sola) | Sí, al menos una | G6 |
+| Aceptación de términos | `application_profile.terminos_aceptados_at` | Sí | — |
+| Prueba de nivel del curso | `application_knowledge_check` (respuestas, aciertos, nivel) | Sí, si el curso tiene prueba | G5, orientativo |
+
+En la API `perfil` y `prueba_nivel` son opcionales mientras se migran los formularios por convocatoria; la web pública siempre los envía. / In the API both blocks are optional until per-call forms exist; the public web form always sends them.
+
 ## 7. Observaciones de accesibilidad (Formularios A y B)
 
 Para no repetirlas en el nuestro:

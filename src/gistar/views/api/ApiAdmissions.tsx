@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { CircleCheck, RefreshCw, Search, Send } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RefreshCw, Search } from 'lucide-react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
-import { useApiSession } from '../../../shared/api/session'
 import { humanize } from '../../config'
 import { useGistar } from '../../store'
 import { ApplicantSelectionOutcome } from './ApplicantSelectionOutcome'
@@ -18,7 +17,9 @@ import { RecruitmentReminders } from './RecruitmentReminders'
 import { ServerSilenceReview } from './ServerSilenceReview'
 import { ServerSelection } from './ServerSelection'
 import { SelectionAppointments } from './SelectionAppointments'
-import { inscriptionTarget } from './inscriptionTarget'
+import { useCalls } from './useCalls'
+import { InscriptionForm } from './InscriptionForm'
+import { ApplicationProfileDetails } from './ApplicationProfileDetails'
 import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
 import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
 import { Button, Card, Empty, Field, Notice, PageTitle, Status, Table, inputCls } from '../../ui'
@@ -32,165 +33,7 @@ export function ServerBadge() {
   return <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold tracking-wide text-teal-800 ring-1 ring-inset ring-teal-600/20">Datos del servidor</span>
 }
 
-function useCalls(estado?: 'abierta') {
-  const [calls, setCalls] = useState<Call[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function loadCalls() {
-      try {
-        const { data, error: apiError, response } = await api.GET('/api/v1/calls', {
-          signal: controller.signal,
-          params: { query: estado ? { estado } : {} },
-        })
-        if (controller.signal.aborted) return
-        setCalls(data ?? [])
-        if (!data) setError(problemText(describeApiError(response.status, apiError)))
-      } catch {
-        if (!controller.signal.aborted) setError('No se pudo conectar con el servidor.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }
-
-    void loadCalls()
-    return () => controller.abort()
-  }, [estado, attempt])
-
-  const retry = () => {
-    setError(null)
-    setLoading(true)
-    setAttempt((previous) => previous + 1)
-  }
-
-  return { calls, loading, error, retry }
-}
-
-/** Public inscription form (also used by a logged-in aspirant). Creates or reuses the Person record. */
-export function InscriptionForm({ onViewApplications, initialCallId }: { onViewApplications?: () => void; initialCallId?: string }) {
-  const { me, refresh } = useApiSession()
-  const { calls, loading: callsLoading, error: callsError, retry: retryCalls } = useCalls('abierta')
-  const empty = () => ({ call_id: initialCallId ?? '', nombre: me?.display_name ?? '', email: me?.email ?? '', motivacion: '', disponibilidad: 'Mañana' as 'Mañana' | 'Tarde' | 'Flexible', acepta: false })
-  const [f, setF] = useState(empty)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [receipt, setReceipt] = useState<Schemas['ApplicationReceipt'] | null>(null)
-  const feedbackRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (receipt || error) feedbackRef.current?.focus()
-  }, [receipt, error])
-
-  const target = inscriptionTarget(calls, f.call_id, initialCallId)
-  const callId = target.id
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (busy || callsLoading || callsError || !target.available || !f.acepta) return
-    setBusy(true)
-    setError(null)
-
-    try {
-      const { data, error: err, response } = await api.POST('/api/v1/applications', {
-        body: { call_id: callId, nombre: f.nombre, email: f.email, motivacion: f.motivacion, disponibilidad: f.disponibilidad, acepta_datos_sinteticos: f.acepta },
-      })
-      if (err || !data) {
-        setError(problemText(describeApiError(response.status, err)))
-        return
-      }
-      setReceipt(data)
-      await refresh()
-    } catch {
-      setError('No se pudo confirmar el envío. Comprueba tu conexión e inténtalo de nuevo.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (receipt)
-    return (
-      <div className="grid gap-3">
-        <div ref={feedbackRef} tabIndex={-1} data-application-feedback>
-          <Notice live="polite">
-            <CircleCheck className="mr-1 inline size-4 align-[-3px] text-teal-700" aria-hidden />
-            Candidatura recibida con el código <b className="font-mono">{receipt.codigo}</b>. Queda registrada en el historial.
-          </Notice>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {onViewApplications && <Button onClick={onViewApplications}>Ir a Mi candidatura</Button>}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setReceipt(null)
-              setF({ ...empty(), call_id: f.call_id })
-            }}
-          >
-            Enviar otra candidatura
-          </Button>
-        </div>
-      </div>
-    )
-
-  return (
-    <form onSubmit={submit} className="grid gap-4">
-      <Field label="Convocatoria" htmlFor="ins-call">
-        <select id="ins-call" className={inputCls} value={callId} onChange={(e) => setF({ ...f, call_id: e.target.value })} disabled={callsLoading || !calls.length || !!initialCallId} required>
-          {!calls.length && <option value="">Selecciona una convocatoria</option>}
-          {calls.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre} · {c.plazas} plazas
-            </option>
-          ))}
-        </select>
-      </Field>
-      {callsLoading && <Notice live="polite">Cargando convocatorias…</Notice>}
-      {callsError && (
-        <div className="grid justify-items-start gap-2">
-          <Notice tone="warning" live="assertive">{callsError}</Notice>
-          <Button type="button" variant="ghost" onClick={retryCalls}>Volver a cargar convocatorias</Button>
-        </div>
-      )}
-      {!callsLoading && !callsError && !calls.length && <Notice live="polite">No hay convocatorias abiertas.</Notice>}
-      {initialCallId && !callsLoading && !callsError && !target.available && <Notice tone="warning" live="assertive">Esta formación ya no admite solicitudes. Vuelve al catálogo para elegir otra; no se enviará la candidatura a una formación diferente.</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre (ficticio)" htmlFor="ins-name">
-          <input id="ins-name" className={inputCls} required minLength={2} maxLength={120} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
-        </Field>
-        <Field label="Correo de demostración" htmlFor="ins-email" hint="Usa un dominio reservado, p. ej. @example.test">
-          <input id="ins-email" type="email" className={inputCls} required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-        </Field>
-      </div>
-      <Field label="Motivación" htmlFor="ins-mot">
-        <textarea id="ins-mot" className={`${inputCls} min-h-24`} required minLength={10} maxLength={2000} value={f.motivacion} onChange={(e) => setF({ ...f, motivacion: e.target.value })} />
-      </Field>
-      <Field label="Disponibilidad" htmlFor="ins-av">
-        <select id="ins-av" className={inputCls} value={f.disponibilidad} onChange={(e) => setF({ ...f, disponibilidad: e.target.value as typeof f.disponibilidad })}>
-          <option>Mañana</option>
-          <option>Tarde</option>
-          <option>Flexible</option>
-        </select>
-      </Field>
-      <label className="flex items-start gap-2.5 text-sm">
-        <input type="checkbox" className="mt-0.5 size-4 accent-teal" required checked={f.acepta} onChange={(e) => setF({ ...f, acepta: e.target.checked })} />
-        Entiendo que esta plataforma utiliza exclusivamente datos sintéticos
-      </label>
-      {error && (
-        <div ref={feedbackRef} tabIndex={-1} data-application-feedback>
-          <Notice tone="warning" live="assertive">{error}</Notice>
-        </div>
-      )}
-      <div>
-        <Button type="submit" disabled={busy || callsLoading || !!callsError || !target.available}>
-          <Send className="size-4" aria-hidden /> {busy ? 'Enviando…' : 'Enviar candidatura'}
-        </Button>
-      </div>
-    </form>
-  )
-}
+export { InscriptionForm }
 
 export function ApiInscription() {
   const { navigate } = useGistar()
@@ -510,6 +353,7 @@ function ApplicationFile({ id, onClose, onChanged }: { id: string; onClose: () =
             <p>
               <span className="text-muted">Disponibilidad:</span> {d.disponibilidad}
             </p>
+            <ApplicationProfileDetails detail={d} />
             <p>
               <span className="text-muted">Canal de origen:</span> {ORIGIN_LABELS[d.origin_channel]}
               {d.registered_by && ` · registrada por ${d.registered_by}`}

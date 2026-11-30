@@ -8,11 +8,13 @@ from app.core import audit
 from app.core.authz import Scope
 from app.core.deps import DB, CurrentPrincipal, OptionalPrincipal
 from app.core.text import LIKE_ESCAPE, escape_like
-from app.modules.admissions import identity_reviews, manual_intake
+from app.modules.admissions import identity_reviews, intake_details, manual_intake
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.admissions.next_actions import eligible_owners, next_action_out, owner_names, rejection_reason
 from app.modules.admissions.schemas import (
     ApplicationCreate,
+    KnowledgeCheckOut,
+    PublicApplicationReceipt,
     ApplicationDetail,
     ApplicationList,
     ApplicationReceipt,
@@ -78,12 +80,20 @@ def _load_in_scope(db: DB, p: CurrentPrincipal, perm: str, application_id: uuid.
     return a, person, call
 
 
-@router.post("/applications", response_model=ApplicationReceipt, status_code=201,
+@router.post("/applications", response_model=PublicApplicationReceipt, status_code=201,
              responses={404: {"description": "Published offer not found"}},
              summary="Inscripción pública en oferta publicada: crea una ficha de persona sin unirla a otras")
-def post_application(body: ApplicationCreate, db: DB, p: OptionalPrincipal) -> ApplicationReceipt:
-    a = create_application(db, body, p)
-    return ApplicationReceipt(id=a.id, codigo=a.codigo, call_id=a.call_id, stage=a.stage, created_at=a.created_at)
+def post_application(body: ApplicationCreate, db: DB, p: OptionalPrincipal) -> PublicApplicationReceipt:
+    a = create_application(db, body, p, add_details=intake_details.details_writer(db, body))
+    return PublicApplicationReceipt(id=a.id, codigo=a.codigo, call_id=a.call_id, stage=a.stage, created_at=a.created_at,
+                              prueba_nivel=intake_details.knowledge_result(db, a.id))
+
+
+@router.get("/public/calls/{call_id}/knowledge-check", response_model=KnowledgeCheckOut,
+            responses={404: {"description": "Convocatoria no publicada, cerrada o sin prueba de nivel"}},
+            summary="Preguntas de la prueba de nivel del curso, sin las respuestas correctas (KAN-42)")
+def get_knowledge_check(call_id: str, db: DB) -> KnowledgeCheckOut:
+    return intake_details.public_knowledge_check(db, call_id)
 
 
 @router.get("/manual-intake/calls", response_model=list[ManualIntakeCallOut],
@@ -191,6 +201,8 @@ def get_application(application_id: uuid.UUID, p: CurrentPrincipal, db: DB) -> A
         registered_by=registrar.display_name if registrar else None,
         motivacion=a.motivacion,
         disponibilidad=a.disponibilidad,
+        perfil=intake_details.profile_out(db, p, a, call),
+        prueba_nivel=intake_details.knowledge_result(db, a.id),
         events=outs,
         next_action=next((o.next_action for o in reversed(outs) if o.next_action), None),
     )

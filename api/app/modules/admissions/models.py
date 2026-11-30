@@ -1,8 +1,8 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, String, Text, UniqueConstraint, Uuid
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, utcnow
@@ -27,6 +27,11 @@ EVENT_TYPES = ("creada", "contacto", "nota", "recordatorio", "cambio_etapa")
 CHANNELS = ("email", "telefono", "presencial", "videollamada")
 # Outcome of a contact attempt: only «sin_respuesta» attempts count towards a silence review.
 CONTACT_RESULTS = ("respondida", "sin_respuesta")
+# KAN-231 intake options (validated 30/11/2026). Stable ids; the labels live in the web form.
+GENDERS = ("mujer", "hombre", "otro_no_binario", "prefiero_no_decirlo")
+COMPUTER_ACCESS = ("propio", "prestado", "ninguno")
+SITUATIONS = ("desempleo_larga_duracion", "familia_monoparental", "migrante_o_refugiada", "discapacidad", "acceso_limitado_recursos", "ninguna")
+KNOWLEDGE_LEVELS = ("inicial", "intermedio", "avanzado")
 
 
 class Application(Base):
@@ -116,4 +121,52 @@ class IdentityReview(Base):
     reason: Mapped[str | None] = mapped_column(String(500))
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ApplicationProfile(Base):
+    """KAN-231 details of a public application: one row per application.
+
+    Kept apart from `application` so listings, exports and logs never load them. Nationality, country of birth, gender and
+    situation are protected groups (KAN-107 G3/G6): they are read only in the application detail, by administration and
+    selection. None of these fields is used to score, rank or exclude anyone.
+    """
+
+    __tablename__ = "application_profile"
+    __table_args__ = (
+        CheckConstraint("anio_nacimiento BETWEEN 1900 AND 2100", name="ck_application_profile_anio"),
+        CheckConstraint("horas_semanales BETWEEN 1 AND 60", name="ck_application_profile_horas"),
+        CheckConstraint(f"genero IN {GENDERS}", name="ck_application_profile_genero"),
+        CheckConstraint(f"acceso_ordenador IS NULL OR acceso_ordenador IN {COMPUTER_ACCESS}", name="ck_application_profile_ordenador"),
+        CheckConstraint("cardinality(situacion) >= 1", name="ck_application_profile_situacion"),
+    )
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"), primary_key=True)
+    telefono: Mapped[str] = mapped_column(String(16))
+    anio_nacimiento: Mapped[int] = mapped_column(Integer)
+    provincia: Mapped[str] = mapped_column(String(60))
+    horas_semanales: Mapped[int] = mapped_column(Integer)
+    experiencia_programacion: Mapped[str | None] = mapped_column(Text)
+    acceso_ordenador: Mapped[str | None] = mapped_column(String(20))
+    nacionalidad: Mapped[str] = mapped_column(String(2))
+    pais_nacimiento: Mapped[str] = mapped_column(String(2))
+    genero: Mapped[str] = mapped_column(String(30))
+    situacion: Mapped[list[str]] = mapped_column(ARRAY(String(40)))
+    terminos_aceptados_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ApplicationKnowledgeCheck(Base):
+    """Result of the short knowledge check of the chosen course: one input for the human assessment, never an exclusion."""
+
+    __tablename__ = "application_knowledge_check"
+    __table_args__ = (
+        CheckConstraint(f"level IN {KNOWLEDGE_LEVELS}", name="ck_application_knowledge_level"),
+        CheckConstraint("correct BETWEEN 0 AND total", name="ck_application_knowledge_correct"),
+    )
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"), primary_key=True)
+    # Which question set was used, so a later change to the questions never rewrites an old result.
+    bank_id: Mapped[str] = mapped_column(String(40))
+    answers: Mapped[dict[str, str]] = mapped_column(JSONB)
+    correct: Mapped[int] = mapped_column(Integer)
+    total: Mapped[int] = mapped_column(Integer)
+    level: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

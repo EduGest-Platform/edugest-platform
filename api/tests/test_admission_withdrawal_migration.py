@@ -5,6 +5,7 @@ import os
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 
 from app.modules.catalog.models import Call
@@ -15,13 +16,16 @@ from tests.test_selection_decisions import IA_CALL, _single_signature_calls  # n
 
 DEV_ZOOM_HEAD = "0026_merge_zoom_staff_history"
 WITHDRAWAL_ROLLBACK_TARGET = "0026_admission_withdrawal@0025_merge_staff_history_head"
-CURRENT = "0027_merge_withdrawal_zoom"
 
 
 def alembic_config() -> Config:
     config = Config(os.path.join(API_DIR, "alembic.ini"))
     config.set_main_option("script_location", os.path.join(API_DIR, "alembic"))
     return config
+
+
+# The head moves when a later migration lands (0028 in KAN-42): read it instead of pinning a revision id.
+CURRENT = ScriptDirectory.from_config(alembic_config()).get_current_head()
 
 
 def assert_downgrade_refused(db, message: str) -> None:

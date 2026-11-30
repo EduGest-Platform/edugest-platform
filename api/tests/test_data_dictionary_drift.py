@@ -49,8 +49,17 @@ def test_call_has_no_form_configuration_yet():
     assert column_names("call") == EXPECTED_CALL_COLUMNS
 
 
+# KAN-42 (dictionary §6.2): the extended data travels in two nested blocks and lives in its own tables.
+EXPECTED_PUBLIC_EXTENSION_FIELDS = {"perfil", "prueba_nivel"}
+EXPECTED_PROFILE_COLUMNS = {
+    "application_id", "telefono", "anio_nacimiento", "provincia", "horas_semanales", "experiencia_programacion",
+    "acceso_ordenador", "nacionalidad", "pais_nacimiento", "genero", "situacion", "terminos_aceptados_at",
+}
+EXPECTED_KNOWLEDGE_CHECK_COLUMNS = {"application_id", "bank_id", "answers", "correct", "total", "level", "created_at"}
+
+
 def test_public_inscription_form_fields_match_the_dictionary():
-    assert set(ApplicationCreate.model_fields) == EXPECTED_APPLICATION_CREATE_FIELDS
+    assert set(ApplicationCreate.model_fields) == EXPECTED_APPLICATION_CREATE_FIELDS | EXPECTED_PUBLIC_EXTENSION_FIELDS
     assert set(ManualApplicationCreate.model_fields) == EXPECTED_MANUAL_CREATE_FIELDS
 
 
@@ -63,7 +72,13 @@ def test_motivation_and_availability_are_still_required_as_the_dictionary_states
     assert ApplicationCreate.model_fields["disponibilidad"].is_required()
 
 
+def test_extended_form_tables_match_the_dictionary():
+    assert column_names("application_profile") == EXPECTED_PROFILE_COLUMNS
+    assert column_names("application_knowledge_check") == EXPECTED_KNOWLEDGE_CHECK_COLUMNS
+
+
 def test_public_form_never_collects_special_category_or_origin_data_yet():
+    # G3/G6 (KAN-231) live only in application_profile, read in the detail with applications.protected_read; never here.
     forbidden = {"phone", "birth_year", "birth_country", "nationality", "gender", "current_situation", "disability_certificate_status"}
     collected = set(ApplicationCreate.model_fields) | set(ManualApplicationCreate.model_fields) | column_names("person") | column_names("application")
     assert collected.isdisjoint(forbidden), "Protected fields appeared: add them to the dictionary groups G3/G6 and the privacy assessment first"

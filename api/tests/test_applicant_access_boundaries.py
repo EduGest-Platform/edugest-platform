@@ -16,7 +16,8 @@ from tests.conftest import ADMIN, ASPIRANTE, CODER, login, new_application
 from tests.test_contract import PUBLIC
 
 OWN_LIST = "/api/v1/me/applications"
-RECEIPT_FIELDS = {"id", "codigo", "call_id", "stage", "created_at"}
+# KAN-42 adds only the orientative level of the course test: no credential, no session, no personal data.
+RECEIPT_FIELDS = {"id", "codigo", "call_id", "stage", "created_at", "prueba_nivel"}
 OTHER_CALL = "CONV-DATA-2027A"
 
 
