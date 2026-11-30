@@ -115,7 +115,7 @@ export function MyApplication() {
                   </span>
                   <span className={`pt-0.5 text-sm capitalize ${active ? 'font-semibold text-ink' : i < reached ? 'text-ink/80' : 'text-muted'}`}>
                     {humanize(s)}
-                    {active && <span className="ml-2 text-xs font-normal normal-case text-teal-700">· estado actual</span>}
+                    {active && <span className="ml-2 text-xs font-normal normal-case text-positive">· estado actual</span>}
                   </span>
                 </li>
               )
