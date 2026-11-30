@@ -56,11 +56,11 @@ export function Attendance() {
                     <td className="max-w-56 truncate">{s.titulo}</td>
                     <td>
                       {done ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-positive">
                           <CircleCheck className="size-3.5" aria-hidden /> Completo
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-amber-700">
+                        <span className="text-xs font-semibold text-caution">
                           {recs}/{coders.length} registrados
                         </span>
                       )}

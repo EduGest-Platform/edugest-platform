@@ -37,7 +37,7 @@ function ProgramGrid() {
 function Stat({ n, l }: { n: number | string; l: string }) {
   return (
     <div className="rounded-xl bg-mist/70 px-4 py-3">
-      <div className="text-2xl font-bold tabular-nums text-navy">{n}</div>
+      <div className="text-2xl font-bold tabular-nums text-heading">{n}</div>
       <div className="text-xs text-muted">{l}</div>
     </div>
   )
