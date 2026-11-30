@@ -80,9 +80,11 @@ def test_scenario_5_repeating_a_resignation_releases_no_more_places(client, db, 
     db.commit()
     admin = login(client, ADMIN)
     leave(client, db, application, formalised)
+    occupied_before, free_before = places(client, admin)
     assert withdraw(client, admin, application.id).status_code == 201
     released = places(client, admin)
-    assert released == (released[0], 3) and released_places(client, admin) == 1
+    assert released == (occupied_before - 1, free_before + 1), "Exactly one place leaves the occupied count."
+    assert released[1] == 3 and released_places(client, admin) == 1
 
     for who in (admin, login(client, SEL_IA)):
         again = withdraw(client, who, application.id)
