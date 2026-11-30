@@ -22,3 +22,13 @@ export function publicAccessUrl(currentUrl: string, { view, callId }: PublicAcce
   else url.searchParams.delete('convocatoria')
   return url
 }
+
+/**
+ * Moves to a public view and tells every listener (the login screen and the shell) through the same «popstate» event
+ * the browser sends for Back and Forward, so the standalone application page opens from anywhere in the app.
+ */
+export function goToPublicAccess(next: PublicAccessLocation): void {
+  const url = publicAccessUrl(window.location.href, next)
+  if (url.href !== window.location.href) window.history.pushState(null, '', url)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}

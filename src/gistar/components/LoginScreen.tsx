@@ -2,13 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { LogIn } from 'lucide-react'
 import { API_URL } from '../../shared/api/config'
 import { useApiSession } from '../../shared/api/session'
-import { InscriptionForm } from '../views/api/ApiAdmissions'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
 import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
 import { UserJourneyLink } from './UserJourneyLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
-import { publicAccessUrl, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
+import { goToPublicAccess, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
 import { UserManualLink } from './UserManualLink'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
@@ -28,7 +27,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
   const en = language === 'en'
   const { login, apiDown, notice } = useApiSession()
   const [location, setLocation] = useState(() => readPublicAccess(window.location.search))
-  const { view: tab, callId } = location
+  const { view: tab } = location
   const [email, setEmail] = useState<string>(DEMO_ACCOUNTS[1][0])
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -42,13 +41,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
     return () => window.removeEventListener('popstate', restoreAccess)
   }, [])
 
-  useEffect(() => {
-    if (callId) document.getElementById('ins-name')?.focus()
-  }, [callId])
-
   function navigateAccess(next: PublicAccessLocation) {
-    const url = publicAccessUrl(window.location.href, next)
-    if (url.href !== window.location.href) window.history.pushState(null, '', url)
+    // The application form is its own page: the shell opens it when the address says so.
+    goToPublicAccess(next)
     setLocation(next)
   }
 
@@ -152,15 +147,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
           </section>
         ) : tab === 'catalogo' ? (
           <PublicCatalog onApply={(course) => navigateAccess({ view: 'inscripcion', callId: course.id })} />
-        ) : (
-          <Card title="Solicitud de acceso">
-            {callId && <div className="mb-4 grid gap-2">
-              <p className="text-sm">Solicitud para la formación elegida. Enviar no garantiza admisión.</p>
-              <Button variant="ghost" onClick={() => navigateAccess({ view: 'catalogo' })}>Volver al catálogo</Button>
-            </div>}
-            <InscriptionForm key={callId ?? 'general'} initialCallId={callId} />
-          </Card>
-        )}
+        ) : null}
       </div>
     </main>
   )

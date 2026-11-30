@@ -27,6 +27,8 @@ import { StaffAccessPanel } from './views/api/StaffAccessPanel'
 
 import { AssistantWidget } from './components/AssistantWidget'
 import { LoginScreen } from './components/LoginScreen'
+import { ApplicationPage } from './components/ApplicationPage'
+import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 
 const EN_MENU = {
@@ -106,7 +108,27 @@ export function Shell() {
     if (!session.me) setStaffPanelUser(null)
   }, [session.me])
 
+  // The address decides whether the standalone application page is open (Back and Forward included).
+  const [publicAccess, setPublicAccess] = useState(() => readPublicAccess(window.location.search))
+  useEffect(() => {
+    const follow = () => setPublicAccess(readPublicAccess(window.location.search))
+    window.addEventListener('popstate', follow)
+    return () => window.removeEventListener('popstate', follow)
+  }, [])
+
   if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">Conectando con la API…</p>
+  // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.
+  if (API_MODE && publicAccess.view === 'inscripcion')
+    return (
+      <ApplicationPage
+        callId={publicAccess.callId}
+        signedIn={!!session.me}
+        onCatalogue={() => goToPublicAccess({ view: 'catalogo' })}
+        onSignIn={() => goToPublicAccess({ view: 'login' })}
+        onPanel={() => goToPublicAccess({ view: 'login' })}
+        onMyApplication={() => { navigate('candidatura'); goToPublicAccess({ view: 'login' }) }}
+      />
+    )
   if (API_MODE && !session.me) return <LoginScreen appearance={appearance} />
 
   return (

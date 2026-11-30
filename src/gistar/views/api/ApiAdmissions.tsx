@@ -19,6 +19,7 @@ import { ServerSelection } from './ServerSelection'
 import { SelectionAppointments } from './SelectionAppointments'
 import { useCalls } from './useCalls'
 import { InscriptionForm } from './InscriptionForm'
+import { goToPublicAccess } from '../../components/publicAccessLocation'
 import { ApplicationProfileDetails } from './ApplicationProfileDetails'
 import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
 import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
@@ -35,13 +36,16 @@ export function ServerBadge() {
 
 export { InscriptionForm }
 
+/** The dashboard does not draw the form: it opens the standalone application page (KAN-42). */
 export function ApiInscription() {
-  const { navigate } = useGistar()
   return (
     <>
       <PageTitle title="Inscripción" sub="Formulario único de solicitud. Solo se admite una candidatura por correo y convocatoria." />
-      <Card title="Solicitud de acceso" action={<ServerBadge />} className="max-w-2xl">
-        <InscriptionForm onViewApplications={() => navigate('candidatura')} />
+      <Card title="Solicitud de plaza" action={<ServerBadge />} className="max-w-2xl">
+        <div className="grid justify-items-start gap-3 text-sm">
+          <p>La solicitud se hace en su propia página: eliges la formación, completas tus datos y haces una prueba corta de nivel.</p>
+          <Button onClick={() => goToPublicAccess({ view: 'inscripcion' })}>Abrir el formulario de solicitud</Button>
+        </div>
       </Card>
     </>
   )
