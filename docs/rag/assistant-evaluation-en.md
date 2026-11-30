@@ -76,6 +76,28 @@ These must not be said:
 - That it "never makes mistakes": h05 answers something related to an unanswerable question.
 - Anything about real data: everything was measured with synthetic data.
 
+## Other AI pieces: feedback, dropout model and the 70% target (KAN-210, KAN-213, KAN-218)
+
+This evaluation measures the assistant. The project's other AI pieces have their own documentation and evidence; they are gathered here with what can be claimed about each.
+
+**Access exercise feedback (KAN-67, KAN-152, KAN-191).** Documentation: `docs/feedback/access-exercise-en.md`.
+
+- The grader (`evals/feedback/grade.py`) measures the two automatic criteria (65 of 100 points) with 10 test cases. Readability and explanation are always decided by the teaching team.
+- Results with the 4 synthetic submissions (`evals/feedback/results.json`): 65.0 · 48.3 · 35.0 · 21.7 out of 65 points. The CI `feedback` job checks they are up to date.
+- The feedback draft is a **template built from the rubric, the tests and the submission state, with no generative AI**, and it is **never published without the teacher's approval**. It never uses the submitted content or attendance data.
+- Can be said: "a person always approves the feedback". Must not be said: "the AI grades the work".
+
+**Dropout model and its model card (KAN-180, KAN-189).** Documentation: `ml/README.md`.
+
+- The model card (ES/EN) is generated with `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, from the real metrics and hashes of the training run on synthetic data.
+- It is decision support: it abstains when data is missing, its signals are not causes, and a low risk does not prove there is no risk. It never decides about a person.
+
+**70% automation target (provided by Yohanna, KAN-199, KAN-205).** Documentation: `evals/automation/README.md` and `docs/reports/KAN-205-scenario-results.md`.
+
+- The metric runner was executed on two **hypothetical** synthetic scenarios: 0% (all manual) and 66.67% (2,000 of 3,000 assumed minutes).
+- **The 70% target is not demonstrated**, and neither is zero real saving: it has not been measured with the product.
+- Can be said: "we have the runner and its method; measuring it needs real data and an approved catalogue". Must not be said: "we save 70%", nor present 66.67% as a result.
+
 ## Known limits
 
 - **Search coverage** with questions phrased differently (held-out bank: 3/7 answerable).

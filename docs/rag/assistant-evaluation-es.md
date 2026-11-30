@@ -76,6 +76,28 @@ No se deben decir:
 - Que «nunca se equivoca»: h05 responde algo relacionado a una pregunta sin respuesta.
 - Nada sobre datos reales: todo está medido con datos sintéticos.
 
+## Otras piezas de IA: feedback, modelo de abandono y objetivo del 70 % (KAN-210, KAN-213, KAN-218)
+
+Esta evaluación mide el asistente. Las otras piezas de IA del proyecto tienen su propia documentación y evidencia; aquí se reúnen con lo que se puede afirmar de cada una.
+
+**Feedback del ejercicio de acceso (KAN-67, KAN-152, KAN-191).** Documentación: `docs/feedback/access-exercise-es.md`.
+
+- El corrector (`evals/feedback/grade.py`) mide con 10 casos de prueba los dos criterios automáticos (65 de 100 puntos). Legibilidad y explicación las decide siempre el equipo docente.
+- Resultados con las 4 entregas sintéticas (`evals/feedback/results.json`): 65,0 · 48,3 · 35,0 · 21,7 de 65 puntos. El job `feedback` de la CI comprueba que están al día.
+- El borrador de feedback es una **plantilla con la rúbrica, los tests y el estado de la entrega, sin IA generativa**, y **no se publica sin la aprobación del docente**. Nunca usa el contenido entregado ni datos de asistencia.
+- Se puede decir: «el feedback lo aprueba siempre una persona». No se debe decir: «la IA corrige o pone la nota».
+
+**Modelo de abandono y su model card (KAN-180, KAN-189).** Documentación: `ml/README.md`.
+
+- La model card (ES/EN) se genera con `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, a partir de las métricas y los hashes reales del entrenamiento con datos sintéticos.
+- Es apoyo a la decisión: se abstiene cuando faltan datos, sus señales no son causas y un riesgo bajo no demuestra que no haya riesgo. Nunca decide sobre una persona.
+
+**Objetivo del 70 % de automatización (aportado por Yohanna, KAN-199, KAN-205).** Documentación: `evals/automation/README.md` y `docs/reports/KAN-205-scenario-results.md`.
+
+- Se ejecutó el medidor con dos escenarios **hipotéticos** sintéticos: 0 % (todo manual) y 66,67 % (2.000 de 3.000 minutos supuestos).
+- **No se demuestra el objetivo del 70 %**, ni tampoco que el ahorro real sea cero: no se ha medido con el producto.
+- Se puede decir: «tenemos el medidor y su método; falta medirlo con datos reales y un catálogo aprobado». No se debe decir: «ahorramos un 70 %» ni presentar el 66,67 % como un resultado.
+
 ## Límites conocidos
 
 - **Cobertura de la búsqueda** con preguntas formuladas de otra manera (banco de reserva: 3/7 con respuesta).
