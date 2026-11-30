@@ -38,6 +38,8 @@ from app.modules.learning.learner_router import router as learner_enrollments_ro
 from app.modules.learning.overview_router import router as progress_overview_router
 from app.modules.selection.appointments import router as selection_appointments_router
 from app.modules.selection.router import router as selection_router
+from app.modules.selection.capacity_router import router as capacity_router
+from app.modules.selection.withdrawal_router import router as withdrawal_router
 from app.modules.submissions.router import router as submissions_router
 from app.modules.staff.router import router as staff_router
 from app.modules.staff.application_router import router as access_application_router
@@ -77,6 +79,8 @@ for r in (
     portfolio_router,
     selection_router,
     selection_appointments_router,
+    withdrawal_router,
+    capacity_router,
     automation_router,
     attendance_router,
     zoom_router,

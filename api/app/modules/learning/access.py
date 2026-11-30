@@ -48,3 +48,20 @@ def require_own_active_enrollment(db: Session, p: Principal, enrollment_id: uuid
     if enrollment is None:
         raise UserFacingError(404, "enrollment_not_found", "No encontramos una matrícula activa para tu cuenta.")
     return enrollment
+
+
+def reread_enrollment_locked(db: Session, enrollment: Enrollment) -> Enrollment:
+    """Waits for a withdrawal in progress and returns the current state. The shared lock lasts until commit."""
+    return db.scalar(
+        select(Enrollment).where(Enrollment.id == enrollment.id)
+        .with_for_update(read=True).execution_options(populate_existing=True)
+    )
+
+
+def require_not_withdrawn(db: Session, enrollment: Enrollment) -> None:
+    """PO decision 27/11/2026: no new academic records for a person who has left (KAN-164)."""
+    if reread_enrollment_locked(db, enrollment).estado == "baja_voluntaria":
+        raise UserFacingError(
+            status.HTTP_409_CONFLICT, "enrollment_withdrawn",
+            "Esta matrícula está de baja, así que no se registran evaluaciones, entregas ni feedback nuevos. El historial se conserva.",
+        )

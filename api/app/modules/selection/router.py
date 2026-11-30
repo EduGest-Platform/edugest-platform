@@ -67,7 +67,7 @@ def _closed_votes(db: DB, application_id: uuid.UUID, decision_ids: set[uuid.UUID
     responses={
         202: {"model": SelectionPendingOut, "description": "Voto registrado; falta que otra persona distinta coincida (quórum)"},
         **_ERRORS,
-        409: {"description": "La selección ya terminó, no hay plazas o la persona ya está matriculada en esa cohorte"},
+        409: {"description": "La selección ya terminó, no hay plazas, venció el plazo para ocupar una plaza liberada o la persona ya está matriculada en esa cohorte"},
         422: {"description": "Datos no válidos o cohorte que no pertenece a la convocatoria"},
     },
     summary="Votar el fin de la selección: admitir (y matricular), lista de espera o no admitida. Se aplica cuando coinciden las personas del quórum",

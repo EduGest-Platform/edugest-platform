@@ -33,6 +33,15 @@ def test_user_without_assignments_cannot_send_email():
     assert not principal.can(EMAIL_SEND_PERMISSION, Scope(cohort_id="cohort-a"))
 
 
+def test_teacher_retains_admission_withdrawal_and_email_permissions_after_integration():
+    principal = Principal(user=SimpleNamespace(), assignments=[
+        SimpleNamespace(role="docente", scope_type="cohort", scope_id="cohort-a"),
+    ])
+    for permission in (EMAIL_SEND_PERMISSION, "admissions.withdraw"):
+        assert principal.can(permission, Scope(cohort_id="cohort-a"))
+        assert not principal.can(permission, Scope(cohort_id="cohort-b"))
+
+
 def test_teacher_can_still_record_attendance_in_program_scope():
     principal = Principal(
         user=SimpleNamespace(),
