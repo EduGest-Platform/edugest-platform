@@ -6,6 +6,8 @@ Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386` (`api/
 
 **EN** — The title says `AdmissionDecision` and `WaitlistEntry`. The code names them `SelectionDecision` and `WaitingListEntry`.
 
+**Adenda PO 28/11/2026 / PO addendum:** Elizabeth confirmó que se crea `Enrollment` al admitir y se formaliza después mediante acreditación documental. Queda resuelta para este incremento la pregunta 2 del apartado histórico «Pendiente». La implementación recuperada de renuncia/baja de KAN-164 sigue sin publicar. / Elizabeth confirmed creation of `Enrollment` at admission and later documentary formalisation. This resolves question 2 in the historical Pending section for this increment. Recovered KAN-164 resignation/withdrawal code remains unpublished. [Detalle / Details](KAN-164-admission-withdrawal.md).
+
 ## Contrato / Contract (`/api/v1`)
 
 | Operación / Operation | Respuestas documentadas / Documented responses |

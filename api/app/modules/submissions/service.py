@@ -12,6 +12,7 @@ from app.core.authz import Principal
 from app.core.db import utcnow
 from app.core.errors import UserFacingError
 from app.modules.catalog.models import Cohort
+from app.modules.learning.access import require_not_withdrawn
 from app.modules.learning.models import Enrollment
 from app.modules.submissions.models import Assignment, Submission
 from app.modules.submissions.schemas import AssignmentWrite, CheckResults, SubmissionOut, SubmissionWrite
@@ -80,6 +81,7 @@ def save_submission(db: Session, p: Principal, assignment: Assignment, enrollmen
         raise UserFacingError(status.HTTP_409_CONFLICT, "assignment_not_published", "La actividad aún no está publicada.")
     query = select(Submission).where(Submission.assignment_id == assignment.id, Submission.enrollment_id == enrollment.id).with_for_update()
     submission = db.scalar(query)
+    require_not_withdrawn(db, enrollment)  # first deliveries and resubmissions alike
     now = utcnow()
     checks = body.check_results.model_dump() if body.check_results else None
     if submission is None:
