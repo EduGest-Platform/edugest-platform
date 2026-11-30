@@ -477,6 +477,87 @@
         "title": "ActionItem",
         "type": "object"
       },
+      "AdmissionWithdrawalOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.",
+            "enum": [
+              "renuncia",
+              "baja"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "enrollment_id",
+          "cohort_id",
+          "kind",
+          "reason",
+          "actor",
+          "occurred_at",
+          "application_id"
+        ],
+        "title": "AdmissionWithdrawalOut",
+        "type": "object"
+      },
+      "AdmissionWithdrawalWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Motivo operativo. No incluir datos de salud ni situación personal.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AdmissionWithdrawalWrite",
+        "type": "object"
+      },
       "AlertReviewOut": {
         "properties": {
           "alert": {
@@ -1802,6 +1883,130 @@
           "estado"
         ],
         "title": "CallOut",
+        "type": "object"
+      },
+      "CallPlacesChangeOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "plazas_after": {
+            "title": "Plazas After",
+            "type": "integer"
+          },
+          "plazas_before": {
+            "title": "Plazas Before",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plazas_before",
+          "plazas_after",
+          "reason",
+          "actor",
+          "occurred_at"
+        ],
+        "title": "CallPlacesChangeOut",
+        "type": "object"
+      },
+      "CallPlacesOut": {
+        "properties": {
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "changes": {
+            "description": "Historial de cambios del número de plazas, del más antiguo al más reciente",
+            "items": {
+              "$ref": "#/components/schemas/CallPlacesChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "free_places": {
+            "description": "Plazas sin cubrir (nunca negativo)",
+            "title": "Free Places",
+            "type": "integer"
+          },
+          "occupied": {
+            "description": "Plazas ocupadas: admitidas sin renuncia ni baja",
+            "title": "Occupied",
+            "type": "integer"
+          },
+          "plazas": {
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "released_free_places": {
+            "description": "De las libres, las que vienen de una renuncia o baja y tienen plazo para ocuparse",
+            "title": "Released Free Places",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Número de cambios registrados; se envía como expected_version al cambiar las plazas",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "call_id",
+          "plazas",
+          "version",
+          "occupied",
+          "free_places",
+          "released_free_places",
+          "changes"
+        ],
+        "title": "CallPlacesOut",
+        "type": "object"
+      },
+      "CallPlacesWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "description": "Versión que veía quien hace el cambio: evita pisar el de otra persona",
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "plazas": {
+            "description": "Número total de plazas de la convocatoria",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Motivo operativo. No incluir datos personales.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plazas",
+          "expected_version",
+          "reason"
+        ],
+        "title": "CallPlacesWrite",
         "type": "object"
       },
       "CallRequirementList": {
@@ -3239,6 +3444,65 @@
           "items"
         ],
         "title": "EnrollmentSubmissions",
+        "type": "object"
+      },
+      "EnrollmentWithdrawalOut": {
+        "description": "Answer of the enrollment route. It has no application id: teachers have no access to application dossiers.",
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.",
+            "enum": [
+              "renuncia",
+              "baja"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "enrollment_id",
+          "cohort_id",
+          "kind",
+          "reason",
+          "actor",
+          "occurred_at"
+        ],
+        "title": "EnrollmentWithdrawalOut",
         "type": "object"
       },
       "EventCreate": {
@@ -5064,7 +5328,7 @@
                 "type": "null"
               }
             ],
-            "description": "Decisión vigente registrada; nulo mientras no exista una decisión aplicada.",
+            "description": "Decisión aplicada; nulo mientras no exista. Tras una renuncia la etapa es «retirada» y se conserva la decisión «admitida».",
             "title": "Outcome"
           },
           "stage": {
@@ -6719,6 +6983,23 @@
         "title": "RoleAssignmentOut",
         "type": "object"
       },
+      "SeatReusePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "seat_reuse_months": {
+            "description": "Meses desde el inicio de la cohorte durante los que se puede ocupar una plaza liberada (por defecto 3)",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Seat Reuse Months",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seat_reuse_months"
+        ],
+        "title": "SeatReusePolicy",
+        "type": "object"
+      },
       "SelectionApprovalOut": {
         "properties": {
           "actor": {
@@ -6995,6 +7276,7 @@
       "SelectionOverview": {
         "properties": {
           "admitted": {
+            "description": "Candidaturas en etapa admitida, incluidas las que después causaron baja",
             "title": "Admitted",
             "type": "integer"
           },
@@ -7018,9 +7300,27 @@
             "title": "In Selection",
             "type": "integer"
           },
+          "occupied": {
+            "description": "Plazas ocupadas: admitidas sin renuncia ni baja",
+            "title": "Occupied",
+            "type": "integer"
+          },
           "plazas": {
             "title": "Plazas",
             "type": "integer"
+          },
+          "seat_reuse_months": {
+            "description": "Meses desde el inicio de la cohorte para ocupar una plaza liberada",
+            "title": "Seat Reuse Months",
+            "type": "integer"
+          },
+          "vacancies": {
+            "description": "Avisos de plazas liberadas, uno por renuncia o baja. No promueven a nadie",
+            "items": {
+              "$ref": "#/components/schemas/VacancyNotice"
+            },
+            "title": "Vacancies",
+            "type": "array"
           },
           "waiting": {
             "title": "Waiting",
@@ -7049,7 +7349,10 @@
           "call_id",
           "plazas",
           "admitted",
+          "occupied",
           "free_places",
+          "seat_reuse_months",
+          "vacancies",
           "in_selection",
           "waiting",
           "candidates",
@@ -8283,6 +8586,53 @@
         "title": "ToolScope",
         "type": "object"
       },
+      "VacancyNotice": {
+        "description": "In-app notice of a released place, one per resignation or withdrawal. It never promotes anybody.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "renuncia",
+              "baja"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "reusable_until": {
+            "description": "Último día para ocupar una plaza liberada incorporando a alguien a esta cohorte",
+            "format": "date",
+            "title": "Reusable Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "codigo",
+          "cohort_id",
+          "kind",
+          "occurred_at",
+          "reusable_until"
+        ],
+        "title": "VacancyNotice",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -8608,6 +8958,83 @@
         "summary": "Ficha del expediente con historial CRM",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/admission-withdrawals": {
+      "post": {
+        "operationId": "post_admission_withdrawal_api_v1_applications__application_id__admission_withdrawals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionWithdrawalWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionWithdrawalOut"
+                }
+              }
+            },
+            "description": "Ya estaba registrada: se devuelve la primera sin cambiar la salida"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionWithdrawalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "No hay una admisión con matrícula activa que se pueda dar de baja"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar la renuncia (antes de formalizar la matrícula) o la baja voluntaria de una persona admitida. Libera su plaza; no promueve a nadie",
+        "tags": [
+          "selection"
         ]
       }
     },
@@ -9662,7 +10089,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "La selección ya terminó, no hay plazas o la persona ya está matriculada en esa cohorte"
+            "description": "La selección ya terminó, no hay plazas, venció el plazo para ocupar una plaza liberada o la persona ya está matriculada en esa cohorte"
           },
           "422": {
             "description": "Datos no válidos o cohorte que no pertenece a la convocatoria"
@@ -9873,7 +10300,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior"
+            "description": "Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior"
           },
           "422": {
             "content": {
@@ -10768,6 +11195,125 @@
         ]
       }
     },
+    "/api/v1/calls/{call_id}/places": {
+      "get": {
+        "operationId": "get_call_places_api_v1_calls__call_id__places_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallPlacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Plazas de la convocatoria, cuántas están libres y el historial de cambios con su motivo",
+        "tags": [
+          "selection"
+        ]
+      },
+      "put": {
+        "operationId": "put_call_places_api_v1_calls__call_id__places_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallPlacesWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallPlacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Menos plazas que las ocupadas, o cambiadas entretanto por otra persona"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cambiar el número de plazas, también con la cohorte en marcha. No promueve a nadie",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
     "/api/v1/calls/{call_id}/preselection-policy": {
       "get": {
         "operationId": "get_preselection_policy_api_v1_calls__call_id__preselection_policy_get",
@@ -11099,6 +11645,122 @@
         "summary": "Publicar una definición inmutable; solo administración. Nunca decide admisión",
         "tags": [
           "requirements"
+        ]
+      }
+    },
+    "/api/v1/calls/{call_id}/seat-reuse-policy": {
+      "get": {
+        "operationId": "get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatReusePolicy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Plazo de la convocatoria para ocupar plazas liberadas por renuncias o bajas",
+        "tags": [
+          "selection"
+        ]
+      },
+      "put": {
+        "operationId": "put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatReusePolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatReusePolicy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cambiar el plazo para ocupar plazas liberadas (captación, selección, coordinación o administración; auditado)",
+        "tags": [
+          "selection"
         ]
       }
     },
@@ -13366,6 +14028,83 @@
         ]
       }
     },
+    "/api/v1/enrollments/{enrollment_id}/admission-withdrawals": {
+      "post": {
+        "operationId": "post_enrollment_withdrawal_api_v1_enrollments__enrollment_id__admission_withdrawals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enrollment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enrollment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionWithdrawalWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentWithdrawalOut"
+                }
+              }
+            },
+            "description": "Ya estaba registrada: se devuelve la primera sin cambiar la salida"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentWithdrawalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "No hay una admisión con matrícula activa que se pueda dar de baja"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar la renuncia o baja desde la matrícula, para el equipo docente de la cohorte. No da acceso al expediente",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
     "/api/v1/enrollments/{enrollment_id}/assessments": {
       "get": {
         "operationId": "list_assessments_api_v1_enrollments__enrollment_id__assessments_get",
@@ -13847,7 +14586,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {
@@ -13914,7 +14653,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {
@@ -15780,7 +16519,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Sin resultados de tests, versión desfasada, entrega cambiada o ya aprobado"
+            "description": "Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja"
           },
           "422": {
             "content": {
@@ -15847,7 +16586,7 @@
             "description": "No encontrado"
           },
           "409": {
-            "description": "Matrícula de otra cohorte, actividad sin publicar, entrega ya revisada o revisión de una versión anterior"
+            "description": "Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior"
           },
           "422": {
             "content": {
