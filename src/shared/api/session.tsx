@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Role } from '../../gistar/types'
 import { api, errorMessage, markSessionOpen, setUnauthorizedHandler, tokenStore, type Schemas } from './client'
+import { closeSession, openDemoSession, originStore } from './demoSwitch'
 import { API_MODE } from './config'
 import { describeApiError, problemText } from './errors'
 
@@ -32,6 +33,10 @@ interface SessionCtx {
   notice: string | null
   login: (email: string, password: string) => Promise<string | null>
   logout: () => Promise<void>
+  /** Demo only. Resolves to an error message, or null once the other account is on screen. */
+  switchAccount: (userId: string) => Promise<string | null>
+  /** Demo only: back to the account the person signed in with. */
+  switchBack: () => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -43,6 +48,8 @@ const Ctx = createContext<SessionCtx>({
   notice: null,
   login: async () => null,
   logout: async () => undefined,
+  switchAccount: async () => null,
+  switchBack: async () => undefined,
   refresh: async () => undefined,
 })
 
@@ -58,20 +65,26 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       setMe(null)
       return
     }
+    const generation = tokenStore.generation()
     try {
       const { data } = await api.GET('/api/v1/auth/me')
+      if (generation !== tokenStore.generation()) return
       if (data) markSessionOpen()
       setMe(data ?? null)
       setApiDown(false)
     } catch {
-      setApiDown(true)
+      if (generation === tokenStore.generation()) setApiDown(true)
     }
   }, [])
 
   useEffect(() => {
     if (!API_MODE) return
     setUnauthorizedHandler(() => {
+      // After a demo switch the starting session is still open on the server: forgetting it is not closing it.
+      const origin = originStore.get()
+      if (origin && origin.token !== tokenStore.get()) void closeSession(origin.token)
       tokenStore.clear()
+      originStore.clear()
       setMe(null)
       setNotice(problemText(describeApiError(401)))
     })
@@ -95,17 +108,48 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
-    try {
-      await api.POST('/api/v1/auth/logout')
-    } finally {
-      tokenStore.clear()
-      setMe(null)
-    }
+    const current = tokenStore.get()
+    const origin = originStore.get()
+    // End the browser session before waiting for the server, invalidating pending account switches and refreshes.
+    originStore.clear()
+    tokenStore.clear()
+    setMe(null)
+
+    const tokens = new Set([current, origin?.token].filter((token): token is string => Boolean(token)))
+    await Promise.all([...tokens].map(closeSession))
   }, [])
 
+  const switchAccount = useCallback(async (userId: string) => {
+    const current = tokenStore.get()
+    if (!current || !me) return 'La sesión no está abierta.'
+    const origin = originStore.get() ?? { token: current, name: me.display_name }
+    const generation = tokenStore.generation()
+    const result = await openDemoSession(origin.token, userId)
+    if (generation !== tokenStore.generation()) {
+      if (typeof result !== 'string') await closeSession(result.access_token)
+      return null
+    }
+    if (typeof result === 'string') return result
+    originStore.set(origin)
+    if (current !== origin.token) void closeSession(current)
+    tokenStore.set(result.access_token)
+    setMe(result.me)
+    return null
+  }, [me])
+
+  const switchBack = useCallback(async () => {
+    const origin = originStore.get()
+    if (!origin) return
+    const current = tokenStore.get()
+    if (current && current !== origin.token) void closeSession(current)
+    originStore.clear()
+    tokenStore.set(origin.token)
+    await refresh()
+  }, [refresh])
+
   const value = useMemo(
-    () => ({ enabled: API_MODE, me, loading, apiDown, notice, login, logout, refresh }),
-    [me, loading, apiDown, notice, login, logout, refresh],
+    () => ({ enabled: API_MODE, me, loading, apiDown, notice, login, logout, switchAccount, switchBack, refresh }),
+    [me, loading, apiDown, notice, login, logout, switchAccount, switchBack, refresh],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

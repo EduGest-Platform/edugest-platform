@@ -35,6 +35,10 @@ services:
         value: staging
       - key: GISTAR_DEMO_PASSWORD
         generateValue: true # Contraseña propia de staging; consultarla en el panel de Render. No reutilizar la de producción.
+      - key: GISTAR_DEMO_CHAIN
+        value: "true" # KAN-79: docente, competencias y una actividad en COH-IA-2027A para la demo de punta a punta.
+      - key: GISTAR_DEMO_ROLE_SWITCH
+        value: "true" # Demo: las cuentas de personal de demo pueden pasar a otra cuenta sintética (auditado).
       - key: GISTAR_TRUSTED_PROXY_HOPS
         value: "1" # Render's proxy appends the real client IP as the right-most X-Forwarded-For entry; the login limit uses that one.
       - key: GISTAR_CORS_ORIGINS
@@ -43,6 +47,8 @@ services:
         sync: false # Opcional: vacío o un token con lectura solo de repositorios públicos.
       - key: GISTAR_RAG_EMBED
         value: "true" # Vectores del RAG (KAN-130) activados. Necesitan GEMINI_API_KEY en el panel de Render; sin ella, la búsqueda sigue solo por palabras.
+      - key: GISTAR_DEMO_LEARNER_PASSWORD
+        generateValue: true # KAN-49: contraseña provisional de coders de demo. Distinta de la del personal; activa el alta desde la ficha.
       - key: GEMINI_API_KEY
         sync: false # Clave de Google AI Studio para los embeddings. Solo en el panel de Render, nunca en el repositorio.
 

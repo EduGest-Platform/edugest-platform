@@ -13,6 +13,53 @@ function requireCheck(label, ok) {
   if (!ok) throw new Error(label)
 }
 
+async function checkSignOutDuringDemoSwitch() {
+  const demoPage = await newBrowser()
+  const targetId = '00000000-0000-4000-8000-000000000357'
+  await demoPage.initScript(`(() => {
+    const fetchOriginal = window.fetch.bind(window)
+    const lateToken = 'local-synthetic-demo-switch'
+    window.demoSwitchRevoked = false
+    window.fetch = (input, init) => {
+      const request = new Request(input, init)
+      const path = new URL(request.url).pathname
+      if (path === '/api/v1/auth/demo-accounts') {
+        return Promise.resolve(Response.json({ enabled: true, items: [{
+          user_id: ${JSON.stringify(targetId)}, display_name: 'Synthetic learner', email: 'learner@example.test',
+          roles: [], is_person: true,
+        }] }))
+      }
+      if (path === '/api/v1/auth/demo-switch') {
+        return new Promise(resolve => {
+          window.completeDemoSwitch = () => resolve(Response.json({
+            access_token: lateToken,
+            me: { id: ${JSON.stringify(targetId)}, person_id: ${JSON.stringify(targetId)},
+              display_name: 'Synthetic learner', roles: [], enrollments: [], application_ids: [] },
+          }))
+        })
+      }
+      if (path === '/api/v1/auth/logout' && request.headers.get('Authorization') === 'Bearer ' + lateToken) {
+        window.demoSwitchRevoked = true
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return fetchOriginal(request)
+    }
+  })()`)
+  await demoPage.goto(web.href)
+  await demoPage.login('docente@gistar.example')
+  await demoPage.waitFor("!!document.querySelector('#demo-account')")
+  await demoPage.set('#demo-account', targetId)
+  requireCheck('The demo switch waits for a response', await demoPage.waitFor("typeof window.completeDemoSwitch === 'function'"))
+  await demoPage.ev("document.querySelector('[aria-label=\"Cerrar sesión\"]').click()")
+  requireCheck('Sign-out clears the session while the switch is pending', await demoPage.waitFor(
+    "!!document.querySelector('#lg-pass') && !sessionStorage.getItem('gistar-api-token')",
+  ))
+  await demoPage.ev('window.completeDemoSwitch()')
+  requireCheck('A stale switch is revoked and the browser stays signed out', await demoPage.waitFor(
+    "window.demoSwitchRevoked && !!document.querySelector('#lg-pass') && !sessionStorage.getItem('gistar-api-token') && !sessionStorage.getItem('edugest-demo-origin')",
+  ))
+}
+
 try {
   await page.emulateMotion(360, 844, false)
   await page.emulateColorScheme('dark')
@@ -58,6 +105,7 @@ try {
     await page.click('ES') && await page.waitText('Seguimiento de convocatorias') &&
     await page.ev(`document.querySelector('#coordination-call')?.value === ${JSON.stringify(selectedIntake)} &&
       document.documentElement.dataset.theme === 'dark'`))
+  await checkSignOutDuringDemoSwitch()
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)

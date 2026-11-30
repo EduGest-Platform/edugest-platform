@@ -70,6 +70,12 @@ class CheckResults(BaseModel):
         return self
 
 
+class CheckResultsWrite(CheckResults):
+    """Results a teacher records on a delivery that already exists, without touching the delivery itself."""
+
+    expected_revision: int = Field(ge=1, description="Versión de la entrega a la que corresponden estos resultados")
+
+
 class SubmissionWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

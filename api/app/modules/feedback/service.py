@@ -86,7 +86,6 @@ def compose(assignment: Assignment, submission: Submission, now: datetime) -> st
     if rubric:
         lines.append("Criterios de la rúbrica que valorará el equipo docente:")
         lines.extend(f"- {criterion}" for criterion in rubric)
-    lines.append("Borrador automático: lo revisa y aprueba el equipo docente antes de publicarse.")
     return "\n".join(lines)
 
 
@@ -118,6 +117,13 @@ def _require_latest(db: Session, draft: FeedbackDraft) -> None:
                               "Hay una versión más reciente de este feedback. Vuelve a cargarla antes de continuar.")
 
 
+def _require_current_results(draft: FeedbackDraft, submission: Submission) -> None:
+    """KAN-56: a draft describes the results it was written from. After a correction it is no longer trustworthy."""
+    if (draft.check_results or {}) != (submission.check_results or {}):
+        raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_results_changed",
+                              "Los resultados de las pruebas han cambiado desde este borrador. Genera uno nuevo antes de continuar.")
+
+
 def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_version: int) -> FeedbackDraft:
     """An edit never overwrites: it creates a new teacher version with the same provenance."""
     _require_learner_still_enrolled(db, draft.submission_id)
@@ -125,6 +131,7 @@ def edit(db: Session, p: Principal, draft: FeedbackDraft, body: str, expected_ve
     if expected_version != draft.version:
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_outdated",
                               "Hay una versión más reciente de este feedback. Vuelve a cargarla antes de continuar.")
+    _require_current_results(draft, db.get(Submission, draft.submission_id))
     new = FeedbackDraft(
         submission_id=draft.submission_id, submission_revision=draft.submission_revision, version=draft.version + 1,
         source="teacher", status="draft", body=body, rubric=list(draft.rubric or []), check_results=dict(draft.check_results or {}),
@@ -147,6 +154,7 @@ def approve(db: Session, p: Principal, draft: FeedbackDraft, submission: Submiss
     if expected_revision != submission.revision or draft.submission_revision != submission.revision:
         raise UserFacingError(status.HTTP_409_CONFLICT, "feedback_stale",
                               "La entrega ha cambiado desde este borrador. Genera uno nuevo con la revisión actual.")
+    _require_current_results(draft, submission)
     draft.status, draft.approved_by, draft.approved_at = "approved", p.user.id, utcnow()
     audit.record(db, p, "feedback.approved", "submission", str(submission.id), version=draft.version,
                  submission_revision=submission.revision, source=draft.source)

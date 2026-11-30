@@ -512,6 +512,20 @@
         "title": "ActionItem",
         "type": "object"
       },
+      "ActiveWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_active"
+        ],
+        "title": "ActiveWrite",
+        "type": "object"
+      },
       "AdmissionWithdrawalOut": {
         "properties": {
           "actor": {
@@ -2136,6 +2150,312 @@
         "title": "AutomationExecutionOut",
         "type": "object"
       },
+      "BoardCardOut": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "call_name": {
+            "title": "Call Name",
+            "type": "string"
+          },
+          "can_edit": {
+            "description": "Puede poner marcas y etiquetas",
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_open_dossier": {
+            "title": "Can Open Dossier",
+            "type": "boolean"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "column": {
+            "enum": [
+              "aspirantes",
+              "entrevistados",
+              "admitidos",
+              "lista_espera",
+              "tal_vez",
+              "esta_vez_no",
+              "recomendaciones"
+            ],
+            "title": "Column",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "enum": [
+                "documentacion_pendiente",
+                "pendiente_de_llamada",
+                "segunda_entrevista",
+                "revisar_requisitos"
+              ],
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "last_observation_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Observation At"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/BoardMarkOut"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_action_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Due"
+          },
+          "next_action_owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Owner"
+          },
+          "observations": {
+            "title": "Observations",
+            "type": "integer"
+          },
+          "quorum": {
+            "title": "Quorum",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "viewers": {
+            "description": "Otras personas del equipo con la tarjeta abierta ahora",
+            "items": {
+              "type": "string"
+            },
+            "title": "Viewers",
+            "type": "array"
+          },
+          "votes": {
+            "description": "Votos pendientes. Sin el motivo interno",
+            "items": {
+              "$ref": "#/components/schemas/BoardVoteOut"
+            },
+            "title": "Votes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "application_id",
+          "codigo",
+          "name",
+          "call_id",
+          "call_name",
+          "stage",
+          "column",
+          "marks",
+          "labels",
+          "next_action_owner",
+          "next_action_due",
+          "votes",
+          "quorum",
+          "observations",
+          "last_observation_at",
+          "viewers",
+          "can_edit",
+          "can_open_dossier"
+        ],
+        "title": "BoardCardOut",
+        "type": "object"
+      },
+      "BoardMarkOut": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo para quien solo acompaña la selección (docente)",
+            "title": "Detail"
+          },
+          "kind": {
+            "enum": [
+              "tal_vez",
+              "recomendacion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "detail"
+        ],
+        "title": "BoardMarkOut",
+        "type": "object"
+      },
+      "BoardOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/BoardCardOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cards",
+          "generated_at"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
+      "BoardVoteOut": {
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "decision": {
+            "enum": [
+              "admitida",
+              "lista_espera",
+              "no_admitida"
+            ],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "decision"
+        ],
+        "title": "BoardVoteOut",
+        "type": "object"
+      },
+      "CallCohort": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "title": "CallCohort",
+        "type": "object"
+      },
+      "CallCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "code": {
+            "description": "Prefijo de los códigos de candidatura, p. ej. IA27B",
+            "pattern": "^[A-Z0-9]{3,10}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "plazas": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "program_id": {
+            "maxLength": 20,
+            "title": "Program Id",
+            "type": "string"
+          },
+          "publish": {
+            "default": false,
+            "description": "Solo Administración. Aparece en el catálogo y admite inscripciones",
+            "title": "Publish",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "program_id",
+          "code",
+          "nombre",
+          "opens_on",
+          "closes_on",
+          "plazas"
+        ],
+        "title": "CallCreate",
+        "type": "object"
+      },
       "CallOut": {
         "properties": {
           "closes_on": {
@@ -2455,6 +2775,91 @@
         "title": "CallRequirementWrite",
         "type": "object"
       },
+      "CallSetupOut": {
+        "properties": {
+          "closes_on": {
+            "format": "date",
+            "title": "Closes On",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/SetupCohortOut"
+            },
+            "title": "Cohorts",
+            "type": "array"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "opens_on": {
+            "format": "date",
+            "title": "Opens On",
+            "type": "string"
+          },
+          "plazas": {
+            "title": "Plazas",
+            "type": "integer"
+          },
+          "program_id": {
+            "title": "Program Id",
+            "type": "string"
+          },
+          "publication_version": {
+            "description": "Versión que hay que enviar para publicar sin pisar otro cambio",
+            "title": "Publication Version",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "quorum": {
+            "title": "Quorum",
+            "type": "integer"
+          },
+          "requirements": {
+            "title": "Requirements",
+            "type": "integer"
+          },
+          "selectors": {
+            "description": "Personas que hoy pueden votar la admisión desde la web (pueden abrir la ficha)",
+            "title": "Selectors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "nombre",
+          "code",
+          "opens_on",
+          "closes_on",
+          "plazas",
+          "estado",
+          "published",
+          "publication_version",
+          "requirements",
+          "selectors",
+          "quorum",
+          "cohorts"
+        ],
+        "title": "CallSetupOut",
+        "type": "object"
+      },
       "CallSummaryOut": {
         "properties": {
           "by_stage": {
@@ -2524,6 +2929,36 @@
           "total"
         ],
         "title": "CheckResults",
+        "type": "object"
+      },
+      "CheckResultsWrite": {
+        "additionalProperties": false,
+        "description": "Results a teacher records on a delivery that already exists, without touching the delivery itself.",
+        "properties": {
+          "expected_revision": {
+            "description": "Versión de la entrega a la que corresponden estos resultados",
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "passed": {
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "total": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passed",
+          "total",
+          "expected_revision"
+        ],
+        "title": "CheckResultsWrite",
         "type": "object"
       },
       "Citation": {
@@ -2693,6 +3128,50 @@
           "framework"
         ],
         "title": "CohortCompetencies",
+        "type": "object"
+      },
+      "CohortCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "maxLength": 30,
+            "title": "Call Id",
+            "type": "string"
+          },
+          "fin": {
+            "format": "date",
+            "title": "Fin",
+            "type": "string"
+          },
+          "inicio": {
+            "format": "date",
+            "title": "Inicio",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "Europe/Madrid",
+            "enum": [
+              "Europe/Madrid",
+              "Atlantic/Canary",
+              "Europe/Lisbon"
+            ],
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "call_id",
+          "nombre",
+          "inicio",
+          "fin"
+        ],
+        "title": "CohortCreate",
         "type": "object"
       },
       "CohortFrameworkWrite": {
@@ -3220,6 +3699,19 @@
         "title": "CompetencyWrite",
         "type": "object"
       },
+      "CreatedOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CreatedOut",
+        "type": "object"
+      },
       "CrmOwnerOut": {
         "properties": {
           "display_name": {
@@ -3292,6 +3784,79 @@
           "assessed_at"
         ],
         "title": "CurrentLevel",
+        "type": "object"
+      },
+      "DemoAccountList": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DemoAccountOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "items"
+        ],
+        "title": "DemoAccountList",
+        "type": "object"
+      },
+      "DemoAccountOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "is_person": {
+            "description": "Cuenta de persona (aspirante o coder), sin rol interno",
+            "title": "Is Person",
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "roles",
+          "is_person"
+        ],
+        "title": "DemoAccountOut",
+        "type": "object"
+      },
+      "DemoSwitchIn": {
+        "properties": {
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "DemoSwitchIn",
         "type": "object"
       },
       "DiscussionProgram": {
@@ -4013,6 +4578,17 @@
       },
       "FeedbackDraftList": {
         "properties": {
+          "current_check_results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckResults"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resultados registrados ahora en la entrega; nulo si no hay"
+          },
           "current_revision": {
             "description": "Revisión actual de la entrega",
             "title": "Current Revision",
@@ -4026,6 +4602,11 @@
             "title": "Items",
             "type": "array"
           },
+          "results_editable": {
+            "description": "Falso cuando la entrega ya está revisada y sus resultados quedan cerrados",
+            "title": "Results Editable",
+            "type": "boolean"
+          },
           "submission_id": {
             "format": "uuid",
             "title": "Submission Id",
@@ -4035,6 +4616,8 @@
         "required": [
           "submission_id",
           "current_revision",
+          "current_check_results",
+          "results_editable",
           "items"
         ],
         "title": "FeedbackDraftList",
@@ -4169,6 +4752,18 @@
             "title": "Has Check Results",
             "type": "boolean"
           },
+          "latest_results_current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Falso si la última versión se escribió con otros resultados; nulo si no hay versiones",
+            "title": "Latest Results Current"
+          },
           "latest_revision": {
             "anyOf": [
               {
@@ -4222,7 +4817,8 @@
           "submitted_at",
           "has_check_results",
           "latest_status",
-          "latest_revision"
+          "latest_revision",
+          "latest_results_current"
         ],
         "title": "FeedbackQueueItem",
         "type": "object"
@@ -5037,6 +5633,42 @@
         "title": "KnowledgeResult",
         "type": "object"
       },
+      "LearnerAccountOut": {
+        "description": "What staff need to write the welcome message. Demo environments only.",
+        "properties": {
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "created": {
+            "description": "Falso si la cuenta ya existía y seguía con la contraseña provisional",
+            "title": "Created",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "provisional_password": {
+            "description": "Contraseña provisional de demostración, distinta de la del personal. La plataforma no la envía.",
+            "title": "Provisional Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "display_name",
+          "cohort_id",
+          "provisional_password",
+          "created"
+        ],
+        "title": "LearnerAccountOut",
+        "type": "object"
+      },
       "LearnerAttendance": {
         "properties": {
           "cohort_id": {
@@ -5332,6 +5964,23 @@
           "nombre"
         ],
         "title": "ManualIntakeCallOut",
+        "type": "object"
+      },
+      "MarkWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "description": "Qué falta o qué recurso se recomienda. Sin datos de salud ni situación personal",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "MarkWrite",
         "type": "object"
       },
       "MeOut": {
@@ -5738,6 +6387,120 @@
         "title": "NotificationRecoveryIn",
         "type": "object"
       },
+      "ObservationList": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "can_write": {
+            "title": "Can Write",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "quorum": {
+            "title": "Quorum",
+            "type": "integer"
+          },
+          "votes": {
+            "items": {
+              "$ref": "#/components/schemas/BoardVoteOut"
+            },
+            "title": "Votes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "application_id",
+          "items",
+          "votes",
+          "quorum",
+          "can_write"
+        ],
+        "title": "ObservationList",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "opinion": {
+            "enum": [
+              "sin_opinion",
+              "a_favor",
+              "con_dudas",
+              "en_contra"
+            ],
+            "title": "Opinion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "mine",
+          "body",
+          "opinion",
+          "created_at"
+        ],
+        "title": "ObservationOut",
+        "type": "object"
+      },
+      "ObservationWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "Observación operativa. Sin datos de salud ni situación personal",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "opinion": {
+            "default": "sin_opinion",
+            "enum": [
+              "sin_opinion",
+              "a_favor",
+              "con_dudas",
+              "en_contra"
+            ],
+            "title": "Opinion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ObservationWrite",
+        "type": "object"
+      },
       "OverviewAttendance": {
         "properties": {
           "date_from": {
@@ -6064,6 +6827,125 @@
           "items"
         ],
         "title": "PendingSubmissions",
+        "type": "object"
+      },
+      "PeopleOut": {
+        "properties": {
+          "can_create_people": {
+            "title": "Can Create People",
+            "type": "boolean"
+          },
+          "grantable_roles": {
+            "items": {
+              "enum": [
+                "admin",
+                "coordinacion",
+                "captacion",
+                "seleccion",
+                "docente"
+              ],
+              "type": "string"
+            },
+            "title": "Grantable Roles",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/StaffMemberOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "scopes": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ScopeOption"
+              },
+              "type": "array"
+            },
+            "description": "Ámbitos válidos para cada rol que se puede dar",
+            "propertyNames": {
+              "enum": [
+                "admin",
+                "coordinacion",
+                "captacion",
+                "seleccion",
+                "docente"
+              ]
+            },
+            "title": "Scopes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "can_create_people",
+          "grantable_roles",
+          "scopes",
+          "people"
+        ],
+        "title": "PeopleOut",
+        "type": "object"
+      },
+      "PersonCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleGrant"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "display_name",
+          "email",
+          "roles"
+        ],
+        "title": "PersonCreate",
+        "type": "object"
+      },
+      "PersonCreated": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "provisional_password": {
+            "description": "Aleatoria y propia de esta cuenta. Se devuelve una sola vez; la plataforma no la envía.",
+            "title": "Provisional Password",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "provisional_password"
+        ],
+        "title": "PersonCreated",
         "type": "object"
       },
       "PersonOut": {
@@ -6486,6 +7368,35 @@
           "silence_warning_contacts"
         ],
         "title": "PreselectionPolicy",
+        "type": "object"
+      },
+      "ProgramCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Código corto, p. ej. WEB",
+            "pattern": "^[A-Z0-9]{2,8}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "descripcion": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "nombre"
+        ],
+        "title": "ProgramCreate",
         "type": "object"
       },
       "ProvisioningOut": {
@@ -7710,6 +8621,86 @@
         "title": "RoleAssignmentOut",
         "type": "object"
       },
+      "RoleGrant": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "admin",
+              "coordinacion",
+              "captacion",
+              "seleccion",
+              "docente"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "scope_type": {
+            "enum": [
+              "global",
+              "program",
+              "call",
+              "cohort"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "scope_type"
+        ],
+        "title": "RoleGrant",
+        "type": "object"
+      },
+      "ScopeOption": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "scope_type": {
+            "enum": [
+              "global",
+              "program",
+              "call",
+              "cohort"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_type",
+          "scope_id",
+          "name"
+        ],
+        "title": "ScopeOption",
+        "type": "object"
+      },
       "SeatReusePolicy": {
         "additionalProperties": false,
         "properties": {
@@ -7839,6 +8830,11 @@
             "title": "Items",
             "type": "array"
           },
+          "my_vote_pending": {
+            "description": "Quien consulta ya tiene un voto pendiente en esta candidatura",
+            "title": "My Vote Pending",
+            "type": "boolean"
+          },
           "pending_votes": {
             "description": "Votos que aún no han alcanzado el quórum",
             "items": {
@@ -7857,7 +8853,8 @@
           "application_id",
           "items",
           "quorum",
-          "pending_votes"
+          "pending_votes",
+          "my_vote_pending"
         ],
         "title": "SelectionDecisionList",
         "type": "object"
@@ -8018,6 +9015,14 @@
             "title": "Candidates",
             "type": "array"
           },
+          "cohorts": {
+            "description": "Cohortes de la convocatoria en las que se puede matricular",
+            "items": {
+              "$ref": "#/components/schemas/CallCohort"
+            },
+            "title": "Cohorts",
+            "type": "array"
+          },
           "free_places": {
             "description": "Plazas sin cubrir (nunca negativo)",
             "title": "Free Places",
@@ -8049,6 +9054,14 @@
             "title": "Vacancies",
             "type": "array"
           },
+          "voters": {
+            "description": "Personas del equipo que hoy pueden votar la admisión en esta convocatoria. No incluye datos de contacto",
+            "items": {
+              "type": "string"
+            },
+            "title": "Voters",
+            "type": "array"
+          },
           "waiting": {
             "title": "Waiting",
             "type": "integer"
@@ -8074,6 +9087,8 @@
         },
         "required": [
           "call_id",
+          "cohorts",
+          "voters",
           "plazas",
           "admitted",
           "occupied",
@@ -8251,6 +9266,97 @@
           "shift"
         ],
         "title": "SessionWrite",
+        "type": "object"
+      },
+      "SetupCohortOut": {
+        "properties": {
+          "fin": {
+            "format": "date",
+            "title": "Fin",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inicio": {
+            "format": "date",
+            "title": "Inicio",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "teachers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teachers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "inicio",
+          "fin",
+          "teachers"
+        ],
+        "title": "SetupCohortOut",
+        "type": "object"
+      },
+      "SetupOut": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/CallSetupOut"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "can_define_requirements": {
+            "title": "Can Define Requirements",
+            "type": "boolean"
+          },
+          "can_publish": {
+            "description": "Solo Administración publica convocatorias",
+            "title": "Can Publish",
+            "type": "boolean"
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/SetupProgramOut"
+            },
+            "title": "Programs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "programs",
+          "calls",
+          "can_define_requirements",
+          "can_publish"
+        ],
+        "title": "SetupOut",
+        "type": "object"
+      },
+      "SetupProgramOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "title": "SetupProgramOut",
         "type": "object"
       },
       "SignatureAuthorityOut": {
@@ -8521,6 +9627,54 @@
         "title": "SimulatedReminderOut",
         "type": "object"
       },
+      "StaffMemberOut": {
+        "properties": {
+          "can_change": {
+            "description": "Quien consulta puede dar o quitar roles y el acceso de esta cuenta",
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/StaffRoleOut"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "is_active",
+          "is_me",
+          "can_change",
+          "roles"
+        ],
+        "title": "StaffMemberOut",
+        "type": "object"
+      },
       "StaffProfileOut": {
         "properties": {
           "created_at": {
@@ -8562,6 +9716,65 @@
           "created_at"
         ],
         "title": "StaffProfileOut",
+        "type": "object"
+      },
+      "StaffRoleOut": {
+        "properties": {
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "can_revoke": {
+            "title": "Can Revoke",
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "coordinacion",
+              "captacion",
+              "seleccion",
+              "docente"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "scope_name": {
+            "title": "Scope Name",
+            "type": "string"
+          },
+          "scope_type": {
+            "enum": [
+              "global",
+              "program",
+              "call",
+              "cohort"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "role",
+          "scope_type",
+          "scope_id",
+          "scope_name",
+          "can_revoke"
+        ],
+        "title": "StaffRoleOut",
         "type": "object"
       },
       "StageCount": {
@@ -9568,6 +10781,464 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/calls": {
+      "post": {
+        "operationId": "post_call_api_v1_admin_calls_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crear una convocatoria",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/cohorts": {
+      "post": {
+        "operationId": "post_cohort_api_v1_admin_cohorts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crear una cohorte de una convocatoria",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/people": {
+      "get": {
+        "operationId": "get_people_api_v1_admin_people_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Personal, sus roles activos y qué puede cambiar quien consulta",
+        "tags": [
+          "administration"
+        ]
+      },
+      "post": {
+        "operationId": "post_person_api_v1_admin_people_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Solo Administración. Demostración: crea una cuenta sintética con contraseña provisional. No envía correo",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/people/{user_id}/active": {
+      "put": {
+        "operationId": "put_active_api_v1_admin_people__user_id__active_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quitar o devolver el acceso a una cuenta. Desactivar cierra sus sesiones",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/people/{user_id}/roles": {
+      "post": {
+        "operationId": "post_role_api_v1_admin_people__user_id__roles_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dar un rol en un ámbito",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/programs": {
+      "post": {
+        "operationId": "post_program_api_v1_admin_programs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crear un programa",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{assignment_id}": {
+      "delete": {
+        "operationId": "delete_role_api_v1_admin_roles__assignment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quitar un rol (queda el historial)",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/setup": {
+      "get": {
+        "operationId": "get_setup_api_v1_admin_setup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso, cuenta propia o cuenta de Administración"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Regla de acceso o dato duplicado"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Programas, convocatorias y cohortes, con lo que falta para poder usarlas",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
     "/api/v1/applications": {
       "get": {
         "operationId": "list_applications_api_v1_applications_get",
@@ -10215,6 +11886,63 @@
         "summary": "Decidir si un posible duplicado es la misma persona (queda registrado quién, cuándo y por qué)",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/learner-account": {
+      "post": {
+        "operationId": "provision_learner_account_api_v1_applications__application_id__learner_account_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso para esta convocatoria"
+          },
+          "404": {
+            "description": "Candidatura no encontrada"
+          },
+          "409": {
+            "description": "Alta no activada, persona sin matrícula activa, correo no sintético o cuenta existente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Demostración: crear la cuenta de coder de una persona admitida y devolver sus datos de acceso. No envía correo",
+        "tags": [
+          "learning"
         ]
       }
     },
@@ -11874,6 +13602,81 @@
         ]
       }
     },
+    "/api/v1/auth/demo-accounts": {
+      "get": {
+        "operationId": "list_demo_accounts_api_v1_auth_demo_accounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoAccountList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Demostración: cuentas a las que esta sesión puede cambiar (vacía si no está permitido)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/demo-switch": {
+      "post": {
+        "operationId": "demo_switch_api_v1_auth_demo_switch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoSwitchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Cambio no permitido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Demostración: abrir una sesión de otra cuenta sintética. Nunca en producción",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -11960,6 +13763,447 @@
         "summary": "Usuario, roles con ámbito y estados de la persona",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/board": {
+      "get": {
+        "operationId": "get_board_api_v1_board_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tablero común: tarjetas visibles para quien consulta, con la columna derivada de la etapa y las marcas",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/v1/board/applications/{application_id}/labels/{label}": {
+      "delete": {
+        "operationId": "delete_label_api_v1_board_applications__application_id__labels__label__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "enum": [
+                "documentacion_pendiente",
+                "pendiente_de_llamada",
+                "segunda_entrevista",
+                "revisar_requisitos"
+              ],
+              "title": "Label",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quitar una etiqueta. No toca las demás",
+        "tags": [
+          "board"
+        ]
+      },
+      "put": {
+        "operationId": "put_label_api_v1_board_applications__application_id__labels__label__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "enum": [
+                "documentacion_pendiente",
+                "pendiente_de_llamada",
+                "segunda_entrevista",
+                "revisar_requisitos"
+              ],
+              "title": "Label",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Poner una etiqueta de la lista cerrada. No toca las demás",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/v1/board/applications/{application_id}/marks/{kind}": {
+      "delete": {
+        "operationId": "delete_mark_api_v1_board_applications__application_id__marks__kind__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tal_vez",
+                "recomendacion"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quitar una marca (queda quién la puso y quién la quitó)",
+        "tags": [
+          "board"
+        ]
+      },
+      "put": {
+        "operationId": "put_mark_api_v1_board_applications__application_id__marks__kind__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tal_vez",
+                "recomendacion"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "409": {
+            "description": "La etapa de la candidatura no admite el cambio"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marcar «Tal vez» o una recomendación. No cambia la etapa ni decide la admisión",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/v1/board/applications/{application_id}/observations": {
+      "get": {
+        "operationId": "get_observations_api_v1_board_applications__application_id__observations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Observaciones del equipo y votos pendientes de una candidatura",
+        "tags": [
+          "board"
+        ]
+      },
+      "post": {
+        "operationId": "post_observation_api_v1_board_applications__application_id__observations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "409": {
+            "description": "La etapa de la candidatura no admite el cambio"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Añadir una observación u opinión. Una opinión no cuenta como voto",
+        "tags": [
+          "board"
+        ]
+      }
+    },
+    "/api/v1/board/applications/{application_id}/presence": {
+      "post": {
+        "operationId": "post_presence_api_v1_board_applications__application_id__presence_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin acceso o sin permiso para el cambio"
+          },
+          "404": {
+            "description": "Tarjeta fuera de tu tablero"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Avisar de que se tiene la tarjeta abierta",
+        "tags": [
+          "board"
         ]
       }
     },
@@ -17711,6 +19955,73 @@
         "summary": "Consultar únicamente la ficha interna de la sesión actual",
         "tags": [
           "staff"
+        ]
+      }
+    },
+    "/api/v1/submissions/{submission_id}/check-results": {
+      "put": {
+        "operationId": "put_check_results_api_v1_submissions__submission_id__check_results_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckResultsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Matrícula de otra cohorte, actividad sin publicar, matrícula de baja, entrega ya revisada o revisión de una versión anterior"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar a mano los resultados de las pruebas de una entrega (equipo docente). La plataforma no ejecuta código",
+        "tags": [
+          "submissions"
         ]
       }
     },

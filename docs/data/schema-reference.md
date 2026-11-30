@@ -47,6 +47,22 @@ erDiagram
     application_knowledge_check {
         UUID application_id PK,FK
     }
+    application_label {
+        UUID application_id PK,FK
+        VARCHAR label PK
+        UUID created_by FK
+    }
+    application_mark {
+        UUID id PK
+        UUID application_id FK
+        UUID created_by FK
+        UUID removed_by FK
+    }
+    application_observation {
+        UUID id PK
+        UUID application_id FK
+        UUID author_user_id FK
+    }
     application_profile {
         UUID application_id PK,FK
     }
@@ -88,6 +104,10 @@ erDiagram
         UUID application_id FK
         VARCHAR call_id FK
         UUID recorded_by FK
+    }
+    board_presence {
+        UUID user_id PK,FK
+        UUID application_id PK,FK
     }
     call {
         VARCHAR id PK
@@ -291,6 +311,13 @@ erDiagram
     application ||--o{ application_event : application_id
     app_user |o--o{ application_event : next_action_owner_id
     application ||--o| application_knowledge_check : application_id
+    application ||--o{ application_label : application_id
+    app_user ||--o{ application_label : created_by
+    application ||--o{ application_mark : application_id
+    app_user ||--o{ application_mark : created_by
+    app_user |o--o{ application_mark : removed_by
+    application ||--o{ application_observation : application_id
+    app_user ||--o{ application_observation : author_user_id
     application ||--o| application_profile : application_id
     application ||--o{ application_status_link : application_id
     cohort ||--o{ assignment : cohort_id
@@ -307,6 +334,8 @@ erDiagram
     application ||--o{ automation_execution : application_id
     call ||--o{ automation_execution : call_id
     app_user ||--o{ automation_execution : recorded_by
+    application ||--o{ board_presence : application_id
+    app_user ||--o{ board_presence : user_id
     program ||--o{ call : program_id
     app_user ||--o{ call_places_change : actor_user_id
     call ||--o{ call_places_change : call_id
@@ -410,6 +439,9 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | application | stage | ck_application_stage | `["enviada", "requisitos_en_revision", "convocada", "evaluacion_en_curso", "pendiente_decision_humana", "admitida", "lista_espera", "no_admitida", "retirada"]` |
 | application_event | tipo | ck_application_event_tipo | `["creada", "contacto", "nota", "recordatorio", "cambio_etapa"]` |
 | application_knowledge_check | level | ck_application_knowledge_level | `["inicial", "intermedio", "avanzado"]` |
+| application_label | label | ck_application_label | `["documentacion_pendiente", "pendiente_de_llamada", "segunda_entrevista", "revisar_requisitos"]` |
+| application_mark | kind | ck_application_mark_kind | `["tal_vez", "recomendacion"]` |
+| application_observation | opinion | ck_application_observation_opinion | `["sin_opinion", "a_favor", "con_dudas", "en_contra"]` |
 | application_profile | genero | ck_application_profile_genero | `["mujer", "hombre", "otro_no_binario", "prefiero_no_decirlo"]` |
 | assignment | status | ck_assignment_status | `["draft", "published"]` |
 | attendance_record | status | ck_attendance_record_status | `["presente", "retraso", "ausente"]` |
@@ -621,6 +653,71 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - CHECK `ck_application_knowledge_level`: `level IN ('inicial', 'intermedio', 'avanzado')`
 
 - FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+### application_label
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| application_id | UUID | no | application.id | — |
+| label | VARCHAR(30) | no | — | — |
+| created_by | UUID | no | app_user.id | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_label`: `label IN ('documentacion_pendiente', 'pendiente_de_llamada', 'segunda_entrevista', 'revisar_requisitos')`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+### application_mark
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| kind | VARCHAR(20) | no | — | — |
+| detail | VARCHAR(300) | no | — | — |
+| created_by | UUID | no | app_user.id | — |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+| removed_by | UUID | sí / yes | app_user.id | — |
+| removed_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+
+- CHECK `ck_application_mark_detail`: `length(btrim(detail)) > 0`
+
+- CHECK `ck_application_mark_kind`: `kind IN ('tal_vez', 'recomendacion')`
+
+- CHECK `ck_application_mark_removal`: `num_nonnulls(removed_by, removed_at) IN (0, 2)`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(created_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(removed_by) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_application_mark_application_id`: `application_mark.application_id`
+
+- UNIQUE INDEX `uq_active_application_mark`: `application_mark.application_id, application_mark.kind` WHERE `removed_at IS NULL`
+
+### application_observation
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| author_user_id | UUID | no | app_user.id | — |
+| body | VARCHAR(1000) | no | — | — |
+| opinion | VARCHAR(20) | no | — | application (not evaluated / sin evaluar) |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_application_observation_body`: `length(btrim(body)) > 0`
+
+- CHECK `ck_application_observation_opinion`: `opinion IN ('sin_opinion', 'a_favor', 'con_dudas', 'en_contra')`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(author_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_application_observation_application_id`: `application_observation.application_id`
 
 ### application_profile
 
@@ -842,6 +939,20 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - INDEX `ix_automation_execution_application_id`: `automation_execution.application_id`
 
 - INDEX `ix_automation_execution_call_id`: `automation_execution.call_id`
+
+### board_presence
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| user_id | UUID | no | app_user.id | — |
+| application_id | UUID | no | application.id | — |
+| seen_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(user_id) -> (app_user.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_board_presence_application_id`: `board_presence.application_id`
 
 ### call
 

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # Synthetic demo accounts only. Never reuse for real people.
     demo_password: str = "gistar-demo-2026"
+    # KAN-79: teacher, competency tree and one activity for the cohort the demo admits into. Ignored in production.
+    demo_chain: bool = False
     # scrypt cost; tests lower it to keep the suite fast.
     scrypt_n: int = 2**14
     # Single source of synthetic data, shared with the web prototype.
@@ -94,6 +96,23 @@ class Settings(BaseSettings):
             if not all(value and value.get_secret_value().strip()
                        for value in (self.email_smtp_username, self.email_smtp_password)):
                 raise ValueError("Email requires SMTP credentials")
+        return self
+
+    # Demo only: demo staff accounts may continue as another synthetic account. Ignored in production.
+    demo_role_switch: bool = False
+    # KAN-49: provisional password of demo learner accounts created from a dossier. Empty = the feature is off.
+    demo_learner_password: str = ""
+
+    @model_validator(mode="after")
+    def keep_learner_password_apart(self) -> "Settings":
+        # Staff accounts share demo_password: handing that one to a learner would hand them administration.
+        if self.demo_learner_password:
+            if len(self.demo_learner_password) < 12 or self.demo_learner_password == self.demo_password:
+                raise ValueError("GISTAR_DEMO_LEARNER_PASSWORD needs 12+ characters and must differ from GISTAR_DEMO_PASSWORD")
+            published_default = type(self).model_fields["demo_password"].default
+            if self.environment != "local" and (len(self.demo_learner_password) < 20
+                                                or self.demo_learner_password == published_default):
+                raise ValueError("GISTAR_DEMO_LEARNER_PASSWORD must be a unique value of at least 20 characters outside local development")
         return self
 
     @model_validator(mode="after")

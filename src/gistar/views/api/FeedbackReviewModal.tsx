@@ -4,10 +4,11 @@ import { describeApiError, problemText } from '../../../shared/api/errors'
 import { useLeaveGuard } from '../../useLeaveGuard'
 import { Modal } from '../../components/Modal'
 import { Button, Field, Notice, inputCls } from '../../ui'
+import { FeedbackCheckResults, describesResults, emptyResultsDraft, hasTypedResults } from './FeedbackCheckResults'
 
 type QueueItem = Schemas['FeedbackQueueItem']
 type Draft = Schemas['FeedbackDraftOut']
-type ResponseData = { data?: Draft; error?: unknown; response: Response }
+type ResponseData = { data?: unknown; error?: unknown; response: Response }
 
 function FeedbackVersionEvidence({ draft }: { draft: Draft }) {
   const { passed, total } = draft.check_results
@@ -37,6 +38,9 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
   const [attempt, setAttempt] = useState(0)
   const [edit, setEdit] = useState<{ id: string; version: number; body: string } | null>(null)
   const [confirmedVersion, setConfirmedVersion] = useState<string | null>(null)
+  const [resultsDraft, setResultsDraft] = useState(emptyResultsDraft)
+  // The delivery revision the teacher was looking at when they typed the numbers.
+  const [resultsRevision, setResultsRevision] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -91,7 +95,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
     setAttempt(value => value + 1)
   }
 
-  async function write(send: (signal: AbortSignal) => Promise<ResponseData>, message: string) {
+  async function write(send: (signal: AbortSignal) => Promise<ResponseData>, message: string, onSaved?: () => void) {
     if (pending.current || uncertain || !versions) return
     const controller = new AbortController()
     pending.current = controller
@@ -103,6 +107,7 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
       if (controller.signal.aborted) return
       if (result.data) {
         setEdit(null)
+        onSaved?.()
         setNotice(message)
         reload()
       } else {
@@ -127,8 +132,13 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
   }
 
   const latest = versions?.items.at(-1)
-  const current = latest?.submission_revision === versions?.current_revision
-  const publishable = latest?.status === 'draft' && current && !edit
+  const sameDelivery = latest?.submission_revision === versions?.current_revision
+  const sameResults = !latest || describesResults(latest.check_results, versions?.current_check_results)
+  const current = sameDelivery && sameResults
+  const typedResults = hasTypedResults(resultsDraft)
+  // Publishing waits while a correction is typed but not saved: it would publish the results about to be replaced.
+  const publishable = latest?.status === 'draft' && current && !edit && !typedResults
+  const outdatedResults = typedResults && resultsRevision !== versions?.current_revision
 
   function saveEdit(event: FormEvent) {
     event.preventDefault()
@@ -140,7 +150,8 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
 
   return (
     <Modal open onClose={() => { if (!pending.current && !uncertain) onClose() }}
-      closeBlocked={blocked} dirty={Boolean(edit || confirmedVersion)} title="Revisar feedback"
+      closeBlocked={blocked} dirty={Boolean(edit || confirmedVersion || typedResults)}
+      title="Revisar feedback"
       subtitle={`${item.assignment_title} · ${item.learner_name}`} placement="end">
       <div ref={reviewContent} className="grid gap-4">
         {busy && <p role="status">Guardando el cambio…</p>}
@@ -160,6 +171,18 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
         {!versions && !error && <p role="status">Cargando versiones…</p>}
         {versions && <>
           <p className="text-sm text-muted">Revisión actual de la entrega: {versions.current_revision}.</p>
+          <FeedbackCheckResults current={versions.current_check_results} draft={resultsDraft}
+            disabled={busy || uncertain || Boolean(edit)} editable={versions.results_editable} outdated={outdatedResults}
+            onDiscard={() => setResultsDraft(emptyResultsDraft)}
+            onChange={draft => {
+              if (!typedResults) setResultsRevision(versions.current_revision)
+              setConfirmedVersion(null)
+              setResultsDraft(draft)
+            }}
+            onSave={results => void write(signal => api.PUT('/api/v1/submissions/{submission_id}/check-results', {
+              params: { path: { submission_id: item.submission_id } },
+              body: { ...results, expected_revision: versions.current_revision }, signal,
+            }), 'Resultados guardados.', () => setResultsDraft(emptyResultsDraft))} />
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || uncertain || Boolean(edit)} onClick={() => void write(signal =>
               api.POST('/api/v1/submissions/{submission_id}/feedback-drafts', {
@@ -176,10 +199,17 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
             <article className="rounded-xl border border-line p-3">
               <h3 className="font-semibold">Versión {latest.version} · {latest.status === 'approved' ? 'Publicada' : 'Borrador'}</h3>
               <p className="text-sm text-muted">{latest.label}</p>
-              {!current && <p className="text-sm">Corresponde a la revisión {latest.submission_revision}. Genera un borrador de la revisión actual para publicar.</p>}
+              {!sameDelivery && <p className="text-sm">Corresponde a la revisión {latest.submission_revision}. Genera un borrador de la revisión actual para publicar.</p>}
+              {sameDelivery && !sameResults && <p className="text-sm">
+                {latest.status === 'approved'
+                  ? 'Los resultados cambiaron después de publicar esta versión.'
+                  : 'Los resultados han cambiado desde este borrador. Genera uno nuevo para publicar.'}
+              </p>}
               <p className="mt-3 whitespace-pre-wrap wrap-anywhere text-sm">{latest.body}</p>
               <FeedbackVersionEvidence draft={latest} />
             </article>
+            {latest.status === 'draft' && current && !edit && typedResults &&
+              <p role="status" className="text-sm">Guarda o descarta los resultados escritos antes de publicar.</p>}
             {publishable && <div className="grid gap-2 rounded-xl bg-mist p-3">
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" disabled={busy || uncertain} checked={confirmedVersion === latest.id}

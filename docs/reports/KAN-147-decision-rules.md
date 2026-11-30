@@ -1,5 +1,9 @@
 # KAN-147 · Autoridad de decisión y reglas de cupos / Decision authority and capacity rules
 
+> **Actualización 30/11/2026** — PR #344 está fusionado en `dev` (`03a8cf4`). Las menciones inferiores a código sin publicar o a esperar esa fusión son históricas: esa condición ya se cumple. Este documento no registra revisiones cruzadas posteriores a su fecha.
+>
+> **Update 2026-11-30** — PR #344 is merged into `dev` (`03a8cf4`). Mentions below of unpublished code or of waiting for that merge are historical: that condition is now met. This document records no cross-review after its date.
+
 Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386`.
 
 **ES** — Este documento recoge reglas ya registradas en Jira y las contrasta con el código. No crea reglas nuevas.
@@ -30,6 +34,27 @@ Fecha / Date: 2026-11-27. Código revisado / Code reviewed: `dev@746f386`.
 | Sin asignación automática / No automatic allocation | **Implementado / Done** |
 
 Pruebas / Tests: `api/tests/test_selection_quorum.py` y/and `test_selection_decisions.py`; incluidas en las 370 pruebas que pasaron el 27/11 en PostgreSQL 16.15 desechable / part of the 370 tests that passed on 27/11 on a disposable PostgreSQL 16.15.
+
+## Aceptación funcional 28/11/2026 / Functional acceptance 2026-11-28
+
+**ES** — Decisiones de PO (Elizabeth) para cerrar la aceptación y reconciliar con KAN-282. Reglas del 22/11 frente a `dev` + PR #344:
+
+| Regla / Rule | Estado / State | Decisión de PO / PO decision |
+|---|---|---|
+| Decisión conjunta, quórum 2 configurable, sin doble voto, auditoría | Implementado en `dev` | Aceptado / Accepted |
+| Quórum 1 como excepción | Implementado | **Aceptado** como excepción explícita (27/11, ya recogida en KAN-282); sin cambios |
+| Plaza ocupada con la admisión; la matrícula no la consume otra vez | Implementado; probado | **Aceptado**: matrícula creada en la misma transacción; la formalización posterior no consume plaza (`test_scenario_2_*`) |
+| Liberación por renuncia o baja | En #344 | Aceptado al fusionar #344; matriz en [KAN-163-acceptance-matrix.md](KAN-163-acceptance-matrix.md) |
+| Excepción al orden de espera | Motivo obligatorio + marca `out_of_waiting_order` | **Aceptado para el MVP** como justificación específica |
+| Cupo por cohorte; roles de decisión por convocatoria; criterios de excepción por convocatoria | No implementado | **Diferido a KAN-282, después de la congelación del 04/12**: ninguno bloquea el recorrido vertical (la cohorte ya es obligatoria al admitir, el cupo por convocatoria funciona y los roles fijos son deny-by-default) |
+
+KAN-147 queda **funcionalmente aceptado con esas desviaciones**; lo único que falta para cerrarlo es la revisión cruzada de Yohanna y la fusión de #344. No se atribuye aprobación a Melissa.
+
+**EN** — PO (Elizabeth) decisions to close acceptance and reconcile with KAN-282. 22/11 rules against `dev` + PR #344: joint decision, quorum 2, no double vote and audit accepted; quorum 1 accepted as an explicit exception (27/11, already in KAN-282); a place is taken at admission and enrollment never takes another one (proved); release on resignation or withdrawal accepted once #344 merges; out-of-order exception justified by the mandatory reason plus the `out_of_waiting_order` audit flag, accepted for the MVP; cohort-scoped capacity, per-call decision roles and per-call exception criteria are **deferred to KAN-282 after the 04/12 freeze** because none blocks the vertical slice. KAN-147 is **functionally accepted with those deviations**; only Yohanna's cross-review and the merge of #344 remain. No approval is attributed to Melissa.
+
+---
+
+## Histórico: pendiente del 27/11 / Historical: pending on 27/11
 
 ## Pendiente / Pending
 

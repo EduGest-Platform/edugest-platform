@@ -60,7 +60,7 @@ await A.set('[aria-label="Resumen del evento"]', 'Llamada E2E: confirma asistenc
 await A.click('Registrar en el historial', "document.querySelector('[role=dialog]')")
 check('Evento CRM registrado con autor', await A.waitText('Llamada E2E: confirma asistencia a la jornada informativa')
   && await A.ev(`[...document.querySelectorAll('[role=dialog] li')].some(item => item.textContent.includes('Llamada E2E:') && item.textContent.includes('Captación IA (demo)'))`))
-await A.click('Cerrar', "document.querySelector('[role=dialog] footer')")
+await A.click('Volver a candidaturas', "document.querySelector('[role=dialog] footer')")
 
 // 6 · B: captación Data no ve expedientes de IA
 await B.goto(WEB)
@@ -78,17 +78,17 @@ await sleep(500)
 
 // 7 · B: docente -> la API deniega expedientes (403)
 await B.login('docente@gistar.example')
-check('Vistas no migradas señalan datos locales', await B.waitText('datos locales de demostración'))
+check('La portada saluda a la cuenta que ha entrado', await B.waitText('Hola, Docente demo'))
 await B.nav('Candidaturas')
-check('Docente recibe denegación de la API', await B.waitText('No tienes permiso para ver esta información.'))
+check('Docente ve el tablero compartido, sin correos', await B.waitText('Tablero compartido del equipo') && !(await B.text()).includes('@example.test'))
 await B.click('Salir')
 await sleep(500)
 
-// 8 · B: coordinación no tiene vista de candidaturas ni selector libre de rol
+// 8 · B: coordinación sigue el tablero y no tiene selector libre de rol
 await B.login('coordinacion@gistar.example')
 const coordNav = await B.ev(`[...document.querySelectorAll('nav[aria-label="Navegación principal"] button')].map(b => b.textContent).join('|')`)
 const roleOptions = await B.ev(`document.querySelectorAll('#role option').length`)
-check('Coordinación sin candidaturas y rol fijado por el servidor', !coordNav.includes('Candidaturas') && roleOptions === 1, `opciones=${roleOptions}`)
+check('Coordinación con tablero y rol fijado por el servidor', coordNav.includes('Candidaturas') && roleOptions === 1, `opciones=${roleOptions}`)
 await B.click('Salir')
 await sleep(500)
 

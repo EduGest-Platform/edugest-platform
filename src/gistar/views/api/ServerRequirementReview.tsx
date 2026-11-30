@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { api, type Schemas } from "../../../shared/api/client"
 
@@ -9,6 +9,7 @@ import { RequirementReviewPanel } from "../../components/RequirementReviewPanel"
 import { Button, Field, Notice, inputCls } from "../../ui"
 
 import { requirementGroups, requirementSnapshot } from "./requirementData"
+import { RequirementReviewList } from "./RequirementReviewForm"
 
 type Data = {
   definitions: Schemas["CallRequirementOut"][]
@@ -18,9 +19,11 @@ type Data = {
 export function ServerRequirementReview({
   applicationId,
   callId,
+  onDirty = () => undefined,
 }: {
   applicationId: string
   callId: string
+  onDirty?: (dirty: boolean) => void
 }) {
   const [state, setState] = useState<{
     scope: string
@@ -29,6 +32,20 @@ export function ServerRequirementReview({
   } | null>(null)
 
   const [refresh, setRefresh] = useState(0)
+
+  const draft = useRef(false)
+  const notifyDirty = useRef(onDirty)
+  notifyDirty.current = onDirty
+  const reportDirty = useCallback((dirty: boolean) => {
+    draft.current = dirty
+    notifyDirty.current(dirty)
+  }, [])
+
+  function reload() {
+    // Reading again replaces the list, and with it a review that is half written.
+    if (draft.current && !window.confirm("Hay una revisión sin guardar. ¿Quieres descartarla?")) return
+    setRefresh((value) => value + 1)
+  }
 
   const [choices, setChoices] = useState<Record<string, string>>({})
 
@@ -131,7 +148,7 @@ export function ServerRequirementReview({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => setRefresh((value) => value + 1)}
+          onClick={reload}
           aria-label="Actualizar requisitos"
         >
           Actualizar requisitos
@@ -179,7 +196,24 @@ export function ServerRequirementReview({
               elección no activa versiones ni modifica la candidatura.
             </Notice>
           ) : (
-            <RequirementReviewPanel checks={snapshot.checks} source="server" />
+            <>
+              <RequirementReviewPanel checks={snapshot.checks} source="server" />
+              {snapshot.checks.length === 0 ? (
+                <p className="text-sm">
+                  Esta convocatoria no tiene requisitos definidos. Los define Administración.
+                </p>
+              ) : (
+                <RequirementReviewList
+                  applicationId={applicationId}
+                  definitions={data.definitions.filter((definition) =>
+                    snapshot.checks.some((check) => check.id === definition.ref),
+                  )}
+                  reviews={data.reviews}
+                  onDirty={reportDirty}
+                  onSaved={() => setRefresh((value) => value + 1)}
+                />
+              )}
+            </>
           )}
           {snapshot.unverifiedReviews > 0 && (
             <Notice tone="warning">
@@ -188,8 +222,8 @@ export function ServerRequirementReview({
             </Notice>
           )}
           <p className="text-xs text-muted">
-            Consulta de solo lectura de las versiones mostradas. No es una
-            decisión de admisión ni ejecuta el prefiltro.
+            Revisar requisitos no cambia la etapa ni bloquea la convocatoria. No
+            es una decisión de admisión.
           </p>
         </>
       )}

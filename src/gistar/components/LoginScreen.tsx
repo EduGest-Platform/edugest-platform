@@ -9,6 +9,7 @@ import { UserJourneyLink } from './UserJourneyLink'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { goToPublicAccess, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
 import { UserManualLink } from './UserManualLink'
+import { LoginAccountField, signInEmail } from './LoginAccountField'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
 const DEMO_ACCOUNTS = [
@@ -28,7 +29,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
   const { login, apiDown, notice } = useApiSession()
   const [location, setLocation] = useState(() => readPublicAccess(window.location.search))
   const { view: tab } = location
-  const [email, setEmail] = useState<string>(DEMO_ACCOUNTS[1][0])
+  const [account, setAccount] = useState<string>(DEMO_ACCOUNTS[1][0])
+  const [otherEmail, setOtherEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -51,7 +53,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
     e.preventDefault()
     setBusy(true)
     setError(null)
-    setError(await login(email, password))
+    setError(await login(signInEmail(account, otherEmail), password))
     setBusy(false)
   }
 
@@ -98,18 +100,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
           <section lang={language}>
             <Card title={en ? 'Sign in' : 'Iniciar sesión'}>
               <form onSubmit={submit} aria-describedby={error ? 'login-error' : undefined} className="grid gap-4">
-                <Field label={en ? 'Demo account' : 'Cuenta de demostración'} htmlFor="lg-email">
-                  <select id="lg-email" className={inputCls} value={email} onChange={(e) => {
-                      setEmail(e.target.value)
-                      setError(null)
-                    }}>
-                    {DEMO_ACCOUNTS.map(([e, esLabel, enLabel]) => (
-                      <option key={e} value={e}>
-                        {en ? enLabel : esLabel} — {e}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <LoginAccountField accounts={DEMO_ACCOUNTS} english={en} choice={account} typed={otherEmail}
+                  onChoice={(value) => { setAccount(value); setError(null) }}
+                  onTyped={(value) => { setOtherEmail(value); setError(null) }} />
                 <Field label={en ? 'Password' : 'Contraseña'} htmlFor="lg-pass">
                   <input
                     id="lg-pass"
