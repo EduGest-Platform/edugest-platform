@@ -137,6 +137,14 @@ def test_each_cited_document_shows_a_single_source_card(client, monkeypatch):
     assert [(c["source_key"], c["excerpt"]) for c in body["citations"]] == [("A4", "Con 3 faltas sin justificar hay tutoría.")]
 
 
+def test_unsupported_model_text_is_never_shown(client, monkeypatch):
+    use_chat(monkeypatch, understood(LATE_RECIPE),
+             {"support": "none", "answer": "No consta, pero normalmente se permiten 5 faltas.", "citations": []})
+    body = ask(client, login(client, CODER), LATE_RECIPE).json()
+    assert body["status"] == "no_source" and body["citations"] == []
+    assert body["answer"].startswith("No consta en los documentos de tu ámbito.") and "5 faltas" not in body["answer"]
+
+
 def test_help_lists_the_documents_the_person_can_ask_about(client):
     body = ask(client, login(client, CODER), "¿Qué puedes hacer?").json()
     assert body["source_kind"] == "conversation"

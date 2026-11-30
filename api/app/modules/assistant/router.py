@@ -175,11 +175,13 @@ def _documents_answer(db: DB, p: CurrentPrincipal, scope: KnowledgeScope, as_of:
             best = {h.source_key: h for h in reversed(result.hits)}
             cited = [best[key] for key in composed.cited if key in best]
             outcome = "no_source" if composed.support == "none" else "answered"
+            # Without support the model's own words are never shown: they cite nothing, so nothing can back them.
+            answer = talk.no_source_reply(guidance, titles) if outcome == "no_source" else composed.answer
             audit.record(db, p, "assistant.ask", "knowledge", None, result=outcome, mode="generated",
                          retrieval=result.mode, documents=sorted({h.source_key for h in cited}), support=composed.support,
                          model=chat.model, embedding_error=result.embedding_error)
             db.commit()
-            return AskOut(status=outcome, mode="generated", retrieval=result.mode, answer=composed.answer,
+            return AskOut(status=outcome, mode="generated", retrieval=result.mode, answer=answer,
                           citations=[_citation(h) for h in cited], as_of=as_of, scope_cohorts=sorted(scope.cohorts),
                           model=chat.model)
 
