@@ -3,6 +3,10 @@
 Status / Estado: API implemented; **no web screen** to record a departure. Database migration / Migración: `0026_admission_withdrawal`.
 Reviewer / Revisión: David.
 
+**EN:** After Zoom landed on `dev`, `0027_merge_withdrawal_zoom` joined the two migration histories. The tests scope rollback to the withdrawal branch with `0026_admission_withdrawal@0025_merge_staff_history_head` and verify that the Zoom revision and tables remain.
+
+**ES:** Tras la integración de Zoom en `dev`, `0027_merge_withdrawal_zoom` unió los dos historiales de migración. Las pruebas limitan la reversión a la rama de bajas con `0026_admission_withdrawal@0025_merge_staff_history_head` y verifican que la revisión y las tablas de Zoom se conservan.
+
 ## Local verification / Verificación local — 2026-11-28
 
 **EN:** `VERIFIED_RUNNING` for the checks below on the recovered original implementation (`7e85d69` plus its working changes), locally integrated with `dev@7fcd99e`. The original checkout was preserved; this is a prepared merge with no new commit or publication. These results do not complete David's cross-review, the full API suite, browser acceptance or release approval.
