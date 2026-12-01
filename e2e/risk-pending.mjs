@@ -16,10 +16,18 @@ await interceptWrites(page, '/risk-alerts/[^/]+/interventions$')
 await page.initScript(`(() => {
   const fetch = window.fetch.bind(window)
   window.fetch = async (input, init) => {
-    const path = new URL(input.url ?? input, location.href).pathname
+    const url = new URL(input.url ?? input, location.href)
     const method = init?.method ?? input.method ?? 'GET'
-    if (method === 'GET' && path.endsWith('/COH-DATA/risk-alerts') && !window.releaseAlertList) {
-      await new Promise(resolve => { window.releaseAlertList = resolve })
+    if (method === 'GET' && url.pathname.endsWith('/COH-DATA/risk-alerts') &&
+        url.searchParams.get('state') === 'pending' && !window.allowAlertSummaryRetry) {
+      return new Response(JSON.stringify({detail:'Error de prueba en las alertas.'}), {
+        status:503, headers:{'Content-Type':'application/json'},
+      })
+    }
+    if (method === 'GET' && url.pathname.endsWith('/COH-DATA/risk-alerts') &&
+        !url.searchParams.has('state')) {
+      window.alertListHold ??= new Promise(resolve => { window.releaseAlertList = resolve })
+      await window.alertListHold
     }
     return fetch(input, init)
   }
@@ -32,9 +40,29 @@ try {
   await page.goto(web.href)
   requireCheck('The teacher can sign in', await page.waitText('Iniciar sesión'))
   await page.login('docente@gistar.example')
-  requireCheck('The teacher can open aggregate analytics and pick a cohort',
+  const supportSummary = `[...document.querySelectorAll('main section')].find(
+    section => section.querySelector('h2')?.textContent === 'Alertas de apoyo')`
+  const summaryCounts = `[...(${supportSummary}?.querySelectorAll('dd') ?? [])]
+    .map(item => item.textContent).join(',')`
+  async function waitForCounts(expected) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (await page.ev(`${summaryCounts} === ${JSON.stringify(expected.join(','))}`)) return true
+      await sleep(100)
+    }
+    return false
+  }
+  requireCheck('Analytics shows the stored pending alert for the IA cohort',
     await page.nav('Analítica del grupo') && await page.waitText('Revisar alertas de esta cohorte') &&
+    await page.set('#overview-cohort', 'COH-IA') && await waitForCounts([1, 0]))
+  requireCheck('The teacher can switch analytics cohorts',
     await page.set('#overview-cohort', 'COH-DATA'))
+  requireCheck('An alert summary error leaves academic indicators available',
+    await page.waitText('Reintentar resumen de alertas') &&
+    await page.waitFor(`[...document.querySelectorAll('main h2')].some(heading => heading.textContent === 'Asistencia')`))
+  await page.ev('window.allowAlertSummaryRetry = true')
+  requireCheck('Analytics shows an empty summary after switching to Data',
+    await page.click('Reintentar resumen de alertas') &&
+    await page.waitText('Esta cohorte no tiene alertas pendientes ni en revisión.') && await waitForCounts([]))
   requireCheck('The alert view opens with the same authorised cohort',
     await page.click('Revisar alertas de esta cohorte') && await page.waitText('Alertas de apoyo') &&
     await page.waitText('Cargando alertas…') &&
@@ -84,6 +112,13 @@ try {
     await page.click('Revisar alerta') &&
     await page.waitText(note) && await page.ev(`window.delayedWrites.length === 1 &&
       Array.from(${dialog}.querySelectorAll('li')).filter(item => item.textContent.includes(${JSON.stringify(note)})).length === 1`))
+  await page.ev(`${dialog}.querySelector('[aria-label="Cerrar"]').click()`)
+  requireCheck('Analytics counts the saved support intervention as under review',
+    await page.nav('Analítica del grupo') && await page.waitText('Revisar alertas de esta cohorte') &&
+    await page.set('#overview-cohort', 'COH-IA') && await waitForCounts([0, 1]))
+  requireCheck('The teacher can resume review from the analytics card',
+    await page.click('Revisar alertas de esta cohorte') && await page.waitText('Revisar alerta') &&
+    await page.click('Revisar alerta') && await page.waitText(note))
   requireCheck('Closure requires explicit confirmation before sending',
     await page.set('#risk-kind', 'closure') && await page.set('#risk-note', 'Borrador de cierre.') &&
     await page.ev(`${dialog}.querySelector('button[type=submit]').disabled && window.delayedWrites.length === 1`))
@@ -103,6 +138,11 @@ try {
     await page.set('#risk-state', 'closed') && await page.waitText('Revisar alerta') &&
     await page.click('Revisar alerta') && await page.waitText(closureNote) &&
     await page.ev(`!${dialog}.querySelector('button[type=submit]') && window.delayedWrites.length === 2`))
+  await page.ev(`${dialog}.querySelector('[aria-label="Cerrar"]').click()`)
+  requireCheck('Closed alerts no longer count as pending or under review in analytics',
+    await page.nav('Analítica del grupo') && await page.waitText('Revisar alertas de esta cohorte') &&
+    await page.set('#overview-cohort', 'COH-IA') &&
+    await page.waitText('Esta cohorte no tiene alertas pendientes ni en revisión.') && await waitForCounts([]))
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Risk intervention recovery', false, error.message)
