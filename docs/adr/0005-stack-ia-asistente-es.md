@@ -1,6 +1,6 @@
 # ADR-0005 · Tecnologías del asistente de IA
 
-**Estado:** propuesta · **Fecha:** 18/11/2026 (primera versión: 17/11/2026) · **Responsable:** David Rojas · **Jira:** KAN-64, KAN-94, KAN-113 (DA1)
+**Estado:** aceptada e implementada, con las actualizaciones del final · **Fecha:** 18/11/2026 (primera versión: 17/11/2026; actualizada el 30/11 y el 01/12/2026) · **Responsable:** David Rojas · **Jira:** KAN-64, KAN-94, KAN-113 (DA1)
 
 Versión en inglés: `0005-stack-ia-asistente-en.md`.
 
@@ -27,9 +27,9 @@ Requisitos que condicionan la decisión:
 | Almacén de vectores | PostgreSQL con pgvector (imagen `pgvector/pgvector:pg16`, ya en `infra/compose.yaml`). Distancia coseno (`<=>`). Búsqueda exacta, sin índice aproximado, mientras el corpus sea pequeño |
 | Embeddings | `gemini-embedding-001` por API, vectores de 768 normalizados antes de guardarlos, detrás de una interfaz propia |
 | Búsqueda | Híbrida: por significado (pgvector) y por palabras (búsqueda de texto de PostgreSQL en español), combinadas |
-| Redacción de la respuesta | Llama 3.3 70B a través de Groq, con el formato de la API de OpenAI. Si falla, respuesta extractiva: el fragmento encontrado con su cita. Cada respuesta indica su modo: `generated` o `extractive` |
+| Redacción de la respuesta | **Sustituida** por Gemini: ver la actualización del 30/11/2026. Propuesta original: Llama 3.3 70B a través de Groq, con el formato de la API de OpenAI. Si falla, respuesta extractiva: el fragmento encontrado con su cita. Cada respuesta indica su modo: `generated` o `extractive` |
 | Consultas de datos | Herramientas fijas de solo lectura sobre los endpoints de Elizabeth (EL9, KAN-263), validadas con Pydantic. El modelo nunca escribe SQL |
-| Orquestación | LangGraph mínimo con pasos fijos dentro de `api/app/modules/agents/`: clasificar la pregunta, ir a documentos o a datos, comprobar la cita y responder |
+| Orquestación | LangGraph mínimo con pasos fijos dentro de `api/app/modules/agents/`: clasificar la pregunta, ir a documentos o a datos, comprobar la cita y responder. **Sustituida** por un orquestador propio: ver la actualización del 01/12/2026 |
 | Evaluación | Banco de preguntas en `evals/rag/` (PR #14) y un comando reproducible. LangSmith solo si el equipo aprueba la cuenta |
 
 ### Qué significa «agente» en este ADR
@@ -119,3 +119,47 @@ Se publican todas las métricas, también las malas.
 - **Conversación:** el asistente recibe los 6 últimos mensajes para entender preguntas de seguimiento («¿y en qué aula?»). Los mensajes con datos personales no se envían al modelo.
 - **Visible para quien usa el asistente:** cada respuesta indica si la redactó la IA (y con qué modelo) o si es el modo básico sin IA.
 - **Privacidad:** sigue igual que en Consecuencias. Solo datos sintéticos; con datos reales, nivel de pago, servicio en Europa o modelo propio.
+
+## Actualización del 01/12/2026 · orquestación real y estado de lo pendiente
+
+La revisión del 01/12 comparó este ADR con el código y encontró tres diferencias. Se corrigen aquí para que la documentación diga lo que hace el código.
+
+### Orquestador propio en lugar de LangGraph
+
+No se usa LangGraph. El flujo está en `api/app/modules/assistant/` como un orquestador propio, con pasos fijos y el mismo propósito que el LangGraph mínimo que se proponía:
+
+```mermaid
+flowchart TD
+    Q["Pregunta e historial (6 mensajes)"] --> P{"¿Datos personales?"}
+    P -->|Sí| PD["Respuesta fija: reescríbela sin datos personales"]
+    P -->|No| U["Entender: reglas fijas y, si hace falta, Gemini (interpretar)"]
+    U -->|Saludo, ayuda, fuera de tema| T["Respuesta automática"]
+    U -->|Cifras del personal| R["Herramientas de solo lectura"]
+    U -->|Pregunta sobre documentos| S["Ámbito en el servidor + búsqueda híbrida (pgvector y texto)"]
+    S --> C["Gemini (redactar) solo con los fragmentos"]
+    C --> V{"Control en el servidor: ¿citas válidas y respaldo?"}
+    V -->|Sí| A["Respuesta redactada con citas"]
+    V -->|No| E["Fragmento literal o «no consta»"]
+```
+
+Por qué se eligió así:
+
+- **Los controles de seguridad están en el servidor y se prueban sin IA.** El ámbito, la comprobación de citas y el filtro de datos personales son código propio con tests deterministas (`FakeChat`), sin depender de un framework.
+- **Los pasos no cambian:** no hay decisiones autónomas que justifiquen un grafo con estado. Un orquestador propio es más corto y más fácil de auditar.
+- **Menos dependencias** en una API con 512 MB de memoria en Render.
+- **No es multi-agente a propósito.** Hay dos papeles de IA (interpretar y redactar), herramientas deterministas y un control final. En educación, la IA que evalúa o decide sobre personas es de alto riesgo (Reglamento de IA de la UE, anexo III, punto 3): no se da autonomía a ningún agente.
+
+Si el proyecto creciera con decisiones condicionales entre varios agentes, LangGraph volvería a ser una buena opción, y los pasos actuales se convertirían en nodos sin cambiar su lógica.
+
+### Trazabilidad sin LangSmith
+
+No se usa LangSmith: enviaría preguntas y fragmentos a otro servicio externo. La trazabilidad se hace con la auditoría propia (`audit_event`: modo, modelo, motivo de reserva y documentos, nunca el texto) y con la evaluación reproducible `api/scripts/evaluate_assistant.py` (`docs/rag/assistant-evaluation-es.md`).
+
+### Estado de lo pendiente
+
+| Punto | Estado |
+|---|---|
+| Confirmación de la PO (agentes y punto 5 de `docs/01`) | Superada por los hechos: el asistente con revisión humana está integrado y revisado (PR #122, #138 y #362) |
+| Groq y `GROQ_API_KEY` | No se usan. Solo hace falta `GEMINI_API_KEY` |
+| Comparar Gemini Embedding con un modelo local | **No se hizo.** Se comparó búsqueda por palabras frente a híbrida (`docs/rag/assistant-ask-es.md`) y se evaluó el sistema completo. Queda como trabajo futuro |
+| Fidelidad y tasa de invenciones | Medidas de extremo a extremo el 30/11 con dos bancos y conversaciones (`docs/rag/assistant-evaluation-es.md`) |
