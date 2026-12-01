@@ -36,12 +36,22 @@ const clickInRow = (version, label) => `(() => {
   return true
 })()`
 
+/**
+ * Earlier journeys in the same CI job add cohorts (prepare-f2.py creates COH-E2E-F2, starting in January, and assigns the
+ * demo teacher to it), so the first cohort of the list is not always COH-IA. The corpus documents belong to COH-IA:
+ * choose it explicitly instead of relying on the order.
+ */
+async function openIaCohort(page) {
+  return await page.nav('Documentos del asistente') && await page.waitFor(`!!document.querySelector('#doc-cohort option[value="COH-IA"]')`)
+    && await page.set('#doc-cohort', 'COH-IA') && await page.ev(`document.querySelector('#doc-cohort').value === 'COH-IA'`)
+    && await page.waitText('Documentos de la cohorte')
+}
+
 const teacher = await newBrowser()
 try {
   await teacher.goto(web.href)
   await teacher.login('docente@gistar.example')
-  requireCheck('The teacher opens «Documentos del asistente»',
-    await teacher.nav('Documentos del asistente') && await teacher.waitText('Documentos de la cohorte'))
+  requireCheck('The teacher opens «Documentos del asistente» on the IA cohort', await openIaCohort(teacher))
   requireCheck('Corpus documents are listed and read only', await teacher.waitText('Del repositorio'))
 
   requireCheck('The form refuses an upload without a file or the synthetic confirmation',
@@ -82,8 +92,7 @@ try {
   await coordination.goto(web.href)
   await coordination.login('coordinacion@gistar.example')
   requireCheck('Coordination reads the list without upload or retire',
-    await coordination.nav('Documentos del asistente') && await coordination.waitText('Documentos de la cohorte')
-    && await coordination.waitText('Del repositorio') && await sleep(300) === undefined
+    await openIaCohort(coordination) && await coordination.waitText('Del repositorio') && await sleep(300) === undefined
     && !(await coordination.ev(`[...document.querySelectorAll('main button')].some(b => ['Subir documento', 'Retirar', 'Borrar'].includes(b.textContent.trim()))`)))
 } catch (error) {
   check('Coordination journey', false, error.message)
