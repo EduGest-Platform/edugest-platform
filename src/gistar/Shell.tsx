@@ -1,6 +1,5 @@
 import { ChevronDown, CloudOff, LogOut, RotateCcw, Settings2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
-import { UserJourneyLink } from './components/UserJourneyLink'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
 import { EN_MENU, EN_ROLES } from './navigationLabels'
@@ -164,7 +163,6 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             )
           })}
         </nav>
-        <div className="px-3 pb-3"><UserJourneyLink className="text-white hover:bg-white/10" /></div>
         <footer lang={appearance.language} className="mt-auto hidden px-6 text-xs leading-relaxed text-[#8fb0c6] md:block">
           EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
           <br />
