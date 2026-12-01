@@ -13,6 +13,7 @@ import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
 import { LearnerAccountPanel } from './LearnerAccountPanel'
+import { AdmissionDeparture } from './AdmissionDeparture'
 import { DossierPhase, DossierProgress } from './DossierPhase'
 import { BoardView } from './BoardView'
 import { ObservationsPanel } from './ObservationsPanel'
@@ -358,6 +359,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const [discussionDirty, setDiscussionDirty] = useState(false)
   const [identityDirty, setIdentityDirty] = useState(false)
   const [inviteDirty, setInviteDirty] = useState(false)
+  const [departureOpen, setDepartureOpen] = useState(false)
   // Bumped after an invitation: the appointment and deliberation panels read the new stage from the server again.
   const [invitations, setInvitations] = useState(0)
   const [interview, setInterview] = useState<InterviewProgress>('unknown')
@@ -426,7 +428,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const visibleEvents = actorFilter ? events.filter((event) => actorLabel(event.actor) === actorFilter) : events
 
   const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty
-    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty
+    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty || departureOpen
   useEffect(() => {
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
@@ -454,6 +456,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
       size={expanded ? 'full' : 'xl'}
       onClose={onClose}
       dirty={dirty}
+      closeBlocked={departureOpen}
       title={d ? `${d.person.display_name} · ${d.codigo}` : 'Expediente'}
       subtitle={d ? `${d.call_id} · ${d.person.email}` : undefined}
       footer={(requestClose) => (
@@ -538,7 +541,14 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
 
             <DossierPhase phase={phase(4)} number={5}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
-              <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+                <LearnerAccountPanel key={`account:${d.id}:${invitations}`} applicationId={d.id} stage={d.stage} />
+              {d.stage === 'admitida' && hasRole('admin', 'seleccion') && <AdmissionDeparture
+                key={`departure:${d.id}`} target={{ applicationId: d.id }} label={`${d.person.display_name} · ${d.codigo}`}
+                onBlockedChange={setDepartureOpen} onRecorded={() => {
+                  toast('Salida registrada. La plaza se libera sin promoción automática.')
+                  setInvitations(value => value + 1)
+                  void load(); onChanged()
+                }} />}
             </DossierPhase>
           </div>
 

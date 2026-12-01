@@ -171,6 +171,16 @@ export function FeedbackReviewModal({ item, onClose, onBlockedChange, onVersions
         {!versions && !error && <p role="status">Cargando versiones…</p>}
         {versions && <>
           <p className="text-sm text-muted">Revisión actual de la entrega: {versions.current_revision}.</p>
+          {versions.results_editable ? <div className="grid gap-2 rounded-xl border border-line p-3">
+            <p className="text-sm">Cerrar la revisión impide nuevas reentregas y cambios de resultados. Publicar feedback es una operación distinta.</p>
+            <Button variant="ghost" disabled={blocked || !!edit || typedResults} onClick={() => {
+              if (!window.confirm(`¿Marcar como revisada la versión ${versions.current_revision} de ${item.learner_name}? No se admitirán reentregas.`)) return
+              void write(signal => api.POST('/api/v1/submissions/{submission_id}/review', {
+                params: { path: { submission_id: item.submission_id } },
+                body: { expected_revision: versions.current_revision }, signal,
+              }), 'Entrega marcada como revisada. El alumnado verá el estado actualizado.')
+            }}>Marcar entrega como revisada</Button>
+          </div> : <Notice>Entrega revisada: las reentregas y los cambios de resultados están cerrados.</Notice>}
           <FeedbackCheckResults current={versions.current_check_results} draft={resultsDraft}
             disabled={busy || uncertain || Boolean(edit)} editable={versions.results_editable} outdated={outdatedResults}
             onDiscard={() => setResultsDraft(emptyResultsDraft)}

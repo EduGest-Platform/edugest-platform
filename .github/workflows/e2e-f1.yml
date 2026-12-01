@@ -144,6 +144,10 @@ jobs:
         env:
           WEB_URL: http://localhost:8443/
         run: node e2e/staff-invitation-console.mjs
+      - name: Academic operation UI transport regressions (KAN-284, synthetic browser responses)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/academic-operations.mjs
 
       - name: Assistant widget keyboard, streaming, and scope isolation
         env:

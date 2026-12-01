@@ -6,6 +6,7 @@ import { useAcademicCohorts } from './ApiCohorts'
 import { ApiLearnerDeliveries } from './ApiLearnerDeliveries'
 import { describesResults } from './FeedbackCheckResults'
 import { FeedbackReviewModal } from './FeedbackReviewModal'
+import { TeacherAssignments } from './TeacherAssignments'
 
 const PAGE_SIZE = 25
 
@@ -83,6 +84,7 @@ function TeacherDeliveryFeedback() {
   const { cohorts, loading, error, retry } = useAcademicCohorts()
   const [selected, setSelected] = useState('')
   const [blocked, setBlocked] = useState(false)
+  const [assignmentBlocked, setAssignmentBlocked] = useState(false)
   const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
   return (
     <div className="grid gap-4">
@@ -93,11 +95,12 @@ function TeacherDeliveryFeedback() {
       {cohort && <>
         <Card>
           <Field label="Cohorte" htmlFor="feedback-cohort">
-            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked} onChange={event => setSelected(event.target.value)}>
+            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked || assignmentBlocked} onChange={event => setSelected(event.target.value)}>
               {cohorts.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
             </select>
           </Field>
         </Card>
+        <TeacherAssignments key={`assignments:${cohort.id}`} cohortId={cohort.id} onBlockedChange={setAssignmentBlocked} />
         <FeedbackQueue key={cohort.id} cohortId={cohort.id} onBlockedChange={setBlocked} />
       </>}
     </div>
