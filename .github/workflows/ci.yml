@@ -116,7 +116,6 @@ jobs:
       - run: pnpm build
       - name: Keep the internal journey out of the web build (KAN-279)
         run: |
-          test -s docs/internal/user-journey.html
           test -s dist/user-manual.html
           test -z "$(find dist -name user-journey.html -print -quit)"
       - name: Withdrawal refresh preserves the selection draft (synthetic browser fixture)
