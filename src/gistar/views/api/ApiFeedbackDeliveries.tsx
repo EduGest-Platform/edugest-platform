@@ -61,7 +61,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
       {!data && !error && <p role="status">Cargando entregas…</p>}
       {data && <>
         {!data.items.length && <p>No hay entregas en esta página.</p>}
-        <ul className="grid gap-2">
+        <ul data-feedback-queue className="grid gap-2">
           {data.items.map(item => <li key={item.submission_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
             <div>
               <p className="font-medium">{item.assignment_title} · {item.learner_name}</p>

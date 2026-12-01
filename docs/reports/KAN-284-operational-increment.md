@@ -51,6 +51,6 @@ The calendar inclusion decision, acceptance-of-place policy, real email invitati
 ## Validation / Validación
 
 - TypeScript check passed. Twelve focused deadline/payload tests passed; the full web suite passed **362 tests / 45 files** during implementation.
-- The final synthetic browser journey passed **13/13 checks**, including double submit, lost creation response, exact-version review, cohort navigation and idempotent departure recovery. Application-dossier departure was inspected in code; its authenticated end-to-end path was not independently run locally.
+- The final synthetic browser journey passed **14/14 checks**, including double submit, lost creation response, exact-version review, cohort navigation, duplicate activity/feedback titles and idempotent departure recovery. Application-dossier departure was inspected in code; its authenticated end-to-end path was not independently run locally.
 - Production build passed with existing chunk-size/plugin-time warnings.
 - PostgreSQL suites: **89 cases collected only** (29 submissions, 60 departures). No local database runtime certification. CI and human review remain required.

@@ -32,7 +32,7 @@ await page.initScript(`(() => {
       if (fixture.creates === 2) throw new TypeError('Synthetic response loss after creation')
       return json(row,201)
     }
-    if (path.endsWith('/feedback-queue')) return json({total:1,items:[{submission_id:'synthetic-submission',assignment_title:'Entrega sintética',learner_name:'Persona sintética',revision:2,submitted_at:'2026-12-01T10:00:00Z',has_check_results:false,latest_status:null,latest_revision:null,latest_results_current:null}]})
+    if (path.endsWith('/feedback-queue')) return json({total:1,items:[{submission_id:'synthetic-submission',assignment_title:'Actividad sintética 1',learner_name:'Persona sintética',revision:2,submitted_at:'2026-12-01T10:00:00Z',has_check_results:false,latest_status:null,latest_revision:null,latest_results_current:null}]})
     if (path.endsWith('/feedback-drafts')) return json({submission_id:'synthetic-submission',current_revision:2,current_check_results:null,results_editable:!fixture.reviewed,items:[]})
     if (path.endsWith('/review')) { fixture.reviews.push(await request.json()); fixture.reviewed=true; return json({id:'synthetic-submission',status:'reviewed'}) }
     if (path.endsWith('/admission-withdrawals')) {
@@ -71,7 +71,12 @@ try {
   await page.click('Comprobar actividades publicadas')
   requireCheck('Recovery reads the committed activity without creating another', await page.waitText('Referencia: activity-2') && await page.ev('academicFixture.creates === 2'))
   await page.click('Terminar la comprobación')
-  await page.click('Revisar feedback')
+  requireCheck('Duplicate activity titles still select the feedback row', await page.ev(`(() => {
+    const row = [...document.querySelectorAll('[data-feedback-queue] > li')].find(item => item.textContent.includes('Actividad sintética 1'))
+    const button = row && [...row.querySelectorAll('button')].find(item => item.textContent.includes('Revisar feedback'))
+    if (!row?.textContent.includes('Sin borrador') || !button) return false
+    button.click(); return true
+  })()`))
   requireCheck('Review action becomes available', await page.waitText('Marcar entrega como revisada'))
   await page.click('Marcar entrega como revisada')
   requireCheck('Review closes the exact version the teacher saw', await page.waitText('Entrega revisada:') && await page.ev('academicFixture.reviews.length === 1 && academicFixture.reviews[0].expected_revision === 2'))
