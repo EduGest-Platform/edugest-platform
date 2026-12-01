@@ -12,16 +12,17 @@ SELECTION_DECISIONS = ("admitida", "lista_espera", "no_admitida")
 
 
 class SelectionDecision(Base):
-    """Append-only record of who decided the admission of an application, why, and the enrollment it created."""
+    """Record of who decided the admission of an application and why. Only `enrollment_id` changes afterwards: it is set
+    when the admitted person accepts the place (KAN-49)."""
 
     __tablename__ = "selection_decision"
     __table_args__ = (
         CheckConstraint(f"decision IN {SELECTION_DECISIONS}", name="ck_selection_decision_decision"),
         CheckConstraint(f"from_stage IN {STAGES} AND to_stage IN {STAGES}", name="ck_selection_decision_stages"),
         CheckConstraint("length(btrim(reason)) > 0", name="ck_selection_decision_reason"),
-        # Only an admission enrols: the cohort and the enrollment are recorded together, and only for «admitida».
+        # Only an admission has a cohort. Its enrollment is added later, when the place is accepted (KAN-49).
         CheckConstraint(
-            "(decision = 'admitida') = (cohort_id IS NOT NULL AND enrollment_id IS NOT NULL)",
+            "(decision = 'admitida') = (cohort_id IS NOT NULL) AND (enrollment_id IS NULL OR decision = 'admitida')",
             name="ck_selection_decision_enrollment",
         ),
     )
@@ -35,9 +36,14 @@ class SelectionDecision(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     cohort_id: Mapped[str | None] = mapped_column(ForeignKey("cohort.id"))
     enrollment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("enrollment.id"))
+    # KAN-49: the place offer. Unknown (empty) actor and date for enrollments created before acceptance existed.
+    acceptance_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id"))
 
 
-WITHDRAWAL_KINDS = ("renuncia", "baja")
+# «vencida»: the admitted person did not accept the place before the deadline (KAN-49).
+WITHDRAWAL_KINDS = ("renuncia", "baja", "vencida")
 
 
 class AdmissionWithdrawal(Base):
@@ -54,7 +60,8 @@ class AdmissionWithdrawal(Base):
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"))
-    enrollment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enrollment.id"))
+    # Empty for a resignation before the place was accepted (KAN-49): there is no enrollment yet.
+    enrollment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("enrollment.id"))
     cohort_id: Mapped[str] = mapped_column(ForeignKey("cohort.id"))
     kind: Mapped[str] = mapped_column(String(10))
     reason: Mapped[str] = mapped_column(String(500))

@@ -256,6 +256,7 @@ erDiagram
         UUID actor_user_id FK
         VARCHAR cohort_id FK
         UUID enrollment_id FK
+        UUID accepted_by_user_id FK
     }
     simulated_reminder {
         UUID id PK
@@ -302,7 +303,7 @@ erDiagram
     app_user ||--o{ admission_withdrawal : actor_user_id
     application ||--o| admission_withdrawal : application_id
     cohort ||--o{ admission_withdrawal : cohort_id
-    enrollment ||--o{ admission_withdrawal : enrollment_id
+    enrollment |o--o{ admission_withdrawal : enrollment_id
     person |o--o| app_user : person_id
     call ||--o{ application : call_id
     app_user |o--o{ application : created_by
@@ -399,6 +400,7 @@ erDiagram
     application ||--o{ selection_approval : application_id
     cohort |o--o{ selection_approval : cohort_id
     selection_decision |o--o{ selection_approval : decision_id
+    app_user |o--o{ selection_decision : accepted_by_user_id
     app_user ||--o{ selection_decision : actor_user_id
     application ||--o{ selection_decision : application_id
     cohort |o--o{ selection_decision : cohort_id
@@ -434,7 +436,7 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | access_change_request | requested_role | ck_access_request_role | `["admin", "captacion", "seleccion", "docente", "coordinacion"]` |
 | access_change_request | scope_type | ck_access_request_scope | `["global", "program", "call", "cohort"]` |
 | access_change_request | state | ck_access_request_state | `["requested", "approved", "rejected", "applied", "revoked"]` |
-| admission_withdrawal | kind | ck_admission_withdrawal_kind | `["renuncia", "baja"]` |
+| admission_withdrawal | kind | ck_admission_withdrawal_kind | `["renuncia", "baja", "vencida"]` |
 | application | origin_channel | ck_application_origin_channel | `["formulario", "correo", "telefono", "derivacion", "registro_manual", "redes"]` |
 | application | stage | ck_application_stage | `["enviada", "requisitos_en_revision", "convocada", "evaluacion_en_curso", "pendiente_decision_humana", "admitida", "lista_espera", "no_admitida", "retirada"]` |
 | application_event | tipo | ck_application_event_tipo | `["creada", "contacto", "nota", "recordatorio", "cambio_etapa"]` |
@@ -525,14 +527,14 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 |---|---|---|---|---|
 | id | UUID | no | — | application (not evaluated / sin evaluar) |
 | application_id | UUID | no | application.id | — |
-| enrollment_id | UUID | no | enrollment.id | — |
+| enrollment_id | UUID | sí / yes | enrollment.id | — |
 | cohort_id | VARCHAR(20) | no | cohort.id | — |
 | kind | VARCHAR(10) | no | — | — |
 | reason | VARCHAR(500) | no | — | — |
 | actor_user_id | UUID | no | app_user.id | — |
 | occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
 
-- CHECK `ck_admission_withdrawal_kind`: `kind IN ('renuncia', 'baja')`
+- CHECK `ck_admission_withdrawal_kind`: `kind IN ('renuncia', 'baja', 'vencida')`
 
 - CHECK `ck_admission_withdrawal_reason`: `length(btrim(reason)) > 0`
 
@@ -972,9 +974,12 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | silence_warning_contacts | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | selection_quorum | INTEGER | no | — | server: 2; application (not evaluated / sin evaluar) |
 | seat_reuse_months | INTEGER | no | — | server: 3; application (not evaluated / sin evaluar) |
+| acceptance_days | INTEGER | no | — | server: 7; application (not evaluated / sin evaluar) |
 | released_places_open | INTEGER | no | — | server: 0; application (not evaluated / sin evaluar) |
 | publication_state | VARCHAR(10) | no | — | server: draft; application (not evaluated / sin evaluar) |
 | publication_version | INTEGER | no | — | server: 1; application (not evaluated / sin evaluar) |
+
+- CHECK `ck_call_acceptance_days`: `acceptance_days BETWEEN 1 AND 90`
 
 - CHECK `ck_call_estado`: `estado IN ('abierta','cerrada')`
 
@@ -1736,14 +1741,19 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | occurred_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
 | cohort_id | VARCHAR(20) | sí / yes | cohort.id | — |
 | enrollment_id | UUID | sí / yes | enrollment.id | — |
+| acceptance_deadline | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+| accepted_at | TIMESTAMP WITH TIME ZONE | sí / yes | — | — |
+| accepted_by_user_id | UUID | sí / yes | app_user.id | — |
 
 - CHECK `ck_selection_decision_decision`: `decision IN ('admitida', 'lista_espera', 'no_admitida')`
 
-- CHECK `ck_selection_decision_enrollment`: `(decision = 'admitida') = (cohort_id IS NOT NULL AND enrollment_id IS NOT NULL)`
+- CHECK `ck_selection_decision_enrollment`: `(decision = 'admitida') = (cohort_id IS NOT NULL) AND (enrollment_id IS NULL OR decision = 'admitida')`
 
 - CHECK `ck_selection_decision_reason`: `length(btrim(reason)) > 0`
 
 - CHECK `ck_selection_decision_stages`: `from_stage IN ('enviada', 'requisitos_en_revision', 'convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'admitida', 'lista_espera', 'no_admitida', 'retirada') AND to_stage IN ('enviada', 'requisitos_en_revision', 'convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'admitida', 'lista_espera', 'no_admitida', 'retirada')`
+
+- FK `unnamed`: `(accepted_by_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - FK `unnamed`: `(actor_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 

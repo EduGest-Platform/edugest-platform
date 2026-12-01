@@ -76,6 +76,16 @@ try {
       'One promotion signature preserves the applied waitlist outcome')
     await request(staffPath, 201, { method: 'POST', token: coordinator, body: admission })
   }
+  const appPath = `/applications/${applicationId}`
+  // KAN-49: the admission takes the place; selection records the accepted place, which creates the enrollment once.
+  const dossierBeforeAcceptance = (await request(appPath, 200, { token: selector })).data
+  if (dossierBeforeAcceptance.plaza === 'pendiente_aceptacion') {
+    const accepted = (await request(`${appPath}/place-acceptance`, 201, { method: 'POST', token: selector })).data
+    check(!!accepted.enrollment_id && accepted.cohort_id === cohort, 'Selection records the accepted place and the enrollment is created')
+  }
+  const acceptedAgain = (await request(`${appPath}/place-acceptance`, 200, { method: 'POST', token: selector })).data
+  const acceptedHistory = (await request(appPath + '/selection-decisions', 200, { token: selector })).data
+  check(acceptedAgain.enrollment_id === acceptedHistory.items.at(-1).enrollment_id, 'A retry returns the same acceptance and creates nothing')
 
   const history = (await request(staffPath, 200, { token: selector })).data
   check(history.items.length === 2 && history.items[0].decision === 'lista_espera' && history.items[1].decision === 'admitida',

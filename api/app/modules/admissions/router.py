@@ -9,6 +9,7 @@ from app.core import audit
 from app.core.authz import Scope
 from app.core.deps import DB, CurrentPrincipal, OptionalPrincipal
 from app.core.text import LIKE_ESCAPE, escape_like
+from app.modules.selection.acceptance import place_deadline, place_state
 from app.modules.admissions import identity_reviews, intake_details, manual_intake, status_view
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.admissions.next_actions import eligible_owners, next_action_out, owner_names, rejection_reason
@@ -231,6 +232,8 @@ def get_application(application_id: uuid.UUID, p: CurrentPrincipal, db: DB) -> A
         disponibilidad=a.disponibilidad,
         perfil=intake_details.profile_out(db, p, a, call),
         prueba_nivel=intake_details.knowledge_result(db, a.id),
+        plaza=place_state(db, a),
+        plaza_plazo=place_deadline(db, a),
         events=outs,
         next_action=next((o.next_action for o in reversed(outs) if o.next_action), None),
     )

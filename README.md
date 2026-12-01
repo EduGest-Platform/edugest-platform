@@ -113,9 +113,14 @@ flowchart TD
     Scope -->|No| Denied["Acceso denegado<br/>Access denied"]
     Scope -->|Sí / Yes| Search["Consulta de fuentes autorizadas y vigentes<br/>Search authorised, current sources"]
     Search --> Found{"¿Hay evidencia suficiente?<br/>Enough evidence?"}
-    Found -->|Sí / Yes| Cited["Respuesta extractiva con citas<br/>Extractive answer with citations"]
-    Found -->|No| NoSource["Indica que no consta<br/>Reports that no source was found"]
+    Found -->|Sí / Yes| Write["Gemini redacta solo con esos fragmentos<br/>Gemini writes only from those passages"]
+    Write --> Check{"¿Citas válidas y respaldo?<br/>Valid citations and support?"}
+    Check -->|Sí / Yes| Cited["Respuesta redactada con citas<br/>Written answer with citations"]
+    Check -->|No| Literal["Fragmento literal con su cita<br/>Literal passage with its citation"]
+    Found -->|No| NoSource["Indica que no consta y a quién preguntar<br/>Reports no source and who to ask"]
 ```
+
+[Cómo funciona el asistente / How the assistant works](docs/rag/assistant-ask-es.md) · [Tecnologías y orquestación / Technology and orchestration](docs/adr/0005-stack-ia-asistente-es.md)
 
 ### Acceso a los datos en modo servidor / Data access in server mode
 
@@ -157,6 +162,7 @@ flowchart TD
 | [Manuales operativos por rol / Role manuals](docs/manuals/KAN-220-roles.md) | Tareas y permisos por perfil / Tasks and permissions by role |
 | [Instalación local / Local setup](docs/deploy/local-installation.md) · [Respaldo local / Local fallback](docs/deploy/KAN-212-local-fallback.md) · [Despliegue / Deployment](docs/deploy/README.md) | Preparación del entorno, recuperación local y plan de despliegue / Environment setup, local recovery and deployment plan |
 | [Diagnóstico / Assessment](docs/00-diagnostico.md) · [Análisis GAP / Gap analysis](docs/01-gap-to-be.md) · [Pruebas y riesgos / Testing and risks](docs/03-plan-equipo-pruebas-riesgos.md) | Estado inicial, brechas y criterios de calidad / Baseline, gaps and quality criteria |
+| [Ética y gobernanza de la IA](docs/04-etica-y-gobernanza-es.md) · [AI ethics and governance](docs/04-ethics-and-governance-en.md) | Dónde se usa IA y dónde no, riesgos y linaje del dato / Where AI is and is not used, risks and data lineage |
 | [Documentación técnica / Technical documentation](docs/README.md) · [ADR](docs/adr/) | Diagnóstico, decisiones de arquitectura e incrementos / Assessment, architecture decisions and increments |
 | [Plan del proyecto / Project plan](projectplan.md) | Alcance, requisitos y planificación / Scope, requirements and planning |
 | [Constitución / Constitution](CONSTITUTION.md) · [ES](CONSTITUTION.es.md) | Principios del proyecto / Project principles |

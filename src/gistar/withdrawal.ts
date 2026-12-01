@@ -16,6 +16,7 @@ export function canRecordWithdrawal(roles: { role: string }[], stage: string): b
 }
 
 export function kindLabel(kind: Recorded['kind']): string {
+  if (kind === 'vencida') return 'Plazo vencido (no aceptó la plaza a tiempo)'
   return kind === 'renuncia' ? 'Renuncia (la matrícula no llegó a formalizarse)' : 'Baja voluntaria (la documentación se acreditó)'
 }
 
@@ -51,6 +52,6 @@ export function canSubmitWithdrawal(reason: string, confirmed: boolean, busy: bo
 const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeZone: 'Europe/Madrid' })
 
 export function vacancyLine(notice: Vacancy): string {
-  const what = notice.kind === 'renuncia' ? 'Renuncia' : 'Baja'
+  const what = notice.kind === 'renuncia' ? 'Renuncia' : notice.kind === 'vencida' ? 'Plazo vencido' : 'Baja'
   return `${notice.codigo} · ${what} · plaza liberada, ocupable hasta ${day.format(new Date(`${notice.reusable_until}T12:00:00Z`))}`
 }

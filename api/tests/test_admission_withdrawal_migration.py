@@ -45,7 +45,8 @@ def test_downgrade_refuses_to_lose_a_recorded_departure(client, db):
     application = admitted_application(client, db)
     assert withdraw(client, login(client, ADMIN), application.id).status_code == 201
     db.commit()  # release this session's locks before the migration needs the tables
-    assert_downgrade_refused(db, "1 recorded departure")
+    # The admission was accepted first (KAN-49), so 0035 already refuses before 0026 is reached: either guard keeps it.
+    assert_downgrade_refused(db, "1 recorded (departure|acceptance)")
     assert count(db, AdmissionWithdrawal) == 1
 
 
@@ -85,3 +86,14 @@ def test_downgrade_and_upgrade_work_without_data_to_lose(db):
         command.upgrade(alembic_config(), "head")
     db.expire_all()
     assert db.get(Call, IA_CALL).seat_reuse_months == 3
+
+
+def test_downgrade_refuses_to_lose_a_place_waiting_for_acceptance(client, db):
+    """KAN-49: an admission without enrollment cannot exist under the old rule, so going back is refused."""
+    from tests.test_selection_decisions import decide, make_application, make_cohort
+
+    make_cohort(db)
+    application = make_application(db)
+    assert decide(client, login(client, ADMIN), application.id).status_code == 201
+    db.commit()
+    assert_downgrade_refused(db, "1 admission\\(s\\) waiting for acceptance")
