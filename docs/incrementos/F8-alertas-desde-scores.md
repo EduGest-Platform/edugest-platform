@@ -20,10 +20,13 @@
   - Solo acepta identificadores sintéticos y personas sintéticas con matrícula `activa`.
   - Una fila sin mapeo detiene todo: nada se adivina y nada se guarda a medias.
   - Es idempotente (clave `enrollment + model_hash + cutoff`). Repetirlo no cambia nada ni reinicia una revisión. Si la evidencia ya existe con otros valores, se rechaza: no se edita en el sitio.
+  - Los valores se normalizan a la precisión de sus columnas antes de guardarlos y compararlos. Si el JSON o la estructura de sus filas y señales son inválidos, se rechaza el fichero completo.
   - Una señal ausente queda como dato desconocido, nunca como cero.
   - Deja un evento de auditoría `risk.alerts_imported` con recuentos y huella, sin datos personales.
 - `api/scripts/import_risk_alerts.py`: `--dry-run`, `--list-enrollments COHORTE` (ayuda a escribir el mapeo) y mensajes claros de error.
-- `api/tests/test_risk_ingest.py`: 26 pruebas (PostgreSQL real), incluida la lectura de las alertas creadas por el docente vía API.
+- `api/tests/test_risk_ingest.py`: pruebas con PostgreSQL, incluidas la reimportación con valores redondeados, la validación del fichero y la lectura de las alertas por el docente vía API.
+
+**EN:** Values are normalized to the database column scale before insertion and comparison. Invalid JSON, rows or signal structures cause the entire import to be rejected.
 
 ## Qué NO hace
 

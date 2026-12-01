@@ -9,7 +9,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -42,12 +42,20 @@ class IngestReport:
     skipped: list[str] = field(default_factory=list)
 
 
-def number(value: Any, low: float, high: float | None) -> Decimal | None:
+def number(value: Any, column: str, low: float, high: float | None) -> Decimal | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value < low or (high is not None and value > high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("outside its range")
-    return Decimal(str(round(float(value), 7)))
+    number_type = RiskAlert.__table__.c[column].type
+    limit = 10 ** (number_type.precision - number_type.scale)
+    if not low <= value < limit or (high is not None and value > high):
+        raise ValueError("outside its range")
+    # PostgreSQL numeric rounds ties away from zero. Compare values at the same scale used for storage.
+    rounded = Decimal(str(value)).quantize(Decimal(1).scaleb(-number_type.scale), rounding=ROUND_HALF_UP)
+    if rounded >= limit:
+        raise ValueError("outside its range")
+    return rounded
 
 
 def parse_row(row: dict[str, Any], model_hash: str) -> dict[str, Any]:
@@ -63,19 +71,25 @@ def parse_row(row: dict[str, Any], model_hash: str) -> dict[str, Any]:
     except (KeyError, TypeError, ValueError):
         raise ValueError("invalid cutoff") from None
     values: dict[str, Decimal | None] = {}
-    observed = {item.get("feature"): item.get("observed_value") for item in row.get("signals") or []}
-    if set(observed) != set(SIGNALS):
+    signals = row.get("signals")
+    if not isinstance(signals, list) or not all(
+        isinstance(item, dict) and isinstance(item.get("feature"), str) and "observed_value" in item
+        for item in signals
+    ):
+        raise ValueError("signals must be a list of objects with feature and observed_value")
+    observed = {item["feature"]: item["observed_value"] for item in signals}
+    if len(signals) != len(SIGNALS) or set(observed) != set(SIGNALS):
         raise ValueError("signals are not the expected four")
     for name in SIGNALS:
         try:
-            values[name] = number(observed[name], *RANGES[name])
+            values[name] = number(observed[name], name, *RANGES[name])
         except ValueError:
             raise ValueError(f"signal {name} is outside its range") from None
     if row.get("status") == "scored":
         if row.get("abstention_reason") is not None or not isinstance(row.get("experimental_support_signal"), bool):
             raise ValueError("scored row without a clean signal")
         try:
-            score = number(row.get("synthetic_proxy_score"), 0, 1)
+            score = number(row.get("synthetic_proxy_score"), "synthetic_proxy_score", 0, 1)
         except ValueError:
             score = None
         if score is None:
@@ -94,6 +108,10 @@ def parse_row(row: dict[str, Any], model_hash: str) -> dict[str, Any]:
 def store_alerts(db: Session, payload: dict[str, Any], enrollment_map: dict[str, str], model_version: str,
                  dry_run: bool = False) -> IngestReport:
     """Creates the missing alerts of a scores file. Re-running it changes nothing; evidence is never edited in place."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list):
+        raise IngestError(["scores must be an object with a rows list"])
+    if not isinstance(enrollment_map, dict):
+        raise IngestError(["enrollment mapping must be an object"])
     problems: list[str] = []
     model_hash = payload.get("model_hash")
     if payload.get("synthetic_only") is not True or payload.get("human_review_only") is not True or payload.get("validated_for_people") is not False:
@@ -105,11 +123,17 @@ def store_alerts(db: Session, payload: dict[str, Any], enrollment_map: dict[str,
     if problems:
         raise IngestError(problems)
     wanted: list[tuple[str, dict[str, Any]]] = []
-    for index, row in enumerate(payload.get("rows") or []):
+    for index, row in enumerate(payload["rows"]):
         label = f"row {index + 1}"
+        if not isinstance(row, dict):
+            problems.append(f"{label}: expected an object")
+            continue
         target = enrollment_map.get(str(row.get("enrollment_id")))
         if target is None:
             problems.append(f"{label}: no database enrollment mapped to it")
+            continue
+        if not isinstance(target, str):
+            problems.append(f"{label}: mapped enrollment id must be a string")
             continue
         try:
             wanted.append((target, parse_row(row, model_hash)))

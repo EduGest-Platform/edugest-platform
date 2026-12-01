@@ -1,6 +1,7 @@
 """KAN-66: offline synthetic scores become reviewable alerts, only for synthetic people and only when asked."""
 import copy
 import json
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -71,6 +72,41 @@ def test_stored_evidence_is_never_edited_in_place(db, enrollment_ids):
     with pytest.raises(IngestError, match="already exists with other values"):
         store_alerts(db, payload(row(synthetic_proxy_score=0.9)), mapping, "v1")
     assert float(db.scalar(select(RiskAlert.synthetic_proxy_score))) == 0.42
+
+
+def test_replaying_scores_uses_the_same_precision_as_postgresql(db, enrollment_ids):
+    scored = row(synthetic_proxy_score=0.12345675)
+    for signal, value in zip(scored["signals"], (2.125, 1.335, 0.12345675, 2.3333333), strict=True):
+        signal["observed_value"] = value
+    mapping = {scored["enrollment_id"]: enrollment_ids[0]}
+    assert store_alerts(db, payload(scored), mapping, "v1").created == 1
+    stored = db.scalar(select(RiskAlert))
+    assert stored.unjustified_absence_days == Decimal("2.13")
+    assert stored.justified_absence_days == Decimal("1.34")
+    assert stored.attendance_unknown_fraction == Decimal("0.1234568")
+    assert stored.mean_competency_level == Decimal("2.33")
+    assert stored.synthetic_proxy_score == Decimal("0.1234568")
+    assert store_alerts(db, payload(scored), mapping, "v1").unchanged == 1
+
+    scored["signals"][-1]["observed_value"] = 2.34
+    with pytest.raises(IngestError, match="already exists with other values"):
+        store_alerts(db, payload(scored), mapping, "v1")
+    assert alerts(db) == 1
+
+
+@pytest.mark.parametrize(("scores", "message"), [
+    (None, "scores must be an object with a rows list"),
+    (payload(rows=None), "scores must be an object with a rows list"),
+    (payload(rows={}), "scores must be an object with a rows list"),
+    (payload(row(), None), "row 2: expected an object"),
+    (payload(row(signals=[None])), "row 1: signals must be a list of objects"),
+    (payload(row(signals=SIGNALS + [SIGNALS[0]])), "row 1: signals are not the expected four"),
+])
+def test_malformed_scores_are_rejected_without_writing(db, enrollment_ids, scores, message):
+    mapping = {row()["enrollment_id"]: enrollment_ids[0]}
+    with pytest.raises(IngestError, match=message):
+        store_alerts(db, scores, mapping, "v1")
+    assert alerts(db) == 0
 
 
 def test_one_bad_row_stores_nothing(db, enrollment_ids):
@@ -146,3 +182,7 @@ def test_the_command_reports_what_it_did(db, enrollment_ids, tmp_path, capsys):
     assert main(args) == 0 and "Created 1" in capsys.readouterr().out
     mapping.write_text("{}")
     assert main(args) == 1 and "no database enrollment mapped" in capsys.readouterr().err
+    mapping.write_text("[]")
+    assert main(args) == 1 and "enrollment mapping must be an object" in capsys.readouterr().err
+    scores.write_text("{")
+    assert main(args) == 1 and "Nothing was stored" in capsys.readouterr().err

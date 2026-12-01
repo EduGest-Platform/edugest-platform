@@ -44,8 +44,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not (args.scores and args.mapping and args.model_version):
         parser.error("--scores, --mapping and --model-version are required")
-    payload = json.loads(args.scores.read_text(encoding="utf-8"))
-    mapping = json.loads(args.mapping.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(args.scores.read_text(encoding="utf-8"))
+        mapping = json.loads(args.mapping.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(f"Nothing was stored: {error}", file=sys.stderr)
+        return 1
     with SessionLocal() as db:
         try:
             report = store_alerts(db, payload, mapping, args.model_version, dry_run=args.dry_run)
