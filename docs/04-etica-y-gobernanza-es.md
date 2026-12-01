@@ -12,19 +12,19 @@ Este documento reúne en un solo sitio cómo se usa la IA en EduGest, dónde dec
 
 ### 1.1 Software convencional frente a componentes de IA
 
-La mayor parte de EduGest es **software convencional**: reglas, cálculos y flujos definidos por personas (inscripción, requisitos, prefiltro, ranking orientativo, asistencia, competencias, corrector por tests, borradores de feedback por plantilla). El Reglamento de IA de la UE (artículo 3.1 y considerando 12) no considera sistemas de IA a los que solo ejecutan reglas definidas por personas. Solo hay **dos componentes de IA**:
+La mayor parte de EduGest es **software convencional**: reglas, cálculos y flujos definidos por personas (inscripción, requisitos, prefiltro, ranking orientativo, asistencia, competencias, corrector por tests, borradores de feedback por plantilla). Según el Reglamento de IA de la UE (artículo 3.1 y considerando 12), la definición de sistema de IA no incluye los sistemas basados en reglas definidas únicamente por personas físicas para ejecutar operaciones de forma automática. Solo hay **dos componentes de IA**:
 
 1. **El asistente documental**, que usa Gemini para interpretar preguntas, buscar por significado y redactar respuestas sobre los documentos del curso.
 2. **El modelo experimental de predicción de abandono**, una regresión logística entrenada con datos sintéticos, que hoy no está conectada a la plataforma.
 
 ### 1.2 Encaje de cada componente
 
-El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a: a) decidir el acceso o la admisión; b) evaluar resultados de aprendizaje, también cuando se usan para orientar el proceso de aprendizaje; c) evaluar el nivel educativo que recibirá o al que podrá acceder una persona; y d) vigilar y detectar comportamientos prohibidos durante los exámenes. El artículo 6.3 permite que un sistema del anexo III no sea de alto riesgo si no plantea un riesgo importante (por ejemplo, si solo hace una tarea de procedimiento limitada o preparatoria), salvo que elabore perfiles de personas.
+El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a: a) decidir el acceso o la admisión; b) evaluar resultados de aprendizaje, también cuando se usan para orientar el proceso de aprendizaje; c) evaluar el nivel educativo que recibirá o al que podrá acceder una persona; y d) vigilar y detectar comportamientos prohibidos durante los exámenes. El artículo 6.3 permite que un sistema del anexo III no se considere de alto riesgo si no plantea un riesgo significativo de daño para la salud, la seguridad o los derechos fundamentales de las personas físicas (por ejemplo, si solo hace una tarea de procedimiento limitada o preparatoria). Esa excepción no se aplica si el sistema elabora perfiles de personas físicas, es decir, si trata de forma automatizada datos personales para evaluar aspectos personales (artículo 3.52, que remite al artículo 4.4 del RGPD). Además, quien considere que su sistema del anexo III no es de alto riesgo debe documentar esa evaluación antes de introducirlo en el mercado o ponerlo en servicio, y registrarlo (artículos 6.4 y 49.2).
 
 | Componente | Finalidad prevista | Encaje preliminar |
 |---|---|---|
 | Asistente documental | Responder dudas sobre calendario, normas, criterios y proyectos, con cita | No admite, no evalúa resultados de aprendizaje, no asigna nivel y no vigila exámenes: no encaja en los supuestos a) a d). Sí le aplica la obligación de transparencia del artículo 50: la persona sabe que habla con una IA, y la web lo indica en cada respuesta |
-| Modelo de abandono (experimento) | Señalar a un tutor coders que podrían necesitar apoyo, para que una persona lo revise | **Dudoso.** No admite ni evalúa resultados de aprendizaje, pero sus señales usan asistencia y niveles de competencias y podrían orientar el proceso de aprendizaje (supuesto b). Además, puntuar a personas es elaborar perfiles, lo que impide acogerse a la excepción del artículo 6.3. Por prudencia, lo tratamos **como si fuera de alto riesgo**: solo orientativo, con abstención y revisión humana, y sin conectarlo a la plataforma sin una evaluación previa |
+| Modelo de abandono (experimento) | Señalar a un tutor coders que podrían necesitar apoyo, para que una persona lo revise | **Dudoso.** No admite ni evalúa resultados de aprendizaje, pero sus señales usan asistencia y niveles de competencias y podrían orientar el proceso de aprendizaje (supuesto b). Hoy solo usa datos sintéticos, así que no trata datos personales ni elabora perfiles. Si se usara con datos reales de coders, puntuar a cada persona a partir de su asistencia y sus competencias sí sería elaborar perfiles, y no podría acogerse a la excepción del artículo 6.3. Por prudencia, lo tratamos **como si fuera de alto riesgo**: solo orientativo, con abstención y revisión humana, y sin conectarlo a la plataforma sin una evaluación previa documentada |
 | Componentes convencionales que intervienen en la admisión (prefiltro, ranking, quórum) | Ayudar a revisar candidaturas | No son IA, pero afectan a decisiones sobre personas: aplicamos la misma supervisión humana y trazabilidad |
 
 ### 1.3 Principios que aplicamos a todo
@@ -76,7 +76,7 @@ El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a:
 Fuera del alcance de este proyecto, y responsabilidad de la Fundación:
 
 1. Base jurídica, evaluación de impacto (EIPD) y revisión de la persona delegada de protección de datos.
-2. Confirmar con asesoría jurídica la clasificación de cada componente de IA (apartado 1.2) y, si alguno es de alto riesgo, cumplir sus obligaciones: gestión de riesgos, documentación técnica, supervisión humana y registros.
+2. Confirmar con asesoría jurídica la clasificación de cada componente de IA (apartado 1.2). Si alguno es de alto riesgo, cumplir sus obligaciones (gestión de riesgos, documentación técnica, supervisión humana y registros); si se concluye que un sistema del anexo III no lo es, documentar esa evaluación y registrarlo antes de ponerlo en servicio (artículos 6.4 y 49.2).
 3. Proveedor de IA con garantías (nivel de pago o servicio en Europa) o un modelo propio.
 4. Evaluación de equidad del modelo de abandono con datos representativos, y aceptación formal de su definición (KAN-114).
 5. Medir el ahorro de tiempo con datos reales antes de afirmar cualquier cifra.

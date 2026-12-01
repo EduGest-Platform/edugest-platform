@@ -12,19 +12,19 @@ This document gathers in one place how EduGest uses AI, where we decided **not**
 
 ### 1.1 Conventional software versus AI components
 
-Most of EduGest is **conventional software**: rules, calculations and flows defined by people (application, requirements, prefilter, advisory ranking, attendance, competencies, test-based grader, template feedback drafts). The EU AI Act (Article 3(1) and recital 12) does not treat systems that only execute rules defined by people as AI systems. There are only **two AI components**:
+Most of EduGest is **conventional software**: rules, calculations and flows defined by people (application, requirements, prefilter, advisory ranking, attendance, competencies, test-based grader, template feedback drafts). Under the EU AI Act (Article 3(1) and recital 12), the definition of an AI system does not cover systems based on rules defined solely by natural persons to execute operations automatically. There are only **two AI components**:
 
 1. **The document assistant**, which uses Gemini to interpret questions, search by meaning and write answers about the course documents.
 2. **The experimental dropout prediction model**, a logistic regression trained on synthetic data, not connected to the platform today.
 
 ### 1.2 How each component fits
 
-Annex III, point 3, treats as high risk the AI systems intended to: (a) decide access or admission; (b) evaluate learning outcomes, including when they are used to steer the learning process; (c) assess the level of education a person will receive or be able to access; and (d) monitor and detect prohibited behaviour during tests. Article 6(3) lets an Annex III system not be high risk if it poses no significant risk (for example, if it only performs a narrow procedural or preparatory task), unless it profiles people.
+Annex III, point 3, treats as high risk the AI systems intended to: (a) decide access or admission; (b) evaluate learning outcomes, including when they are used to steer the learning process; (c) assess the level of education a person will receive or be able to access; and (d) monitor and detect prohibited behaviour during tests. Article 6(3) lets an Annex III system not be considered high risk if it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons (for example, if it only performs a narrow procedural or preparatory task). That exception does not apply if the system performs profiling of natural persons, that is, automated processing of personal data to evaluate personal aspects (Article 3(52), referring to Article 4(4) GDPR). In addition, a provider who considers that its Annex III system is not high risk must document that assessment before placing it on the market or putting it into service, and register it (Articles 6(4) and 49(2)).
 
 | Component | Intended purpose | Preliminary fit |
 |---|---|---|
 | Document assistant | Answer questions about the calendar, rules, criteria and projects, with a citation | It does not admit, evaluate learning outcomes, assign a level or monitor tests: it does not fit cases (a) to (d). The Article 50 transparency obligation does apply: people know they are talking to an AI, and the web says so on every answer |
-| Dropout model (experiment) | Point a tutor to coders who might need support, for a person to review | **Uncertain.** It neither admits nor evaluates learning outcomes, but its signals use attendance and competency levels and could steer the learning process (case b). Scoring people is also profiling, which rules out the Article 6(3) exception. As a precaution we treat it **as if it were high risk**: guidance only, with abstention and human review, and not connected to the platform without a prior assessment |
+| Dropout model (experiment) | Point a tutor to coders who might need support, for a person to review | **Uncertain.** It neither admits nor evaluates learning outcomes, but its signals use attendance and competency levels and could steer the learning process (case b). Today it only uses synthetic data, so it processes no personal data and performs no profiling. If it were used with real coders' data, scoring each person from their attendance and competencies would be profiling, and it could not rely on the Article 6(3) exception. As a precaution we treat it **as if it were high risk**: guidance only, with abstention and human review, and not connected to the platform without a prior documented assessment |
 | Conventional components involved in admission (prefilter, ranking, quorum) | Help review applications | Not AI, but they affect decisions about people: we apply the same human oversight and traceability |
 
 ### 1.3 Principles we apply to everything
@@ -76,7 +76,7 @@ Annex III, point 3, treats as high risk the AI systems intended to: (a) decide a
 Outside the scope of this project, and the Foundation's responsibility:
 
 1. Legal basis, a data protection impact assessment (DPIA) and review by the data protection officer.
-2. Confirming with legal advice the classification of each AI component (section 1.2) and, if any is high risk, meeting its obligations: risk management, technical documentation, human oversight and logging.
+2. Confirming with legal advice the classification of each AI component (section 1.2). If any is high risk, meeting its obligations (risk management, technical documentation, human oversight and logging); if an Annex III system is concluded not to be high risk, documenting that assessment and registering it before putting it into service (Articles 6(4) and 49(2)).
 3. An AI provider with guarantees (paid tier or a service in Europe) or an own model.
 4. A fairness assessment of the dropout model with representative data, and formal acceptance of its definition (KAN-114).
 5. Measuring time savings with real data before claiming any figure.

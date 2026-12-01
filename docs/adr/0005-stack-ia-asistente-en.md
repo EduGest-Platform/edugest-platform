@@ -147,7 +147,7 @@ Why it was chosen this way:
 - **Safety checks live on the server and are tested without AI.** Scope, citation checking and the personal-data filter are own code with deterministic tests (`FakeChat`), without depending on a framework.
 - **The steps do not change:** there are no autonomous decisions that justify a stateful graph. An own orchestrator is shorter and easier to audit.
 - **Fewer dependencies** in an API with 512 MB of memory on Render.
-- **Not multi-agent on purpose.** There are two AI roles (interpret and write), deterministic tools and a final check. In education, AI that decides admission or evaluates learning outcomes is high risk (EU AI Act, Annex III, point 3): no agent is given autonomy.
+- **Not multi-agent on purpose.** There are two AI roles (interpret and write), deterministic tools and a final check. In education, AI systems intended to decide admission or evaluate learning outcomes are among the high-risk ones (EU AI Act, Annex III, point 3, subject to the Article 6(3) exception). The assistant does neither, but no agent is given autonomy. Per-component analysis: `docs/04-ethics-and-governance-en.md`.
 
 If the project grew with conditional decisions between several agents, LangGraph would again be a good option, and the current steps would become nodes without changing their logic.
 
