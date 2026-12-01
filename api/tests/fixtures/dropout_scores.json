@@ -1,0 +1,41 @@
+{
+  "human_review_only": true,
+  "model_hash": "57eb514606a846565c0b8259dbf7e68f54379a8528445aa519c653aebc27b810",
+  "rows": [
+    {
+      "abstention_reason": null,
+      "cohort_id": "synthetic-test-0",
+      "cutoff": "2026-07-25T00:00:00+00:00",
+      "enrollment_id": "synthetic-person-00144-enrollment",
+      "experimental_support_signal": false,
+      "human_review_only": true,
+      "model_hash": "57eb514606a846565c0b8259dbf7e68f54379a8528445aa519c653aebc27b810",
+      "person_id": "synthetic-person-00144",
+      "signals": [
+        {
+          "feature": "unjustified_absence_days",
+          "observed_value": 5.5
+        },
+        {
+          "feature": "justified_absence_days",
+          "observed_value": 0
+        },
+        {
+          "feature": "attendance_unknown_fraction",
+          "observed_value": 0.2
+        },
+        {
+          "feature": "mean_competency_level",
+          "observed_value": 1.5714285714285714
+        }
+      ],
+      "status": "scored",
+      "synthetic_only": true,
+      "synthetic_proxy_score": 0.22001005537184387,
+      "validated_for_people": false
+    }
+  ],
+  "synthetic_only": true,
+  "threshold_accepted_by_po": false,
+  "validated_for_people": false
+}
