@@ -336,6 +336,9 @@ def test_nobody_is_admitted_while_the_review_is_pending(client, db, pair):
 
     assert client.post(url(second), headers=headers, json=same_person(person_of(db, first))).status_code == 201
     assert client.post(decisions, headers=headers, json=admit).status_code == 201
+    # KAN-49: the enrollment is created when the place is accepted, for the person confirmed by the review.
+    accepted = client.post(f"/api/v1/applications/{second['id']}/place-acceptance", headers=headers)
+    assert accepted.status_code == 201, accepted.text
     db.expire_all()
     assert db.scalar(select(Enrollment.person_id).where(Enrollment.application_id == second["id"])) == person_of(db, first)
 
