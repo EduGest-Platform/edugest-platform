@@ -4,6 +4,7 @@ import { Button, Card, Field, Notice, PageTitle, inputCls } from "../../ui"
 import { useGistar } from "../../store"
 import { useApiSession } from "../../../shared/api/session"
 import { AcademicEmail, pendingEmailKey, readPendingEmail } from "./AcademicEmail"
+import { TeacherDepartures } from './TeacherDepartures'
 
 export type AcademicCohort = Schemas["AcademicCohortOut"]
 
@@ -62,6 +63,7 @@ export function ApiCohorts() {
   const { role } = useGistar()
   const { me } = useApiSession()
   const [emailBusy, setEmailBusy] = useState(false)
+  const [departureBlocked, setDepartureBlocked] = useState(false)
   const { cohorts, loading, error, retry } = useAcademicCohorts()
   const [selected, setSelected] = useState("")
   const cohort = cohorts.find((c) => c.id === selected) ?? cohorts[0]
@@ -74,7 +76,7 @@ export function ApiCohorts() {
       <Card
         title="Cursos y cohortes"
         action={
-          <Button variant="ghost" onClick={retry} disabled={emailBusy}>
+          <Button variant="ghost" onClick={retry} disabled={emailBusy || departureBlocked}>
             Actualizar
           </Button>
         }
@@ -95,7 +97,7 @@ export function ApiCohorts() {
                 id="academic-cohort"
                 className={inputCls}
                 value={cohort.id}
-                disabled={emailBusy}
+                disabled={emailBusy || departureBlocked}
                 onChange={(e) => setSelected(e.target.value)}
               >
                 {cohorts.map((c) => (
@@ -109,8 +111,7 @@ export function ApiCohorts() {
           </>
         )}
         <p className="mt-4 text-xs">
-          No se muestran datos del alumnado ni se activan cursos desde esta
-          pantalla. Los permisos de cada operación se vuelven a comprobar en la
+          Este directorio no activa cursos. Los permisos de cada operación se vuelven a comprobar en la
           API.
         </p>
       </Card>
@@ -118,6 +119,8 @@ export function ApiCohorts() {
         <AcademicEmail key={pendingEmailKey(me.id, cohort.id)} cohortId={cohort.id}
           storageKey={pendingEmailKey(me.id, cohort.id)} onBusyChange={setEmailBusy} />
       )}
+      {me && cohort && role === 'docente' && <TeacherDepartures key={`departures:${cohort.id}`}
+        cohortId={cohort.id} onBlockedChange={setDepartureBlocked} />}
     </>
   )
 }

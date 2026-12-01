@@ -156,6 +156,7 @@
           <li><a href="#tablero">Tablero de programas</a></li>
           <li><a href="#admin">Administración</a></li>
           <li><a href="#docente">Docente</a></li>
+          <li><a href="#operaciones">Actividades, revisión de entregas y salidas voluntarias</a></li>
           <li><a href="#coder">Coder / alumnado</a></li>
           <li><a href="#aspirante">Aspirante</a></li>
           <li><a href="#fundacion">Personal fundación</a></li>
@@ -388,6 +389,35 @@
             el historial antes de reintentar.
           </li>
         </ol>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="operaciones">
+        <h2>Actividades, revisión de entregas y salidas voluntarias</h2>
+        <h3>Publicar una actividad (docente)</h3>
+        <ol>
+          <li>Abre Entregas y selecciona una cohorte asignada. Consulta las actividades existentes antes de crear otra.</li>
+          <li>Pulsa Nueva actividad. Escribe el título, la descripción, la fecha y hora límite de Madrid y, si hace falta, un enlace HTTPS sin credenciales.</li>
+          <li>Comprueba el contenido y la cohorte, marca la confirmación y pulsa Publicar actividad. Se publica para el alumnado de esa cohorte, sin enviar correos.</li>
+          <li>Comprueba el mensaje y la referencia de la actividad. El alumnado la verá en su lista de entregas al actualizarla.</li>
+        </ol>
+        <p>Durante el cambio de hora de Madrid, algunas horas no existen o se repiten. Si aparece ese aviso, elige otra hora inequívoca. El navegador no convierte el plazo según su propia ubicación.</p>
+        <p class="note">Si la creación queda sin confirmar, no se reenvía automáticamente.
+          Usa Comprobar actividades publicadas, compara el contenido y la referencia y pide ayuda si no puedes identificar el resultado. Terminar la comprobación descarta el borrador sin publicarlo de nuevo.</p>
+        <h3>Cerrar la revisión de una entrega (docente)</h3>
+        <ol>
+          <li>En Entregas, abre Revisar feedback para la persona y actividad correctas.</li>
+          <li>Revisa la versión actual. Guarda o descarta cambios pendientes antes de marcar la entrega como revisada.</li>
+          <li>Pulsa Marcar entrega como revisada y confirma. Si otra persona ha reenviado la entrega, actualiza y revisa la nueva versión.</li>
+        </ol>
+        <p>Este cierre impide reentregas y cambios de resultados. Publicar feedback es una acción distinta: cerrar la revisión no publica automáticamente un borrador.</p>
+        <h3>Registrar una renuncia o baja voluntaria</h3>
+        <ol>
+          <li>Selección o Administración abre el expediente admitido y la sección de matrícula. El docente abre Cohortes y elige una persona en Renuncias y bajas voluntarias.</li>
+          <li>Pulsa Registrar renuncia o baja, verifica la persona, escribe un motivo operativo sin información sensible y confirma que se trata de una salida comunicada por ella.</li>
+          <li>Confirma la salida y conserva el recibo. El servidor distingue renuncia y baja según la formalización documental y devuelve el motivo original si ya estaba registrada.</li>
+        </ol>
+        <p>Se libera la plaza y termina el acceso académico activo, conservando el historial. Ninguna persona de la lista de espera se promueve automáticamente. No utilices esta acción para expulsar o sancionar.</p>
+        <p>Si se pierde la respuesta, Recuperar el resultado con el mismo motivo consulta la operación idempotente. No cambies de persona ni de motivo mientras el resultado esté sin confirmar.</p>
         <a href="#inicio">Volver al índice</a>
       </section>
       <section id="coder">

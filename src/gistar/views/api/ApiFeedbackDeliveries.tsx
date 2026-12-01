@@ -6,6 +6,7 @@ import { useAcademicCohorts } from './ApiCohorts'
 import { ApiLearnerDeliveries } from './ApiLearnerDeliveries'
 import { describesResults } from './FeedbackCheckResults'
 import { FeedbackReviewModal } from './FeedbackReviewModal'
+import { TeacherAssignments } from './TeacherAssignments'
 
 const PAGE_SIZE = 25
 
@@ -60,7 +61,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
       {!data && !error && <p role="status">Cargando entregas…</p>}
       {data && <>
         {!data.items.length && <p>No hay entregas en esta página.</p>}
-        <ul className="grid gap-2">
+        <ul data-feedback-queue className="grid gap-2">
           {data.items.map(item => <li key={item.submission_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
             <div>
               <p className="font-medium">{item.assignment_title} · {item.learner_name}</p>
@@ -83,6 +84,7 @@ function TeacherDeliveryFeedback() {
   const { cohorts, loading, error, retry } = useAcademicCohorts()
   const [selected, setSelected] = useState('')
   const [blocked, setBlocked] = useState(false)
+  const [assignmentBlocked, setAssignmentBlocked] = useState(false)
   const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
   return (
     <div className="grid gap-4">
@@ -93,11 +95,12 @@ function TeacherDeliveryFeedback() {
       {cohort && <>
         <Card>
           <Field label="Cohorte" htmlFor="feedback-cohort">
-            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked} onChange={event => setSelected(event.target.value)}>
+            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked || assignmentBlocked} onChange={event => setSelected(event.target.value)}>
               {cohorts.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
             </select>
           </Field>
         </Card>
+        <TeacherAssignments key={`assignments:${cohort.id}`} cohortId={cohort.id} onBlockedChange={setAssignmentBlocked} />
         <FeedbackQueue key={cohort.id} cohortId={cohort.id} onBlockedChange={setBlocked} />
       </>}
     </div>
