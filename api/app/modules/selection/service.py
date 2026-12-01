@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select
@@ -31,7 +31,7 @@ TARGET_STAGE = {"admitida": "admitida", "lista_espera": "lista_espera", "no_admi
 APPROVAL_CRM_TEXT = "Voto de decisión final registrado: falta el acuerdo de otra persona"
 # Fixed CRM text: the free-text reason stays in the decision record, never in the history other profiles read.
 CRM_TEXT = {
-    "admitida": "Selección terminada: admitida y matriculada en la cohorte {cohort}",
+    "admitida": "Selección terminada: admitida en la cohorte {cohort}, pendiente de aceptar la plaza",
     "lista_espera": "Selección terminada: en lista de espera",
     "no_admitida": "Selección terminada: no admitida en esta convocatoria",
 }
@@ -299,18 +299,18 @@ def _apply(db: Session, actor: Principal, application: Application, call: Call, 
         queue = waiting_list_order(db, call.id)
         out_of_waiting_order = bool(queue) and queue[0][0].id != application.id
 
-    enrollment: Enrollment | None = None
+    # KAN-49 (PO 01/12/2026): the admission takes the place now; the enrollment is created later, once the team records
+    # that the person accepted the place (selection/acceptance.py).
     if cohort:
         take_place(db, call)
-        enrollment = Enrollment(person_id=application.person_id, cohort_id=cohort.id, application_id=application.id, estado="activa")
-        db.add(enrollment)
-        db.flush()
 
     from_stage = application.stage
     to_stage = TARGET_STAGE[body.decision]
     decision = SelectionDecision(
         application_id=application.id, decision=body.decision, from_stage=from_stage, to_stage=to_stage, reason=body.reason,
-        actor_user_id=actor.user.id, occurred_at=now, cohort_id=cohort.id if cohort else None, enrollment_id=enrollment.id if enrollment else None,
+        actor_user_id=actor.user.id, occurred_at=now, cohort_id=cohort.id if cohort else None, enrollment_id=None,
+        # KAN-49: the place offer has its own deadline, set from the call when it is made.
+        acceptance_deadline=now + timedelta(days=call.acceptance_days) if cohort else None,
     )
     db.add(decision)
     if to_stage != from_stage:

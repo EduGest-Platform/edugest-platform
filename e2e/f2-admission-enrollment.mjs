@@ -110,10 +110,21 @@ try {
     const repeated = (await request(`${path}/selection-decisions`, 409, { method: 'POST', token: selector, body: vote })).data
     check(repeated.code === 'already_approved', 'Same person cannot satisfy the quorum twice')
     const applied = (await request(`${path}/selection-decisions`, 201, { method: 'POST', token: coordinator, body: vote })).data
-    check(applied.decision === 'admitida' && applied.cohort_id === cohort && !!applied.enrollment_id, 'Second distinct person admits and enrolls')
+    check(applied.decision === 'admitida' && applied.cohort_id === cohort && !applied.enrollment_id,
+      'Second distinct person admits; no enrollment until the place is accepted')
   } else {
     check(target.stage === 'admitida', 'Repeat-run fixture remains admitted')
   }
+
+  // KAN-49: the admission takes the place; selection records the accepted place, which creates the enrollment once.
+  const dossierBeforeAcceptance = (await request(path, 200, { token: selector })).data
+  if (dossierBeforeAcceptance.plaza === 'pendiente_aceptacion') {
+    const accepted = (await request(`${path}/place-acceptance`, 201, { method: 'POST', token: selector })).data
+    check(!!accepted.enrollment_id && accepted.cohort_id === cohort, 'Selection records the accepted place and the enrollment is created')
+  }
+  const acceptedAgain = (await request(`${path}/place-acceptance`, 200, { method: 'POST', token: selector })).data
+  const acceptedHistory = (await request(path + '/selection-decisions', 200, { token: selector })).data
+  check(acceptedAgain.enrollment_id === acceptedHistory.items.at(-1).enrollment_id, 'A retry returns the same acceptance and creates nothing')
 
   const history = (await request(`${path}/selection-decisions`, 200, { token: selector })).data
   check(history.items.length === 1 && history.pending_votes.length === 0, 'Exactly one applied decision remains')

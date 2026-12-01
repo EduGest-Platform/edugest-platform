@@ -165,3 +165,23 @@ class SelectionPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     selection_quorum: int = Field(ge=1, le=5, description="Personas distintas que deben coincidir en la decisión de selección (por defecto 2)")
+    acceptance_days: int | None = Field(
+        default=None, ge=1, le=90,
+        description="KAN-49: días para aceptar la plaza tras la admisión (7 por defecto). Al cambiarlo solo afecta a ofertas nuevas; vacío lo deja igual")
+
+
+class PlaceAcceptanceOut(BaseModel):
+    """KAN-49: the place was accepted and the enrollment created, once. A retry returns the same values."""
+
+    application_id: uuid.UUID
+    enrollment_id: uuid.UUID
+    cohort_id: str
+    accepted_at: datetime | None = Field(description="Nulo si la matrícula es anterior a la aceptación de plaza: la fecha se desconoce")
+
+
+class PlaceExpiryOut(BaseModel):
+    """KAN-49: the deadline passed without an answer; the place was released and nobody was promoted."""
+
+    application_id: uuid.UUID
+    cohort_id: str
+    expired_at: datetime

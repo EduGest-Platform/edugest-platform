@@ -17,6 +17,8 @@ SELECTION_PERMISSIONS = {"selection.read", "selection.decide"}
 SELECTION_POLICY_PERMISSION = "selection.configure"
 # KAN-164 (PO 26/11/2026): selection, coordination and teachers record a resignation or withdrawal in their scope.
 ADMISSION_WITHDRAW_PERMISSION = "admissions.withdraw"
+# KAN-49: only selection and administration record that an admitted person accepted the place (PO 01/12/2026).
+PLACE_ACCEPT_PERMISSION = "admissions.accept_place"
 # KAN-164 (PO 26/11/2026): one person of captación, selection or coordination sets how long a released place is open.
 SEAT_REUSE_POLICY_PERMISSION = "selection.seat_reuse.configure"
 # KAN-164 (PO 27/11/2026): one person of captación, selection or coordination changes the number of places of a call.
@@ -64,7 +66,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION, STAFF_INVITE_PERMISSION,
     },
     # Colaborador de selección: reads and annotates applications in its call, reviews requirements.
-    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", APPLICATION_CREATE_PERMISSION, PROTECTED_INTAKE_PERMISSION, *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
+    "seleccion": {"applications.read", "applications.crm", "calls.aggregate", APPLICATION_CREATE_PERMISSION, PROTECTED_INTAKE_PERMISSION, *REQUIREMENT_REVIEW_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, PLACE_ACCEPT_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
     # Coordinación: aggregated indicators (calls, cohort attendance), manual intake, plus requirement exceptions (KAN-128).
     "coordinacion": {"calls.aggregate", APPLICATION_CREATE_PERMISSION, KNOWLEDGE_READ_PERMISSION, ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AGGREGATE_PERMISSION, COMPETENCY_AGGREGATE_PERMISSION, *REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *SELECTION_PERMISSIONS, ADMISSION_WITHDRAW_PERMISSION, SEAT_REUSE_POLICY_PERMISSION, CALL_PLACES_PERMISSION},
     # Docente: no access to admissions, except reading and recording requirement exceptions (KAN-128).

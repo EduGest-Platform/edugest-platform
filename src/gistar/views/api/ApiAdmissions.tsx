@@ -13,6 +13,7 @@ import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
 import { LearnerAccountPanel } from './LearnerAccountPanel'
+import { PlaceAcceptancePanel } from './PlaceAcceptancePanel'
 import { DossierPhase, DossierProgress } from './DossierPhase'
 import { BoardView } from './BoardView'
 import { ObservationsPanel } from './ObservationsPanel'
@@ -542,7 +543,10 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
 
             <DossierPhase phase={phase(4)} number={5} hasDraft={withdrawalDirty}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
-              <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+              {d.plaza && (
+                <PlaceAcceptancePanel key={`place:${d.id}`} applicationId={d.id} place={d.plaza} deadline={d.plaza_plazo} onAccepted={() => { void load(); onChanged() }} />
+              )}
+              <LearnerAccountPanel key={`account:${d.id}:${d.plaza ?? ''}`} applicationId={d.id} stage={d.stage} place={d.plaza} />
               <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}
                 onRecorded={() => {
                   setWithdrawalRevision(value => value + 1)

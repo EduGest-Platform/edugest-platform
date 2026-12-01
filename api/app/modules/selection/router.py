@@ -10,8 +10,11 @@ from app.core.errors import UserFacingError
 from app.modules.admissions.models import Application
 from app.modules.catalog.models import Call
 from app.modules.identity.models import User
+from app.modules.selection.acceptance import accept_place, expire_offer
 from app.modules.selection.models import SelectionApproval, SelectionDecision
 from app.modules.selection.schemas import (
+    PlaceAcceptanceOut,
+    PlaceExpiryOut,
     OwnSelectionOutcome, SelectionApprovalOut, SelectionDecisionList, SelectionDecisionOut, SelectionDecisionWrite, SelectionOverview, SelectionPendingOut, SelectionPolicy,
 )
 from app.modules.selection.service import decide, own_selection_outcome, pending_approvals, require_selection_access, selection_overview
@@ -132,7 +135,7 @@ def _load_call(db: DB, call_id: str) -> Call:
 def get_selection_policy(p: CurrentPrincipal, db: DB, call_id: str = Path(max_length=30)) -> SelectionPolicy:
     call = _load_call(db, call_id)
     require_selection_access(db, p, "selection.read", call)
-    return SelectionPolicy(selection_quorum=call.selection_quorum)
+    return SelectionPolicy(selection_quorum=call.selection_quorum, acceptance_days=call.acceptance_days)
 
 
 @router.put("/calls/{call_id}/selection-policy", response_model=SelectionPolicy, responses=_ERRORS,
@@ -144,8 +147,39 @@ def put_selection_policy(body: SelectionPolicy, p: CurrentPrincipal, db: DB, cal
     if not p.can(SELECTION_POLICY_PERMISSION, Scope(program_id=call.program_id, call_id=call.id)):
         raise UserFacingError(status.HTTP_403_FORBIDDEN, "no_policy_permission",
                               "Solo administración puede cambiar cuántas personas deben coincidir en la decisión de selección.")
-    before = call.selection_quorum
+    before, days_before = call.selection_quorum, call.acceptance_days
     call.selection_quorum = body.selection_quorum
-    audit.record(db, p, "call.selection_policy_updated", "call", call.id, selection_quorum_before=before, selection_quorum=body.selection_quorum)
+    if body.acceptance_days is not None:
+        call.acceptance_days = body.acceptance_days
+    audit.record(db, p, "call.selection_policy_updated", "call", call.id, selection_quorum_before=before, selection_quorum=body.selection_quorum,
+                 acceptance_days_before=days_before, acceptance_days=call.acceptance_days)
     db.commit()
-    return body
+    return SelectionPolicy(selection_quorum=call.selection_quorum, acceptance_days=call.acceptance_days)
+
+
+@router.post(
+    "/applications/{application_id}/place-acceptance",
+    response_model=PlaceAcceptanceOut,
+    status_code=201,
+    responses={**_ERRORS, 200: {"model": PlaceAcceptanceOut, "description": "Ya estaba aceptada: se devuelve lo existente sin duplicar nada"},
+               409: {"description": "No está admitida, renunció, el plazo venció o no tiene cohorte"}},
+    summary="Registrar que la persona admitida acepta la plaza y crear su matrícula (solo selección o administración)",
+)
+def post_place_acceptance(application_id: uuid.UUID, p: CurrentPrincipal, db: DB, response: Response) -> PlaceAcceptanceOut:
+    enrollment, decision, created = accept_place(db, p, application_id)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return PlaceAcceptanceOut(application_id=application_id, enrollment_id=enrollment.id, cohort_id=enrollment.cohort_id,
+                              accepted_at=decision.accepted_at)
+
+
+@router.post(
+    "/applications/{application_id}/place-acceptance-expiry",
+    response_model=PlaceExpiryOut,
+    status_code=201,
+    responses={**_ERRORS, 409: {"description": "No hay una plaza pendiente de aceptar o el plazo aún no ha vencido"}},
+    summary="Registrar que venció el plazo para aceptar la plaza: libera la plaza sin admitir a nadie (solo selección o administración)",
+)
+def post_place_acceptance_expiry(application_id: uuid.UUID, p: CurrentPrincipal, db: DB) -> PlaceExpiryOut:
+    withdrawal = expire_offer(db, p, application_id)
+    return PlaceExpiryOut(application_id=application_id, cohort_id=withdrawal.cohort_id, expired_at=withdrawal.occurred_at)
