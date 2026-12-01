@@ -549,9 +549,17 @@
             "type": "string"
           },
           "enrollment_id": {
-            "format": "uuid",
-            "title": "Enrollment Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío si la persona renunció antes de aceptar la plaza (KAN-49)",
+            "title": "Enrollment Id"
           },
           "id": {
             "format": "uuid",
@@ -559,10 +567,11 @@
             "type": "string"
           },
           "kind": {
-            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.",
+            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez. vencida: no aceptó la plaza dentro del plazo (KAN-49).",
             "enum": [
               "renuncia",
-              "baja"
+              "baja",
+              "vencida"
             ],
             "title": "Kind",
             "type": "string"
@@ -788,6 +797,35 @@
           },
           "person": {
             "$ref": "#/components/schemas/PersonOut"
+          },
+          "plaza": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pendiente_aceptacion",
+                  "aceptada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "KAN-49: tras «admitida», si la persona ya aceptó la plaza (con matrícula) o falta registrarlo",
+            "title": "Plaza"
+          },
+          "plaza_plazo": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "KAN-49: fecha límite para aceptar la plaza, si está pendiente",
+            "title": "Plaza Plazo"
           },
           "program_id": {
             "title": "Program Id",
@@ -4366,9 +4404,17 @@
             "type": "string"
           },
           "enrollment_id": {
-            "format": "uuid",
-            "title": "Enrollment Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío si la persona renunció antes de aceptar la plaza (KAN-49)",
+            "title": "Enrollment Id"
           },
           "id": {
             "format": "uuid",
@@ -4376,10 +4422,11 @@
             "type": "string"
           },
           "kind": {
-            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.",
+            "description": "renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez. vencida: no aceptó la plaza dentro del plazo (KAN-49).",
             "enum": [
               "renuncia",
-              "baja"
+              "baja",
+              "vencida"
             ],
             "title": "Kind",
             "type": "string"
@@ -7046,6 +7093,72 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PlaceAcceptanceOut": {
+        "description": "KAN-49: the place was accepted and the enrollment created, once. A retry returns the same values.",
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo si la matrícula es anterior a la aceptación de plaza: la fecha se desconoce",
+            "title": "Accepted At"
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "enrollment_id",
+          "cohort_id",
+          "accepted_at"
+        ],
+        "title": "PlaceAcceptanceOut",
+        "type": "object"
+      },
+      "PlaceExpiryOut": {
+        "description": "KAN-49: the deadline passed without an answer; the place was released and nobody was promoted.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "expired_at": {
+            "format": "date-time",
+            "title": "Expired At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "cohort_id",
+          "expired_at"
+        ],
+        "title": "PlaceExpiryOut",
+        "type": "object"
+      },
       "PortfolioOut": {
         "properties": {
           "can_edit": {
@@ -9227,6 +9340,20 @@
         "additionalProperties": false,
         "description": "Per-call selection rule. Melissa round 3 Q11: two approvals by default; administration may change it, audited.",
         "properties": {
+          "acceptance_days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "KAN-49: días para aceptar la plaza tras la admisión (7 por defecto). Al cambiarlo solo afecta a ofertas nuevas; vacío lo deja igual",
+            "title": "Acceptance Days"
+          },
           "selection_quorum": {
             "description": "Personas distintas que deben coincidir en la decisión de selección (por defecto 2)",
             "maximum": 5.0,
@@ -10717,7 +10844,8 @@
           "kind": {
             "enum": [
               "renuncia",
-              "baja"
+              "baja",
+              "vencida"
             ],
             "title": "Kind",
             "type": "string"
@@ -12017,6 +12145,130 @@
         "summary": "Demostración: crear la cuenta de coder de una persona admitida y devolver sus datos de acceso. No envía correo",
         "tags": [
           "learning"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/place-acceptance": {
+      "post": {
+        "operationId": "post_place_acceptance_api_v1_applications__application_id__place_acceptance_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceAcceptanceOut"
+                }
+              }
+            },
+            "description": "Ya estaba aceptada: se devuelve lo existente sin duplicar nada"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceAcceptanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "No está admitida, renunció, el plazo venció o no tiene cohorte"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar que la persona admitida acepta la plaza y crear su matrícula (solo selección o administración)",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/place-acceptance-expiry": {
+      "post": {
+        "operationId": "post_place_acceptance_expiry_api_v1_applications__application_id__place_acceptance_expiry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceExpiryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "No hay una plaza pendiente de aceptar o el plazo aún no ha vencido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar que venció el plazo para aceptar la plaza: libera la plaza sin admitir a nadie (solo selección o administración)",
+        "tags": [
+          "selection"
         ]
       }
     },

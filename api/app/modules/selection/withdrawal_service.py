@@ -18,6 +18,7 @@ from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.catalog.models import Call, Cohort
 from app.modules.learning.access import cohort_scope
 from app.modules.learning.models import Enrollment
+from app.modules.selection.acceptance import admitted_cohort
 from app.modules.selection.models import AdmissionWithdrawal
 from app.modules.selection.places import release_place, reuse_deadline
 from app.modules.selection.withdrawal_schemas import AdmissionWithdrawalWrite, VacancyNotice
@@ -46,8 +47,8 @@ def withdraw_admission(
     if existing:
         _audit_replay(db, actor, application, existing)
         return existing, False
-    _check_can_leave(application, enrollment)
-    withdrawal = _apply(db, actor, application, enrollment, body.reason)
+    cohort_id = _check_can_leave(db, application, enrollment)
+    withdrawal = _apply(db, actor, application, enrollment, cohort_id, body.reason)
     release_place(call)
     db.commit()
     return withdrawal, True
@@ -123,35 +124,46 @@ def _needs_admission() -> UserFacingError:
     )
 
 
-def _check_can_leave(application: Application, enrollment: Enrollment | None) -> None:
-    if application.stage != "admitida" or enrollment is None:
+def _check_can_leave(db: Session, application: Application, enrollment: Enrollment | None) -> str:
+    """Returns the cohort of the place being released. Before the place is accepted (KAN-49) there is no enrollment
+    yet: the person can still resign, and the place comes from the admission decision."""
+    if application.stage != "admitida":
         raise _needs_admission()
+    if enrollment is None:
+        decision = admitted_cohort(db, application.id)
+        if decision is None:
+            raise _needs_admission()
+        return decision.cohort_id
     if enrollment.estado != "activa":
         raise UserFacingError(
             status.HTTP_409_CONFLICT, "enrollment_not_active",
             "Esta matrícula ya no está activa (finalizada o dada de baja), así que no se puede registrar otra salida.",
         )
+    return enrollment.cohort_id
 
 
-def withdrawal_kind(enrollment: Enrollment) -> str:
+def withdrawal_kind(enrollment: Enrollment | None) -> str:
     """PO decision 26/11/2026: formalised means the documentation was accredited at least once, even if revoked later.
 
-    The version starts at 1 and only changes when accreditation is recorded or revoked.
+    The version starts at 1 and only changes when accreditation is recorded or revoked. Without an enrollment (the place
+    was never accepted) it is always a resignation.
     """
-    return "baja" if enrollment.documentation_version > 1 else "renuncia"
+    return "baja" if enrollment is not None and enrollment.documentation_version > 1 else "renuncia"
 
 
-def _apply(db: Session, actor: Principal, application: Application, enrollment: Enrollment, reason: str) -> AdmissionWithdrawal:
+def _apply(db: Session, actor: Principal, application: Application, enrollment: Enrollment | None, cohort_id: str,
+           reason: str) -> AdmissionWithdrawal:
     now = utcnow()
     kind = withdrawal_kind(enrollment)
     # In both cases academic access ends. A resignation also cancels the admission of the application.
-    enrollment.estado = "baja_voluntaria"
+    if enrollment is not None:
+        enrollment.estado = "baja_voluntaria"
     from_stage = application.stage
     if kind == "renuncia":
         application.stage = "retirada"
     application.updated_at = now
     withdrawal = AdmissionWithdrawal(
-        application_id=application.id, enrollment_id=enrollment.id, cohort_id=enrollment.cohort_id,
+        application_id=application.id, enrollment_id=enrollment.id if enrollment else None, cohort_id=cohort_id,
         kind=kind, reason=reason, actor_user_id=actor.user.id, occurred_at=now,
     )
     db.add(withdrawal)
@@ -162,7 +174,7 @@ def _apply(db: Session, actor: Principal, application: Application, enrollment: 
     db.flush()
     audit.record(
         db, actor, "admission.withdrawn", "application", str(application.id),
-        codigo=application.codigo, kind=kind, cohort_id=enrollment.cohort_id, from_stage=from_stage, to_stage=application.stage,
+        codigo=application.codigo, kind=kind, cohort_id=cohort_id, from_stage=from_stage, to_stage=application.stage,
     )
     return withdrawal
 

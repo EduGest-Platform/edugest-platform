@@ -10,7 +10,7 @@ from app.modules.learning.models import Enrollment
 from app.modules.selection.models import SelectionApproval, SelectionDecision
 from tests.conftest import COORD, SEL_IA, login
 from tests.test_own_selection_outcome import create_applicant_account, own_outcome_path
-from tests.test_selection_decisions import decide, leave_one_place, make_application, make_cohort
+from tests.test_selection_decisions import accept_place, decide, leave_one_place, make_application, make_cohort
 
 
 def test_two_waitlisted_applications_contend_for_the_last_seat_at_final_signature(client, db):
@@ -41,10 +41,12 @@ def test_two_waitlisted_applications_contend_for_the_last_seat_at_final_signatur
     winner_id, loser_id = applicant_ids[winner_index], applicant_ids[loser_index]
     assert responses[loser_index].json()["code"] == "no_places_left"
 
+    assert responses[winner_index].json()["enrollment_id"] is None  # KAN-49: the place is taken, not yet accepted
+    accepted = accept_place(client, winner_id)
     winner = client.get(own_outcome_path(winner_id), headers=owners[winner_index]).json()
     loser = client.get(own_outcome_path(loser_id), headers=owners[loser_index]).json()
     assert winner["outcome"] == "admitida"
-    assert winner["enrollment"]["enrollment_id"] == responses[winner_index].json()["enrollment_id"]
+    assert winner["enrollment"]["enrollment_id"] == accepted["enrollment_id"]
     assert loser["outcome"] == "lista_espera" and loser["enrollment"] is None
 
     retry = decide(client, coordinator, winner_id)

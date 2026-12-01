@@ -36,6 +36,7 @@ from app.modules.submissions import service as submissions_service
 from app.modules.submissions.models import Assignment, Submission
 from tests.conftest import ADMIN, ASPIRANTE, CAPT_IA, CODER, COORD, DOCENTE, SEL_IA, login
 from tests.test_selection_decisions import (  # noqa: F401  (the autouse fixture sets quorum 1 for single-person admissions)
+    accept_place,
     IA_CALL,
     IA_COHORT,
     _single_signature_calls,
@@ -68,6 +69,7 @@ def admitted_application(client, db, headers=None):
     application = make_application(db)
     response = decide(client, headers or login(client, ADMIN), application.id)
     assert response.status_code == 201, response.text
+    accept_place(client, application.id)
     return application
 
 

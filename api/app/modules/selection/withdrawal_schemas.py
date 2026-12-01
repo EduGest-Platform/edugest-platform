@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-WithdrawalKind = Literal["renuncia", "baja"]
+WithdrawalKind = Literal["renuncia", "baja", "vencida"]
 
 
 class AdmissionWithdrawalWrite(BaseModel):
@@ -22,10 +22,10 @@ class EnrollmentWithdrawalOut(BaseModel):
     """Answer of the enrollment route. It has no application id: teachers have no access to application dossiers."""
 
     id: uuid.UUID
-    enrollment_id: uuid.UUID
+    enrollment_id: uuid.UUID | None = Field(description="Vacío si la persona renunció antes de aceptar la plaza (KAN-49)")
     cohort_id: str
     kind: WithdrawalKind = Field(
-        description="renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez."
+        description="renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez. vencida: no aceptó la plaza dentro del plazo (KAN-49)."
     )
     reason: str
     actor: str | None

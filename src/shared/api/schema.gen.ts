@@ -299,6 +299,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/place-acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar que la persona admitida acepta la plaza y crear su matrícula (solo selección o administración) */
+        post: operations["post_place_acceptance_api_v1_applications__application_id__place_acceptance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}/place-acceptance-expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar que venció el plazo para aceptar la plaza: libera la plaza sin admitir a nadie (solo selección o administración) */
+        post: operations["post_place_acceptance_expiry_api_v1_applications__application_id__place_acceptance_expiry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{application_id}/preselection-decisions": {
         parameters: {
             query?: never;
@@ -2530,9 +2564,9 @@ export interface components {
             cohort_id: string;
             /**
              * Enrollment Id
-             * Format: uuid
+             * @description Vacío si la persona renunció antes de aceptar la plaza (KAN-49)
              */
-            enrollment_id: string;
+            enrollment_id: string | null;
             /**
              * Id
              * Format: uuid
@@ -2540,10 +2574,10 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez. vencida: no aceptó la plaza dentro del plazo (KAN-49).
              * @enum {string}
              */
-            kind: "renuncia" | "baja";
+            kind: "renuncia" | "baja" | "vencida";
             /**
              * Occurred At
              * Format: date-time
@@ -2634,6 +2668,16 @@ export interface components {
             /** @description Datos ampliados (KAN-231). Vacío en solicitudes anteriores al formulario ampliado. */
             perfil?: components["schemas"]["ApplicationProfileOut"] | null;
             person: components["schemas"]["PersonOut"];
+            /**
+             * Plaza
+             * @description KAN-49: tras «admitida», si la persona ya aceptó la plaza (con matrícula) o falta registrarlo
+             */
+            plaza?: ("pendiente_aceptacion" | "aceptada") | null;
+            /**
+             * Plaza Plazo
+             * @description KAN-49: fecha límite para aceptar la plaza, si está pendiente
+             */
+            plaza_plazo?: string | null;
             /** Program Id */
             program_id: string;
             /** @description Nivel orientativo de la prueba del curso; apoyo a la valoración humana, nunca excluye */
@@ -4152,9 +4196,9 @@ export interface components {
             cohort_id: string;
             /**
              * Enrollment Id
-             * Format: uuid
+             * @description Vacío si la persona renunció antes de aceptar la plaza (KAN-49)
              */
-            enrollment_id: string;
+            enrollment_id: string | null;
             /**
              * Id
              * Format: uuid
@@ -4162,10 +4206,10 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez.
+             * @description renuncia: la matrícula nunca llegó a formalizarse. baja: la documentación se acreditó alguna vez. vencida: no aceptó la plaza dentro del plazo (KAN-49).
              * @enum {string}
              */
-            kind: "renuncia" | "baja";
+            kind: "renuncia" | "baja" | "vencida";
             /**
              * Occurred At
              * Format: date-time
@@ -5309,6 +5353,47 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * PlaceAcceptanceOut
+         * @description KAN-49: the place was accepted and the enrollment created, once. A retry returns the same values.
+         */
+        PlaceAcceptanceOut: {
+            /**
+             * Accepted At
+             * @description Nulo si la matrícula es anterior a la aceptación de plaza: la fecha se desconoce
+             */
+            accepted_at: string | null;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+        };
+        /**
+         * PlaceExpiryOut
+         * @description KAN-49: the deadline passed without an answer; the place was released and nobody was promoted.
+         */
+        PlaceExpiryOut: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Expired At
+             * Format: date-time
+             */
+            expired_at: string;
+        };
         /** PortfolioOut */
         PortfolioOut: {
             /** Can Edit */
@@ -6253,6 +6338,11 @@ export interface components {
          */
         SelectionPolicy: {
             /**
+             * Acceptance Days
+             * @description KAN-49: días para aceptar la plaza tras la admisión (7 por defecto). Al cambiarlo solo afecta a ofertas nuevas; vacío lo deja igual
+             */
+            acceptance_days?: number | null;
+            /**
              * Selection Quorum
              * @description Personas distintas que deben coincidir en la decisión de selección (por defecto 2)
              */
@@ -6945,7 +7035,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "renuncia" | "baja";
+            kind: "renuncia" | "baja" | "vencida";
             /**
              * Occurred At
              * Format: date-time
@@ -7911,6 +8001,119 @@ export interface operations {
                 content?: never;
             };
             /** @description Alta no activada, persona sin matrícula activa, correo no sintético o cuenta existente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_place_acceptance_api_v1_applications__application_id__place_acceptance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ya estaba aceptada: se devuelve lo existente sin duplicar nada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceAcceptanceOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceAcceptanceOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No está admitida, renunció, el plazo venció o no tiene cohorte */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_place_acceptance_expiry_api_v1_applications__application_id__place_acceptance_expiry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceExpiryOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una plaza pendiente de aceptar o el plazo aún no ha vencido */
             409: {
                 headers: {
                     [name: string]: unknown;
