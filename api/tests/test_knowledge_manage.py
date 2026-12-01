@@ -277,6 +277,12 @@ def test_a_new_document_after_a_deleted_one_gets_a_new_key(client):
     third = upload(client, teacher, data=b"Horario de tutorias: martes y jueves de 16:00 a 17:00.", file_name="tutorias.txt",
                    title="Horario de tutorías").json()["document"]
     assert third["source_key"] == "WEB3"
+    # Deleting the highest key never frees it: the audit trail still names the deleted WEB3.
+    client.post(f"/api/v1/knowledge-documents/{third['id']}/retire", headers=teacher)
+    client.delete(f"/api/v1/knowledge-documents/{third['id']}", headers=teacher)
+    fourth = upload(client, teacher, data=b"Material de apoyo: guia de estilo para los cuadernos del curso.", file_name="guia.txt",
+                    title="Guía de estilo").json()["document"]
+    assert fourth["source_key"] == "WEB4"
 
 
 # --- the corpus ingest and the web live together ---------------------------------------------------------------

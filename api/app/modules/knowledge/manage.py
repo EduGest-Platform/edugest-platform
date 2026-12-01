@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.authz import KNOWLEDGE_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION, Principal
 from app.core.errors import UserFacingError
+from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Cohort
 from app.modules.identity.models import Person
 from app.modules.knowledge.corpus import WEB_KEY_PREFIX, SourceDocument
@@ -99,7 +100,11 @@ def list_documents(db: Session, p: Principal, cohort_id: str) -> KnowledgeDocume
 
 
 def _next_web_key(db: Session) -> str:
-    numbers = [int(m.group(1)) for key in db.scalars(select(KnowledgeDocument.source_key).distinct()) if (m := _WEB_KEY.match(key))]
+    """The next WEBn. A key is never reused, not even after a delete: the audit trail keeps naming the deleted one."""
+    stored = db.scalars(select(KnowledgeDocument.source_key).distinct())
+    audited = db.scalars(select(AuditEvent.meta["source_key"].as_string())
+                         .where(AuditEvent.action.in_(("knowledge.document.uploaded", "knowledge.document.deleted"))))
+    numbers = [int(m.group(1)) for key in [*stored, *audited] if key and (m := _WEB_KEY.match(key))]
     following = max(numbers, default=0) + 1
     if following > MAX_WEB_KEYS:
         raise _conflict("too_many_documents", "Se ha alcanzado el máximo de documentos subidos desde la web.")
