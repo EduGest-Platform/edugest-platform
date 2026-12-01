@@ -22,7 +22,15 @@ await page.initScript(`(() => {
     if (path === '/api/v1/auth/me') return json({ id:'synthetic-teacher', display_name:'Docente sintético', email:'teacher@example.test', person_id:null,
       roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[] })
     if (path === '/api/v1/cohorts') return json([{id:'COH-IA',nombre:'Cohorte sintética',program_id:'IA',inicio:'2026-11-01',fin:'2027-07-01',timezone:'Europe/Madrid',can_record_attendance:true}])
-    if (path.endsWith('/competency-roster')) return json({items:[{enrollment_id:'synthetic-enrollment',display_name:'Persona sintética'}]})
+    if (path.endsWith('/competency-roster')) {
+      if (!fixture.rosterReleased) {
+        fixture.rosterPending ??= new Promise(resolve => {
+          fixture.releaseRoster = () => { fixture.rosterReleased = true; resolve() }
+        })
+        await fixture.rosterPending
+      }
+      return json({items:[{enrollment_id:'synthetic-enrollment',display_name:'Persona sintética'}]})
+    }
     if (path.endsWith('/assignments')) {
       if (method === 'GET') return json({cohort_id:'COH-IA',timezone:'Europe/Madrid',items:fixture.assignments})
       const body = await request.json()
@@ -82,13 +90,25 @@ try {
   requireCheck('Review closes the exact version the teacher saw', await page.waitText('Entrega revisada:') && await page.ev('academicFixture.reviews.length === 1 && academicFixture.reviews[0].expected_revision === 2'))
   await page.ev("document.querySelector('[role=dialog] button[aria-label=\"Cerrar\"]').click()")
   requireCheck('Teacher opens the cohort departure controls', await page.nav('Cohortes') && await page.waitText('Renuncias y bajas voluntarias'))
-  await page.set('#departure-enrollment','synthetic-enrollment')
-  await page.click('Registrar renuncia o baja')
-  await page.set('#departure-reason','Salida voluntaria sintética')
-  await page.ev("document.querySelector('[role=dialog] input[type=checkbox]').click()")
-  await page.click('Confirmar salida')
-  requireCheck('Lost departure response keeps the original reason locked', await page.waitText('No se confirmó el resultado.') && await page.ev("document.querySelector('#departure-reason').disabled"))
-  await page.click('Recuperar el resultado')
+  requireCheck('Roster is still loading when the departure panel opens',
+    await page.waitText('Cargando matrículas…') && await page.waitFor("typeof academicFixture.releaseRoster === 'function'"))
+  await page.ev('academicFixture.releaseRoster()')
+  requireCheck('Teacher selects the enrollment after the roster arrives',
+    await page.waitFor("!!document.querySelector('#departure-enrollment option[value=synthetic-enrollment]')") &&
+    await page.set('#departure-enrollment', 'synthetic-enrollment') &&
+    await page.click('Registrar renuncia o baja'))
+  const departureDialog = "document.querySelector('[role=dialog]')"
+  requireCheck('Teacher confirms the reason for the selected enrollment',
+    await page.waitFor("!!document.querySelector('#departure-reason')") &&
+    await page.set('#departure-reason', 'Salida voluntaria sintética') &&
+    await page.ev(`(() => { ${departureDialog}.querySelector('input[type=checkbox]').click(); return true })()`) &&
+    await page.click('Confirmar salida', departureDialog))
+  requireCheck('Lost departure response keeps the original reason locked',
+    await page.waitText('No se confirmó el resultado.') && await page.ev(`(() => {
+      const field = document.querySelector('#departure-reason')
+      return field?.disabled && field.value === 'Salida voluntaria sintética' && academicFixture.withdrawals === 1
+    })()`))
+  requireCheck('Teacher retries with the original reason', await page.click('Recuperar el resultado', departureDialog))
   requireCheck('Retry displays the existing departure receipt', await page.waitText('Salida confirmada: Baja voluntaria.') && await page.ev("academicFixture.withdrawals === 2 && academicFixture.departure.reason === 'Salida voluntaria sintética'"))
 } catch (error) {
   check('Academic operations journey',false,error.message)
