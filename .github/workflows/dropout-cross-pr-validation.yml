@@ -1,0 +1,80 @@
+name: Dropout cross-PR validation
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [dev]
+permissions:
+  contents: read
+jobs:
+  combined:
+    if: github.event.pull_request.number == 373
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply reviewed ingestion and dashboard changes for this run
+        run: |
+          git fetch origin 6ab9a4fcb78e943829b023df9302221b43b00fa5 bc52051199db7e9935e0aa2f517ca0521e98bbde
+          git restore --source=6ab9a4fcb78e943829b023df9302221b43b00fa5 -- api/app/modules/risk/ingest.py
+          git diff "$(git merge-base HEAD bc52051199db7e9935e0aa2f517ca0521e98bbde)" bc52051199db7e9935e0aa2f517ca0521e98bbde -- e2e/risk-pending.mjs src/gistar/views/api/ApiCohortOverview.tsx src/gistar/views/api/OverviewSupportCard.tsx | git apply --3way
+      - name: Generate the v2 score artifact
+        run: |
+          python -m pip install -r ml/requirements.txt
+          python -m ml.dropout.train --out "$RUNNER_TEMP/risk"
+          python -m ml.dropout.evaluate --artifacts "$RUNNER_TEMP/risk"
+          python -m ml.dropout.score --artifacts "$RUNNER_TEMP/risk"
+      - name: Start disposable services
+        run: |
+          DB_PASS=$(openssl rand -hex 24)
+          DEMO_PASS=$(openssl rand -hex 24)
+          echo "::add-mask::$DB_PASS"
+          echo "::add-mask::$DEMO_PASS"
+          printf 'GISTAR_DB_PASSWORD=%s\nGISTAR_DEMO_PASSWORD=%s\n' "$DB_PASS" "$DEMO_PASS" > infra/.env
+          echo "GISTAR_DEMO_PASSWORD=$DEMO_PASS" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          docker compose -f infra/compose.yaml up -d --build --wait db api web
+      - name: Import a v2 score and verify repeat ingestion
+        run: |
+          docker compose -f infra/compose.yaml cp "$RUNNER_TEMP/risk/scores.json" api:/tmp/dropout-scores.json
+          docker compose -f infra/compose.yaml exec -T api python - <<'PY'
+          import json
+          from pathlib import Path
+          from sqlalchemy import select
+          from app import models
+          from app.core.db import SessionLocal
+          from app.modules.identity.models import Person
+          from app.modules.learning.models import Enrollment
+          from app.modules.risk.ingest import store_alerts
+
+          scores = json.loads(Path("/tmp/dropout-scores.json").read_text())
+          row = next(item for item in scores["rows"] if item["status"] == "scored")
+          batch = {**scores, "rows": [row]}
+          with SessionLocal() as db:
+              enrollment = db.scalar(
+                  select(Enrollment.id).join(Person, Person.id == Enrollment.person_id)
+                  .where(Enrollment.cohort_id == "COH-IA", Enrollment.estado == "activa", Person.is_synthetic)
+                  .order_by(Enrollment.id).limit(1)
+              )
+              assert enrollment is not None
+              mapping = {row["enrollment_id"]: str(enrollment)}
+              assert store_alerts(db, batch, mapping, scores["model_version"]).created == 1
+              assert store_alerts(db, batch, mapping, scores["model_version"]).unchanged == 1
+          PY
+      - name: Verify the imported alert in teacher analytics and human review
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/risk-pending.mjs
+      - name: Print diagnostics
+        if: failure()
+        run: docker compose -f infra/compose.yaml logs --no-color --tail=80 db api web
+      - name: Remove disposable services
+        if: always()
+        run: docker compose -f infra/compose.yaml down -v
