@@ -14,6 +14,7 @@ from sqlalchemy import select, update
 from app.core.config import settings
 from app.core.db import utcnow
 from app.modules.admissions import status_view
+from app.modules.selection.external_message import external_communication
 from app.modules.admissions.models import Application, ApplicationStatusLink
 from app.modules.audit.models import AuditEvent
 from tests.conftest import ADMIN, ASPIRANTE, CAPT_IA, login, new_application
@@ -163,7 +164,8 @@ def test_the_view_shows_a_decision_without_internal_data(client, db):
     db.commit()
     body = view(client, ask(client, codigo).json()["clave_demo"]).json()
     assert [s["estado"] for s in body["pasos"]] == ["hecho"] * 5
-    assert body["apoyo"] and "equipo humano" in body["mensaje"]
+    approved = external_communication("no_admitida")
+    assert (body["mensaje"], body["apoyo"]) == (approved.message, approved.support_recommendation)
     for internal in ("nota", "puntuacion", "score", "crm", "@gistar.example"):
         assert internal not in str(body).lower()
 
@@ -179,7 +181,9 @@ def test_every_stage_maps_to_one_current_step(stage, current):
 
 def test_every_stage_has_a_public_message():
     stages = {stage for _, _, stages in status_view.STEPS for stage in stages}
-    assert stages == set(status_view.MESSAGES)
+    outcomes = {stage for stage in stages if external_communication(stage)}
+    assert set(status_view.MESSAGES).isdisjoint(outcomes)
+    assert stages == set(status_view.MESSAGES) | outcomes
 
 
 # --- Signed-in applicants ---------------------------------------------------------------------------------------------
