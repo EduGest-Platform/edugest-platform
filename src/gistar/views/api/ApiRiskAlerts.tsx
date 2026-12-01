@@ -240,7 +240,7 @@ function CohortAlerts({ cohortId, onBlockedChange }: { cohortId: string; onBlock
           {data.items.length ? <ul className="grid gap-2">
             {data.items.map(alert => <li key={alert.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
               <div><p className="font-medium">{alert.learner_name}</p>
-                <p className="text-sm text-muted">{labels[alert.review_state]} · Corte {alert.cutoff} · Evidencia sintética</p>
+                <p className="text-sm text-muted">{labels[alert.review_state]} · Corte {alert.cutoff} · {alert.status === 'abstained' ? 'Evidencia insuficiente' : alert.experimental_support_signal ? 'Señal experimental de apoyo' : 'Sin señal experimental de apoyo'}</p>
               </div>
               <Button variant="ghost" onClick={() => setSelected(alert.id)}>Revisar alerta</Button>
             </li>)}

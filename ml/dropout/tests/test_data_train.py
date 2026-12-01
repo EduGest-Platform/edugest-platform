@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
-from ml.dropout.data import FEATURES, Assessment, Attendance, Case, digest, features, generate, label, validate_splits
+from ml.dropout.data import FEATURES, Assessment, Attendance, Case, Delivery, digest, features, generate, label, validate_splits
 from ml.dropout.train import fit_baselines, matrix, predict_artifact
 
 T = datetime(2026, 1, 25, tzinfo=timezone.utc)
@@ -45,6 +45,21 @@ class DatasetTests(unittest.TestCase):
         self.assertIsNone(values["mean_competency_level"])
         late = Assessment("A", T, T + timedelta(days=1), 3)
         self.assertEqual(values, features(replace(example(), assessments=(late,)), T))
+
+    def test_delivery_features_use_only_published_due_work_and_visible_first_submissions(self):
+        due = T - timedelta(days=2)
+        published = due - timedelta(days=1)
+        deliveries = (
+            Delivery(published, due, due, due),
+            Delivery(published, due, due + timedelta(hours=1), T),
+            Delivery(published, due, due, T + timedelta(hours=1)),
+            Delivery(published, T),
+            Delivery(T + timedelta(hours=1), due),
+        )
+        self.assertIsNone(features(example(), T)["late_delivery_fraction"])
+        values = features(replace(example(), deliveries=deliveries), T)
+        self.assertEqual(values["late_delivery_fraction"], 1 / 3)
+        self.assertEqual(values["overdue_delivery_fraction"], 1 / 3)
 
     def test_label_boundaries_censoring_and_no_threshold_target(self):
         positive = replace(example(), withdrawal_at=T + timedelta(days=14), withdrawal_recorded_at=T + timedelta(days=15))
