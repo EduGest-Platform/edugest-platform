@@ -12,16 +12,13 @@ ES: tras train/evaluate, ejecutar `python -m ml.dropout.score --artifacts ml/art
 
 EN: commands above write local `scores.json` and `model-card.md`, bound to dataset/model/evaluation hashes. Only synthetic test-period fixtures are scored. The optional KAN-66 import below maps those results to synthetic demo enrollments; there is no real learner scoring. All outputs retain synthetic-only/human-review/not-validated flags. No server, role grant, automatic intervention or model promotion. The JSON prototype is not a production model. The generated card records seed, environment, target proposal, observed results/coverage, missingness location and responsible reviewers; no approval is fabricated.
 
-## KAN-65 / KAN-66 / KAN-58 — demostración de prevención del abandono
-
-1. Desde la raíz, ejecuta `python -m ml.dropout.train --out ml/artifacts/demo`, `python -m ml.dropout.evaluate --artifacts ml/artifacts/demo` y `python -m ml.dropout.score --artifacts ml/artifacts/demo`.
-2. En la base de demostración, elige una cohorte y matrículas sintéticas activas. Crea un JSON que asocie cada `enrollment_id` seleccionado de `scores.json` a un UUID distinto de matrícula de la cohorte. Esta asociación es de demostración y los datos del score pertenecen al fixture offline, no al historial académico de la matrícula de destino.
-3. Desde `api/`, con la configuración de base de datos de la demo, ejecuta `python -m scripts.import_dropout_alerts --scores ../ml/artifacts/demo/scores.json --cohort COH-IA --enrollment-map /ruta/al/mapa.json`. El importador registra señales positivas experimentales y abstenciones; descarta scores sin señal. Repetir el lote conserva la intervención y el estado de revisión. La aplicación no programa ni dispara el scoring.
-4. En **Analítica del grupo → Prevención del abandono**, el docente ve el número de alertas pendientes y el último corte pendiente. Desde ahí abre **Alertas de apoyo** de la misma cohorte para revisar las señales observadas, registrar contacto o apoyo y cerrar la alerta.
+## KAN-65 — señales de entregas en el modelo sintético
 
 El modelo sintético v2 incorpora dos fracciones sobre actividades publicadas con plazo vencido en los últimos 14 días: primer envío conocido después del plazo y ausencia de un envío conocido al corte. Las publicaciones futuras y los envíos registrados después del corte quedan fuera. Sin actividades elegibles, ambas fracciones quedan sin dato. Regenera los artefactos para comparar v2 con otros ensayos.
 
-La revisión de datos y ética de Elizabeth, la aceptación del umbral por producto y la validación funcional de KAN-187 quedan pendientes de sus responsables. El E2E contrasta una alerta generada por el scoring con el contador, el cambio de cohorte y el historial de intervención. El alcance corresponde al experimento sintético de KAN-29.
+La salida conserva el instante UTC en `cutoff_at` y expone la fecha UTC en `cutoff` para el importador de [#369](https://github.com/EduGest-Platform/edugest-platform/pull/369). En la demo, prepara un lote con las observaciones que quieras revisar y asigna explícitamente sus identificadores sintéticos a matrículas sintéticas activas. La visibilidad y el acceso a la revisión desde Analítica del grupo corresponden a [#371](https://github.com/EduGest-Platform/edugest-platform/pull/371).
+
+La revisión de datos y ética de Elizabeth, la aceptación del umbral experimental y la validación funcional de KAN-187 quedan pendientes de sus responsables.
 
 ## KAN-179 / KAN-198 — evaluation / evaluación
 

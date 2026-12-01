@@ -1,6 +1,7 @@
 """Batch scores for synthetic fixtures only. Observed signals are not causal explanations."""
 import argparse
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -22,8 +23,13 @@ def score_row(model, evaluation, row):
     for name in ("days_since_enrollment", "scheduled_day_equivalents", "unjustified_absence_days", "justified_absence_days"):
         if values[name] is not None and values[name] < 0:
             raise ValueError("Negative exposure")
+    cutoff_at = datetime.fromisoformat(row["cutoff"])
+    if cutoff_at.tzinfo is None:
+        raise ValueError("Timezone-aware cutoff required")
+    cutoff_at = cutoff_at.astimezone(timezone.utc)
     result = {"person_id": row["person_id"], "enrollment_id": row["enrollment_id"], "cohort_id": row["cohort_id"],
-              "cutoff": row["cutoff"], "model_hash": digest(model), "synthetic_only": True, "validated_for_people": False,
+              "cutoff": cutoff_at.date().isoformat(), "cutoff_at": cutoff_at.isoformat(),
+              "model_hash": digest(model), "synthetic_only": True, "validated_for_people": False,
               "human_review_only": True, "status": "abstained", "synthetic_proxy_score": None,
               "experimental_support_signal": None, "abstention_reason": None,
               "signals": [{"feature": name, "observed_value": values[name]} for name in

@@ -7,7 +7,6 @@ import { useAcademicCohorts } from './ApiCohorts'
 import { OverviewAttendanceCard } from './OverviewAttendanceCard'
 import { OverviewCompetenciesCard } from './OverviewCompetenciesCard'
 import { OverviewDeliveriesCard } from './OverviewDeliveriesCard'
-import { OverviewRiskCard } from './OverviewRiskCard'
 
 type Overview = Schemas['CohortProgressOverview']
 type OverviewState = { data: Overview } | { error: string } | null
@@ -114,17 +113,14 @@ export function ApiCohortOverview() {
                 {cohorts.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
               </select>
             </Field>
-
+            {role === 'docente' && <Button variant="ghost" onClick={() => {
+              setTeacherCohort(cohort.id)
+              navigate('alertas')
+            }}>Revisar alertas de esta cohorte</Button>}
           </div>
         )}
       </Card>
-      {cohort && !loading && !error && <>
-        <OverviewForCohort key={cohort.id} cohortId={cohort.id} />
-        {role === 'docente' && <OverviewRiskCard key={cohort.id} cohortId={cohort.id} onReview={() => {
-          setTeacherCohort(cohort.id)
-          navigate('alertas')
-        }} />}
-      </>}
+      {cohort && !loading && !error && <OverviewForCohort key={cohort.id} cohortId={cohort.id} />}
     </div>
   )
 }

@@ -16,10 +16,9 @@ await interceptWrites(page, '/risk-alerts/[^/]+/interventions$')
 await page.initScript(`(() => {
   const fetch = window.fetch.bind(window)
   window.fetch = async (input, init) => {
-    const url = new URL(input.url ?? input, location.href)
-    const path = url.pathname
+    const path = new URL(input.url ?? input, location.href).pathname
     const method = init?.method ?? input.method ?? 'GET'
-    if (method === 'GET' && path.endsWith('/COH-DATA/risk-alerts') && !url.searchParams.has('state') && !window.releaseAlertList) {
+    if (method === 'GET' && path.endsWith('/COH-DATA/risk-alerts') && !window.releaseAlertList) {
       await new Promise(resolve => { window.releaseAlertList = resolve })
     }
     return fetch(input, init)
@@ -35,12 +34,7 @@ try {
   await page.login('docente@gistar.example')
   requireCheck('The teacher can open aggregate analytics and pick a cohort',
     await page.nav('Analítica del grupo') && await page.waitText('Revisar alertas de esta cohorte') &&
-    await page.set('#overview-cohort', 'COH-IA'))
-  requireCheck('The overview shows the imported observation for the selected cohort',
-    await page.waitText('Prevención del abandono') && await page.waitText('Alertas pendientes de primera revisión: 1') &&
-    await page.waitText('Último corte pendiente:'))
-  requireCheck('Switching cohorts clears the previous count and shows unavailable alert evidence explicitly',
-    await page.set('#overview-cohort', 'COH-DATA') && await page.waitText('No hay alertas sintéticas pendientes.'))
+    await page.set('#overview-cohort', 'COH-DATA'))
   requireCheck('The alert view opens with the same authorised cohort',
     await page.click('Revisar alertas de esta cohorte') && await page.waitText('Alertas de apoyo') &&
     await page.waitText('Cargando alertas…') &&
@@ -68,8 +62,6 @@ try {
     fixtureCohortAvailable && await page.set(cohortSelector, 'COH-IA'))
   requireCheck('The teacher can review the synthetic alert', await page.waitText('Revisar alerta') &&
     await page.click('Revisar alerta') && await page.waitText('Registrar intervención'))
-  requireCheck('The imported evidence retains its model version and human review boundary',
-    await page.waitText('synthetic-dropout-v2') && await page.waitText('Asistencia sin registrar'))
   await page.ev('window.dropNextWrite = true')
   requireCheck('Commit the support note while its response is pending',
     await page.set('#risk-kind', 'support') && await page.set('#risk-note', note) &&
