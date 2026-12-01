@@ -82,11 +82,18 @@ try {
   requireCheck('Review closes the exact version the teacher saw', await page.waitText('Entrega revisada:') && await page.ev('academicFixture.reviews.length === 1 && academicFixture.reviews[0].expected_revision === 2'))
   await page.ev("document.querySelector('[role=dialog] button[aria-label=\"Cerrar\"]').click()")
   requireCheck('Teacher opens the cohort departure controls', await page.nav('Cohortes') && await page.waitText('Renuncias y bajas voluntarias'))
-  await page.set('#departure-enrollment','synthetic-enrollment')
-  await page.click('Registrar renuncia o baja')
-  await page.set('#departure-reason','Salida voluntaria sintética')
-  await page.ev("document.querySelector('[role=dialog] input[type=checkbox]').click()")
-  await page.click('Confirmar salida')
+  requireCheck('Departure roster contains the synthetic enrollment', await page.waitFor(
+    "!!document.querySelector('#departure-enrollment:not(:disabled) option[value=\"synthetic-enrollment\"]')",
+  ))
+  requireCheck('Synthetic enrollment can be selected', await page.set('#departure-enrollment', 'synthetic-enrollment'))
+  requireCheck('Departure dialog opens', await page.click('Registrar renuncia o baja'))
+  requireCheck('Departure reason can be entered', await page.set('#departure-reason', 'Salida voluntaria sintética'))
+  requireCheck('Departure confirmation can be selected', await page.ev(`(() => {
+    const confirmation = document.querySelector('[role=dialog] input[type=checkbox]')
+    confirmation?.click()
+    return confirmation?.checked === true
+  })()`))
+  requireCheck('Departure is submitted', await page.click('Confirmar salida'))
   requireCheck('Lost departure response keeps the original reason locked', await page.waitText('No se confirmó el resultado.') && await page.ev("document.querySelector('#departure-reason').disabled"))
   await page.click('Recuperar el resultado')
   requireCheck('Retry displays the existing departure receipt', await page.waitText('Salida confirmada: Baja voluntaria.') && await page.ev("academicFixture.withdrawals === 2 && academicFixture.departure.reason === 'Salida voluntaria sintética'"))
