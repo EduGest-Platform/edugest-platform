@@ -3,6 +3,7 @@ import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, inputCls } from "../../ui"
 import { VotingStatus } from "./VotingStatus"
+import { vacancyLine } from "../../withdrawal"
 
 type History = Schemas["SelectionDecisionList"]
 type Vote = Schemas["SelectionApprovalOut"]
@@ -203,6 +204,17 @@ export function ServerSelection({
           Plazas: {overview.plazas} · Ocupadas: {overview.occupied} · Libres:{" "}
           {overview.free_places}
         </p>
+      )}
+      {overview && overview.vacancies.length > 0 && (
+        <div className="text-sm">
+          <h5 className="font-medium">Plazas liberadas</h5>
+          <ul>
+            {overview.vacancies.map((notice) => (
+              <li key={`${notice.application_id}:${notice.occurred_at}`}>{vacancyLine(notice)}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted">Un aviso no promociona a nadie: ocupar la plaza es una decisión humana.</p>
+        </div>
       )}
       {alreadyVoted && (
         <p className="text-sm font-medium">

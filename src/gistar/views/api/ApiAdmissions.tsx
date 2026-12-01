@@ -25,6 +25,7 @@ import { RecruitmentInbox } from './RecruitmentInbox'
 import { RecruitmentReminders } from './RecruitmentReminders'
 import { ServerSilenceReview } from './ServerSilenceReview'
 import { ServerSelection } from './ServerSelection'
+import { ServerWithdrawal } from './ServerWithdrawal'
 import { SelectionAppointments } from './SelectionAppointments'
 import { useCalls } from './useCalls'
 import { InscriptionForm } from './InscriptionForm'
@@ -354,6 +355,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const [expanded, setExpanded] = useState(readExpanded)
   const { me } = useApiSession()
   const [selectionDirty, setSelectionDirty] = useState(false)
+  const [withdrawalDirty, setWithdrawalDirty] = useState(false)
   const [appointmentsDirty, setAppointmentsDirty] = useState(false)
   const [discussionDirty, setDiscussionDirty] = useState(false)
   const [identityDirty, setIdentityDirty] = useState(false)
@@ -425,7 +427,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const actors = [...new Set(events.map((event) => actorLabel(event.actor)))].sort((a, b) => a.localeCompare(b, 'es'))
   const visibleEvents = actorFilter ? events.filter((event) => actorLabel(event.actor) === actorFilter) : events
 
-  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty
+  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty || withdrawalDirty
     || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty
   useEffect(() => {
     onDirtyChange(dirty)
@@ -536,9 +538,11 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
               <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
             </DossierPhase>
 
-            <DossierPhase phase={phase(4)} number={5}>
+            <DossierPhase phase={phase(4)} number={5} hasDraft={withdrawalDirty}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
               <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+              <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}
+                onRecorded={() => { toast('Salida registrada'); void load(); onChanged() }} />
             </DossierPhase>
           </div>
 
