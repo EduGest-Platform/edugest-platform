@@ -100,5 +100,5 @@ Nunca se guarda el texto del documento ni el valor de un dato personal.
 ## Qué no hace todavía
 
 - En staging los vectores empiezan desactivados, hasta que la clave de Gemini esté configurada en Render.
-- No hay subida de documentos desde la web. El pipeline (`pipeline.py`) no depende de dónde vengan los documentos, así que un endpoint de subida podría reutilizarlo (visión futura).
+- La subida desde la web ya existe (KAN-63, 01/12/2026) y reutiliza este mismo pipeline: ver [Documentos del asistente desde la web](assistant-documents-web-es.md). La ingesta del corpus solo retira documentos con origen `corpus`, así que nunca toca los subidos desde la web.
 - La búsqueda, el filtro por cohorte y las respuestas con cita son la siguiente tarea (DA6, KAN-130 y KAN-151).

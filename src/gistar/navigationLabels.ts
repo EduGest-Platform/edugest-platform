@@ -22,6 +22,7 @@ export const EN_MENU = {
   cohortes: 'Cohorts',
   tablero: 'Program board',
   eventos: 'Events',
+  documentos: 'Assistant documents',
 } satisfies Record<View | 'eventos', string>
 
 export const EN_ROLES = {

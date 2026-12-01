@@ -6,7 +6,7 @@ export const API_URL: string | undefined = import.meta.env.VITE_GISTAR_API_URL?.
 export const API_MODE = !!API_URL
 
 /** Views whose data already comes from the API in API mode (increment F1). */
-export const API_VIEWS = new Set(['inscripcion', 'candidatura', 'candidaturas', 'auditoria', 'cohortes', 'asistencia', 'asistente', 'progreso', 'analitica', 'entregas', 'dashboard', 'competencias', 'rubricas', 'alertas', 'tablero', 'programas', 'accesos'])
+export const API_VIEWS = new Set(['inscripcion', 'candidatura', 'candidaturas', 'auditoria', 'cohortes', 'asistencia', 'asistente', 'progreso', 'analitica', 'entregas', 'dashboard', 'competencias', 'rubricas', 'alertas', 'tablero', 'programas', 'accesos', 'documentos'])
 
 export type DataSource = 'api' | 'local'
 
@@ -20,5 +20,7 @@ export function dataSourceFor(view: string, apiMode: boolean = API_MODE, role?: 
   if ((view === 'competencias' || view === 'rubricas') && role !== 'docente' && role !== 'admin') return 'local'
   if (view === 'alertas' && role !== 'docente') return 'local'
   if ((view === 'programas' || view === 'accesos') && role !== 'admin' && role !== 'coordinacion') return 'local'
+  // KAN-63 (T60): assistant documents exist only with the server; coders and admissions never get the screen.
+  if (view === 'documentos' && role !== 'docente' && role !== 'coordinacion' && role !== 'admin') return 'local'
   return 'api'
 }

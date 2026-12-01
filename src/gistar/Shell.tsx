@@ -57,6 +57,8 @@ const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   candidatura: MyApplication,
   candidaturas: Applications,
   cohortes: Coordination,
+  // KAN-63: assistant documents exist only with the server; the local prototype shows its home instead.
+  documentos: Dashboard,
 }
 
 function Logo() {
