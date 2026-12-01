@@ -8,7 +8,7 @@ Este documento reúne en un solo sitio cómo se usa la IA en EduGest, dónde dec
 
 ## 1. Por qué hace falta cuidado especial
 
-EduGest ayuda en la admisión y en el seguimiento académico. El Reglamento de IA de la UE considera de **alto riesgo** los sistemas de IA usados en educación para decidir el acceso o la admisión, evaluar resultados de aprendizaje o vigilar a estudiantes (anexo III, punto 3). Aunque este proyecto es una prueba de concepto, lo diseñamos con ese nivel de exigencia:
+EduGest ayuda en la admisión y en el seguimiento académico. El Reglamento de IA de la UE considera de **alto riesgo** los sistemas de IA usados en educación para decidir el acceso o la admisión, evaluar resultados de aprendizaje, evaluar el nivel educativo que recibirá o al que podrá acceder una persona, y vigilar y detectar comportamientos prohibidos durante los exámenes (anexo III, punto 3). EduGest toca los dos primeros: la admisión y el seguimiento académico. Aunque este proyecto es una prueba de concepto, lo diseñamos con ese nivel de exigencia:
 
 - **La IA nunca decide sobre una persona.** Admisión, exclusión, baja o nota las decide siempre una persona, y queda registrado (constitución, D.5).
 - **Solo datos sintéticos**, también en las demos (C.1).

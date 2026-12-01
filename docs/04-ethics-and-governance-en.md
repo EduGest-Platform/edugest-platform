@@ -8,7 +8,7 @@ This document gathers in one place how EduGest uses AI, where we decided **not**
 
 ## 1. Why special care is needed
 
-EduGest supports admissions and academic follow-up. The EU AI Act treats as **high risk** the AI systems used in education to decide access or admission, evaluate learning outcomes or monitor students (Annex III, point 3). Although this project is a proof of concept, we designed it to that standard:
+EduGest supports admissions and academic follow-up. The EU AI Act treats as **high risk** the AI systems used in education to decide access or admission, evaluate learning outcomes, assess the level of education a person will receive or be able to access, and monitor and detect prohibited behaviour during tests (Annex III, point 3). EduGest touches the first two: admission and academic follow-up. Although this project is a proof of concept, we designed it to that standard:
 
 - **AI never decides about a person.** Admission, exclusion, withdrawal or grades are always decided by a person, and it is recorded (constitution, D.5).
 - **Synthetic data only**, demos included (C.1).

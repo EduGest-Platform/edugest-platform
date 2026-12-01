@@ -147,7 +147,7 @@ Por qué se eligió así:
 - **Los controles de seguridad están en el servidor y se prueban sin IA.** El ámbito, la comprobación de citas y el filtro de datos personales son código propio con tests deterministas (`FakeChat`), sin depender de un framework.
 - **Los pasos no cambian:** no hay decisiones autónomas que justifiquen un grafo con estado. Un orquestador propio es más corto y más fácil de auditar.
 - **Menos dependencias** en una API con 512 MB de memoria en Render.
-- **No es multi-agente a propósito.** Hay dos papeles de IA (interpretar y redactar), herramientas deterministas y un control final. En educación, la IA que evalúa o decide sobre personas es de alto riesgo (Reglamento de IA de la UE, anexo III, punto 3): no se da autonomía a ningún agente.
+- **No es multi-agente a propósito.** Hay dos papeles de IA (interpretar y redactar), herramientas deterministas y un control final. En educación, la IA que decide la admisión o evalúa resultados de aprendizaje es de alto riesgo (Reglamento de IA de la UE, anexo III, punto 3): no se da autonomía a ningún agente.
 
 Si el proyecto creciera con decisiones condicionales entre varios agentes, LangGraph volvería a ser una buena opción, y los pasos actuales se convertirían en nodos sin cambiar su lógica.
 

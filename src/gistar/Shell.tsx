@@ -233,7 +233,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           <Screen />
           <p lang={appearance.language} className="mt-10 border-t border-line pt-5 text-xs text-muted">
             {API_MODE
-              ? (en ? 'Server mode. The API handles sign-in, scoped permissions, applications, records, audits and document queries. Synthetic data. The assistant cites sources and makes no automatic decisions.' : 'Modo servidor: autenticación, permisos por rol y ámbito, inscripción, expedientes, auditoría y consultas documentales los gestiona la API. Datos sintéticos; asistente extractivo con citas, sin decisiones automáticas.')
+              ? (en ? 'Server mode. The API handles sign-in, scoped permissions, applications, records, audits and document queries. Synthetic data. The assistant cites sources and makes no automatic decisions.' : 'Modo servidor: autenticación, permisos por rol y ámbito, inscripción, expedientes, auditoría y consultas documentales los gestiona la API. Datos sintéticos; el asistente responde con sus fuentes citadas, sin decisiones automáticas.')
               : (en ? 'Prototype with synthetic data. Permissions apply to the interface only. No authentication, AI, email or external services.' : 'Prototipo funcional con datos sintéticos. Los permisos son solo de interfaz; no hay autenticación, IA, correo ni servicios externos.')}
           </p>
         </main>
