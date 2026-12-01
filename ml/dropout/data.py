@@ -2,14 +2,15 @@
 import hashlib
 import json
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
-PROTOCOL = "synthetic-dropout-v1"
+PROTOCOL = "synthetic-dropout-v2"
 FEATURES = (
     "days_since_enrollment", "scheduled_day_equivalents", "unjustified_absence_days", "justified_absence_days",
     "attendance_unknown_fraction", "unjustified_absence_rate", "absence_rule_signal",
     "assessed_competency_fraction", "mean_competency_level", "competency_missing_fraction",
+    "late_delivery_fraction", "overdue_delivery_fraction",
 )
 
 
@@ -40,6 +41,14 @@ class Assessment:
 
 
 @dataclass(frozen=True)
+class Delivery:
+    published_at: datetime
+    due_at: datetime
+    first_submitted_at: datetime | None = None
+    submission_recorded_at: datetime | None = None
+
+
+@dataclass(frozen=True)
 class Case:
     person_id: str
     cohort_id: str
@@ -52,6 +61,7 @@ class Case:
     withdrawal_recorded_at: datetime | None = None
     confirmed: bool = True
     competing_at: datetime | None = None
+    deliveries: tuple[Delivery, ...] = ()
 
 
 def features(case, cutoff):
@@ -89,10 +99,23 @@ def features(case, cutoff):
             latest[assessment.competency] = assessment.level
     denominator = len(set(case.competencies))
     assessed = len(latest) / denominator if denominator else None
+    due_deliveries = [delivery for delivery in case.deliveries
+                      if delivery.published_at <= cutoff and max(case.started_at, cutoff - timedelta(days=14)) <= delivery.due_at < cutoff]
+    visible_submissions = [
+        delivery.first_submitted_at if delivery.first_submitted_at is not None
+        and delivery.submission_recorded_at is not None
+        and delivery.first_submitted_at <= cutoff and delivery.submission_recorded_at <= cutoff else None
+        for delivery in due_deliveries
+    ]
+    n_due = len(due_deliveries)
+    late = sum(submitted_at is not None and submitted_at > delivery.due_at
+               for delivery, submitted_at in zip(due_deliveries, visible_submissions))
+    overdue = visible_submissions.count(None)
     return dict(zip(FEATURES, (
         (cutoff.date() - case.started_at.date()).days, exposure, unjustified, justified,
         unknown / exposure if exposure else None, unjustified / exposure if exposure else None, rule,
         assessed, sum(latest.values()) / len(latest) if latest else None, 1 - assessed if assessed is not None else None,
+        late / n_due if n_due else None, overdue / n_due if n_due else None,
     )))
 
 
@@ -132,6 +155,16 @@ def generate(seed=42, people=300):
                     base + timedelta(days=35 if rng.random() > .1 else 8), withdrawal,
                     withdrawal + timedelta(days=2) if withdrawal else None,
                     competing_at=base + timedelta(days=10) if rng.random() < .04 else None)
+        delivery_rng = random.Random(f"{seed}:{person}:deliveries")
+        deliveries = []
+        for day in (-12, -6, -1, 5):
+            due = base + timedelta(days=day)
+            draw = delivery_rng.random()
+            submitted = (None if draw < .1 + .3 * latent else
+                         due + timedelta(days=2) if draw < .25 + .45 * latent else due - timedelta(days=1))
+            deliveries.append(Delivery(due - timedelta(days=3), due, submitted,
+                                       submitted + timedelta(days=delivery_rng.choice([0, 0, 1])) if submitted else None))
+        case = replace(case, deliveries=tuple(deliveries))
         for offset in (0, 7):
             cutoff = base + timedelta(days=offset)
             target, status = label(case, cutoff)

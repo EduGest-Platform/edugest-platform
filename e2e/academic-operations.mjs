@@ -22,7 +22,11 @@ await page.initScript(`(() => {
     if (path === '/api/v1/auth/me') return json({ id:'synthetic-teacher', display_name:'Docente sintético', email:'teacher@example.test', person_id:null,
       roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[] })
     if (path === '/api/v1/cohorts') return json([{id:'COH-IA',nombre:'Cohorte sintética',program_id:'IA',inicio:'2026-11-01',fin:'2027-07-01',timezone:'Europe/Madrid',can_record_attendance:true}])
-    if (path.endsWith('/competency-roster')) return json({items:[{enrollment_id:'synthetic-enrollment',display_name:'Persona sintética'}]})
+    if (path.endsWith('/competency-roster')) {
+      fixture.rosterPending ??= new Promise(resolve => { fixture.releaseRoster = resolve })
+      await fixture.rosterPending
+      return json({items:[{enrollment_id:'synthetic-enrollment',display_name:'Persona sintética'}]})
+    }
     if (path.endsWith('/assignments')) {
       if (method === 'GET') return json({cohort_id:'COH-IA',timezone:'Europe/Madrid',items:fixture.assignments})
       const body = await request.json()
@@ -82,11 +86,22 @@ try {
   requireCheck('Review closes the exact version the teacher saw', await page.waitText('Entrega revisada:') && await page.ev('academicFixture.reviews.length === 1 && academicFixture.reviews[0].expected_revision === 2'))
   await page.ev("document.querySelector('[role=dialog] button[aria-label=\"Cerrar\"]').click()")
   requireCheck('Teacher opens the cohort departure controls', await page.nav('Cohortes') && await page.waitText('Renuncias y bajas voluntarias'))
-  await page.set('#departure-enrollment','synthetic-enrollment')
-  await page.click('Registrar renuncia o baja')
-  await page.set('#departure-reason','Salida voluntaria sintética')
-  await page.ev("document.querySelector('[role=dialog] input[type=checkbox]').click()")
-  await page.click('Confirmar salida')
+  requireCheck('The roster is still loading before an enrollment can be selected',
+    await page.waitText('Cargando matrículas…') && await page.waitFor("typeof academicFixture.releaseRoster === 'function'") &&
+    await page.ev("!document.querySelector('#departure-enrollment')"))
+  await page.ev('academicFixture.releaseRoster()')
+  requireCheck('Departure roster contains the synthetic enrollment', await page.waitFor(
+    "!!document.querySelector('#departure-enrollment:not(:disabled) option[value=\"synthetic-enrollment\"]')",
+  ))
+  requireCheck('Synthetic enrollment can be selected', await page.set('#departure-enrollment', 'synthetic-enrollment'))
+  requireCheck('Departure dialog opens', await page.click('Registrar renuncia o baja'))
+  requireCheck('Departure reason can be entered', await page.set('#departure-reason', 'Salida voluntaria sintética'))
+  requireCheck('Departure confirmation can be selected', await page.ev(`(() => {
+    const confirmation = document.querySelector('[role=dialog] input[type=checkbox]')
+    confirmation?.click()
+    return confirmation?.checked === true
+  })()`))
+  requireCheck('Departure is submitted', await page.click('Confirmar salida'))
   requireCheck('Lost departure response keeps the original reason locked', await page.waitText('No se confirmó el resultado.') && await page.ev("document.querySelector('#departure-reason').disabled"))
   await page.click('Recuperar el resultado')
   requireCheck('Retry displays the existing departure receipt', await page.waitText('Salida confirmada: Baja voluntaria.') && await page.ev("academicFixture.withdrawals === 2 && academicFixture.departure.reason === 'Salida voluntaria sintética'"))
