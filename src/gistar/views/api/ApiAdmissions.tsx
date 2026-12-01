@@ -13,6 +13,8 @@ import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
 import { LearnerAccountPanel } from './LearnerAccountPanel'
+import { AdmissionWithdrawalPanel } from './AdmissionWithdrawalPanel'
+import { canRecordWithdrawal } from '../../admissionWithdrawal'
 import { DossierPhase, DossierProgress } from './DossierPhase'
 import { BoardView } from './BoardView'
 import { ObservationsPanel } from './ObservationsPanel'
@@ -539,6 +541,9 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
             <DossierPhase phase={phase(4)} number={5}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
               <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+              {canRecordWithdrawal(roles, d.stage) && (
+                <AdmissionWithdrawalPanel key={`withdrawal:${d.id}`} target={{ applicationId: d.id }} onDone={() => { void load(); onChanged() }} />
+              )}
             </DossierPhase>
           </div>
 

@@ -64,6 +64,7 @@ def list_feedback_queue(p: CurrentPrincipal, db: DB, cohort_id: str, limit: int 
             has_check_results=bool((submission.check_results or {}).get("total")),
             latest_status=status, latest_revision=revision,
             latest_results_current=None if status is None else (results or {}) == (submission.check_results or {}),
+            reviewed_at=submission.reviewed_at,
         ))
 
     audit.record(db, p, "feedback.queue_viewed", "cohort", cohort_id, offset=offset, limit=limit)

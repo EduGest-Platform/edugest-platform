@@ -3,6 +3,7 @@ import { api, errorMessage, type Schemas } from '../../../shared/api/client'
 import { humanize } from '../../config'
 import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
 import { useAcademicCohorts, type AcademicCohort } from './ApiCohorts'
+import { AdmissionWithdrawalPanel } from './AdmissionWithdrawalPanel'
 import { CompetencyFrameworkEditor } from './CompetencyFrameworkEditor'
 
 type Framework = Schemas['FrameworkOut']
@@ -309,6 +310,7 @@ function CompetencyWorkspace({ cohort, cohorts, onSelectCohort }: {
           {learner && <LearnerAssessments key={learner.enrollment_id} learner={learner} learnerLabel={learner.label}
             framework={data.assigned} evidence={evidence} onEvidenceChange={setEvidence} busy={assessmentSaving}
             onBusyChange={setAssessmentSaving} frameworkLocked={frameworkLocked} />}
+          {learner && <AdmissionWithdrawalPanel key={`withdrawal:${learner.enrollment_id}`} target={{ enrollmentId: learner.enrollment_id }} onDone={reload} />}
         </div>
       </Card>}
     </>

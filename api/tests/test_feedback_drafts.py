@@ -213,3 +213,18 @@ def test_review_queue_reports_latest_feedback_and_its_submission_revision(client
                              headers=case.coder, json={"portfolio_url": PRIVATE_URL + "-v2"})
     assert resubmitted.status_code == 200, resubmitted.text
     check_metadata("approved", case.revision, case.revision + 1)
+
+
+def test_review_queue_says_which_submissions_are_already_reviewed(client, case):
+    """KAN-284: the screen hides «Marcar como revisada» once the teaching team has reviewed that version."""
+    url = f"/api/v1/cohorts/{COHORT}/feedback-queue"
+
+    def entry():
+        items = client.get(url, headers=case.teacher).json()["items"]
+        return next(item for item in items if item["submission_id"] == case.submission_id)
+
+    assert entry()["reviewed_at"] is None
+    reviewed = client.post(f"/api/v1/submissions/{case.submission_id}/review", headers=case.teacher,
+                           json={"expected_revision": entry()["revision"]})
+    assert reviewed.status_code == 200, reviewed.text
+    assert entry()["reviewed_at"] is not None

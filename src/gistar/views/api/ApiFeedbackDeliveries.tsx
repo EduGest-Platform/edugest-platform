@@ -5,7 +5,9 @@ import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
 import { useAcademicCohorts } from './ApiCohorts'
 import { ApiLearnerDeliveries } from './ApiLearnerDeliveries'
 import { describesResults } from './FeedbackCheckResults'
+import { CohortAssignments } from './CohortAssignments'
 import { FeedbackReviewModal } from './FeedbackReviewModal'
+import { MarkReviewedButton } from './MarkReviewedButton'
 
 const PAGE_SIZE = 25
 
@@ -66,7 +68,10 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
               <p className="font-medium">{item.assignment_title} · {item.learner_name}</p>
               <p className="text-sm text-muted">Revisión {item.revision}{!item.has_check_results && ' · Sin resultados de tests'} · {feedbackLabel(item)}</p>
             </div>
-            <Button variant="ghost" onClick={() => setSelected(item)}>Revisar feedback</Button>
+            <div className="flex flex-wrap items-start gap-2">
+              <Button variant="ghost" onClick={() => setSelected(item)}>Revisar feedback</Button>
+              <MarkReviewedButton key={`${item.submission_id}:${item.revision}`} submissionId={item.submission_id} revision={item.revision} reviewed={!!item.reviewed_at} />
+            </div>
           </li>)}
         </ul>
         {(offset > 0 || offset + PAGE_SIZE < data.total) && <nav aria-label="Páginas de entregas" className="mt-3 flex gap-2">
@@ -86,7 +91,7 @@ function TeacherDeliveryFeedback() {
   const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
   return (
     <div className="grid gap-4">
-      <PageTitle title="Entregas y feedback" sub="Genera, revisa y publica feedback de las entregas de tu cohorte." />
+      <PageTitle title="Entregas y feedback" sub="Crea actividades, revisa las entregas y publica su feedback." />
       {loading && <p role="status">Cargando cohortes…</p>}
       {error && <><Notice tone="warning" live="assertive">{error}</Notice><Button onClick={retry}>Volver a cargar</Button></>}
       {!loading && !error && !cohort && <p>No hay cohortes disponibles en tu ámbito.</p>}
@@ -98,6 +103,7 @@ function TeacherDeliveryFeedback() {
             </select>
           </Field>
         </Card>
+        <CohortAssignments key={`assignments:${cohort.id}`} cohortId={cohort.id} />
         <FeedbackQueue key={cohort.id} cohortId={cohort.id} onBlockedChange={setBlocked} />
       </>}
     </div>

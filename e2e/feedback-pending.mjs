@@ -36,7 +36,9 @@ await page.initScript(`(() => {
 })()`)
 const dialog = "document.querySelector('[role=dialog]')"
 const title = 'Entrega sintética para recuperar feedback ' + crypto.randomUUID().slice(0, 8)
-const submissionRow = `Array.from(document.querySelectorAll('main li')).find(row => row.textContent.includes(${JSON.stringify(title)}))`
+// The activity list (KAN-284) also shows the title: the submission row is the one with the review button.
+const submissionRow = `Array.from(document.querySelectorAll('main li')).find(row => row.textContent.includes(${JSON.stringify(title)})
+  && Array.from(row.querySelectorAll('button')).some(button => button.textContent === 'Revisar feedback'))`
 const feedbackNote = 'Nota sintética del docente.'
 const learnerCard = `Array.from(document.querySelectorAll('main section')).find(card =>
   card.querySelector('h2')?.textContent === ${JSON.stringify(title)})`
