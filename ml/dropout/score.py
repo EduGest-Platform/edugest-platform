@@ -15,7 +15,8 @@ def score_row(model, evaluation, row):
     values = row["features"]
     if set(values) != set(FEATURES) or any(value is not None and not np.isfinite(value) for value in values.values()):
         raise ValueError("Invalid feature contract")
-    for name in ("attendance_unknown_fraction", "unjustified_absence_rate", "assessed_competency_fraction", "competency_missing_fraction"):
+    for name in ("attendance_unknown_fraction", "unjustified_absence_rate", "assessed_competency_fraction",
+                 "competency_missing_fraction", "late_delivery_fraction", "overdue_delivery_fraction"):
         if values[name] is not None and not 0 <= values[name] <= 1:
             raise ValueError("Fraction outside [0,1]")
     for name in ("days_since_enrollment", "scheduled_day_equivalents", "unjustified_absence_days", "justified_absence_days"):
@@ -52,12 +53,12 @@ def score_dataset(dataset, model, evaluation):
     if digest(dataset) != model["dataset_hash"] or digest(model) != evaluation["model_hash"] or digest(dataset) != evaluation["dataset_hash"]:
         raise ValueError("Dataset/model/evaluation provenance mismatch")
     return {"synthetic_only": True, "human_review_only": True, "validated_for_people": False,
-            "threshold_accepted_by_po": False, "model_hash": digest(model),
+            "threshold_accepted_by_po": False, "model_hash": digest(model), "model_version": dataset["protocol"],
             "rows": [score_row(model, evaluation, row) for row in dataset["rows"] if row["split"] == "test"]}
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Offline synthetic scoring; never generates persisted learner alerts")
+    parser = argparse.ArgumentParser(description="Offline synthetic scoring; writes an artifact for optional demo import")
     parser.add_argument("--artifacts", required=True)
     args = parser.parse_args()
     root = Path(args.artifacts)

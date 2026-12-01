@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import func, select
 
 from app.modules.audit.models import AuditEvent
@@ -93,3 +94,48 @@ def test_denied_closure_leaves_no_intervention_or_enrollment_change(client, db):
     assert alert.review_state == "pending"
     assert enrollment.estado == initial_enrollment_state
     assert db.scalar(select(func.count()).select_from(Intervention)) == 0
+
+
+def test_scoring_import_is_synthetic_scoped_and_preserves_review_on_retry(client, db):
+    from app.modules.risk.models import RiskAlert
+    from scripts.import_dropout_alerts import EXPERIMENTAL_FLAGS, SIGNALS, import_alerts
+
+    enrollment = db.scalar(select(Enrollment).where(Enrollment.cohort_id == "COH-IA", Enrollment.estado == "activa"))
+    source = "synthetic-person-00001-enrollment"
+    batch = {
+        **EXPERIMENTAL_FLAGS, "model_version": "synthetic-dropout-v2", "model_hash": "a" * 64,
+        "rows": [{
+            **EXPERIMENTAL_FLAGS, "model_hash": "a" * 64, "enrollment_id": source,
+            "person_id": "synthetic-person-00001", "cohort_id": "synthetic-test-1",
+            "cutoff": "2026-07-25T00:00:00+00:00", "status": "scored", "synthetic_proxy_score": .8,
+            "experimental_support_signal": True, "abstention_reason": None,
+            "signals": [{"feature": signal, "observed_value": None} for signal in SIGNALS],
+        }],
+    }
+    mapping = {source: enrollment.id}
+    with pytest.raises(ValueError, match="active synthetic enrollment"):
+        import_alerts(db, batch, "COH-DATA", mapping)
+    db.get(Person, enrollment.person_id).is_synthetic = False
+    db.flush()
+    with pytest.raises(ValueError, match="active synthetic enrollment"):
+        import_alerts(db, batch, "COH-IA", mapping)
+    db.get(Person, enrollment.person_id).is_synthetic = True
+    db.flush()
+    with pytest.raises(ValueError, match="synthetic evidence"):
+        import_alerts(db, {**batch, "validated_for_people": True}, "COH-IA", mapping)
+
+    assert import_alerts(db, batch, "COH-IA", mapping) == 1
+    db.commit()
+    teacher = login(client, DOCENTE)
+    response = client.get(PATH, headers=teacher, params={"state": "pending", "limit": 1})
+    assert response.status_code == 200 and response.json()["total"] == 1
+    [alert] = response.json()["items"]
+    assert alert["model_version"] == "synthetic-dropout-v2"
+    assert alert["experimental_support_signal"] is True
+    assert client.post(f"{PATH}/{alert['id']}/interventions", headers=teacher, json={
+        "kind": "closure", "note": "Cierre sintético", "expected_state": "pending",
+    }).status_code == 201
+    assert import_alerts(db, batch, "COH-IA", mapping) == 0
+    db.commit()
+    assert db.scalar(select(func.count()).select_from(RiskAlert)) == 1
+    assert client.get(PATH, headers=teacher, params={"state": "pending"}).json()["total"] == 0
