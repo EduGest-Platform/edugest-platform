@@ -36,7 +36,7 @@ await page.initScript(`(() => {
 })()`)
 const dialog = "document.querySelector('[role=dialog]')"
 const title = 'Entrega sintética para recuperar feedback ' + crypto.randomUUID().slice(0, 8)
-const submissionRow = `Array.from(document.querySelectorAll('main li')).find(row => row.textContent.includes(${JSON.stringify(title)}))`
+const submissionRow = `Array.from(document.querySelectorAll('[data-feedback-queue] > li')).find(row => row.textContent.includes(${JSON.stringify(title)}))`
 const feedbackNote = 'Nota sintética del docente.'
 const learnerCard = `Array.from(document.querySelectorAll('main section')).find(card =>
   card.querySelector('h2')?.textContent === ${JSON.stringify(title)})`
