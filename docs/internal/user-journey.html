@@ -256,7 +256,7 @@
         <a href="#etapas-detalladas">Etapas explicadas</a>
         <a href="#diagramas">Diagramas de flujo</a>
         <a href="#traspasos">Traspasos y bloqueos</a>
-        <a href="./user-manual.html">Manual paso a paso</a>
+        <a href="../../public/user-manual.html">Manual paso a paso</a>
       </nav>
       <section id="recorrido">
         <h2>Recorrido principal</h2>
@@ -283,14 +283,14 @@
             <p>
               Selección y Coordinación pueden registrar su decisión en el
               servidor dentro de su ámbito. La admisión definitiva requiere
-              el quórum configurado.
+              el quórum configurado. Coordinación consulta y vota dentro de su ámbito durante la selección.
             </p>
           </li>
           <li>
             <span class="number">04</span>
             <p class="role">Coder / alumnado</p>
             <h3>Formación</h3>
-            <p>Consultar calendario, entregas y progreso.</p>
+            <p>Consultar entregas y progreso de la cohorte. El calendario unificado queda fuera del ensayo con API.</p>
           </li>
           <li>
             <span class="number">05</span>
@@ -338,9 +338,9 @@
                 la alternativa del <a href="#flow-outcomes-title">diagrama de resultados</a>.</p>
             </div></li>
             <li><div class="flow-node"><span class="flow-kind">Solo la ruta de admisión con matrícula activa</span>
-              <strong>Comprobar el acceso al contexto académico</strong>
-              <p>El alumnado accede con su cuenta y comprueba la cohorte. Espera y no admisión
-                no pasan automáticamente a este punto.</p>
+              <strong>Registrar la aceptación de plaza y completar el alta como coder</strong>
+              <p>Selección o Administración confirma la aceptación y luego habilita el alta.
+                El alumnado comprueba su matrícula en la cohorte al entrar con su cuenta.</p>
             </div></li>
             <li><div class="flow-node"><span class="flow-kind">Alumnado y docente</span>
               <strong>Entregar evidencias, registrar asistencia y revisar el progreso</strong>
@@ -363,9 +363,9 @@
           </div>
           <ul class="flow-branches" aria-label="Resultados alternativos de selección">
             <li><div class="flow-node flow-end"><span class="flow-kind">Salida: admisión</span>
-              <strong>Comprobar matrícula activa y cohorte</strong>
-              <p>La versión actual crea la matrícula al aplicar la admisión. Si el vínculo
-                está disponible para la cuenta, continuar hacia formación.</p>
+              <strong>Admitida → Pendiente de aceptación → Plaza aceptada → Alta como coder</strong>
+              <p>La persona confirma su plaza con el equipo. Selección o Administración registra
+                la aceptación y, después, puede dar de alta a la persona como coder.</p>
               <p>Si no aparece, consultar al equipo autorizado antes de repetir el alta.</p>
               <p><a href="#flow-overview-title">Continuar por la ruta académica</a>.</p>
             </div></li>
@@ -382,8 +382,7 @@
               <p>Utilizar el canal indicado por la institución para aclaraciones.</p>
             </div></li>
           </ul>
-          <p class="note">La formalización posterior de matrícula como paso independiente
-            sigue pendiente. No se representa como una pantalla ya disponible.</p>
+          <p class="note">La acreditación de la documentación es una comprobación separada en la matrícula.</p>
         </figure>
         <figure class="flowchart" aria-labelledby="flow-recovery-title">
           <figcaption id="flow-recovery-title">3. Qué hacer después de guardar o enviar</figcaption>
@@ -416,7 +415,7 @@
             </div></li>
           </ul>
           <p>No todas las pantallas conservan borradores ni ofrecen la misma recuperación.
-            Consulta <a href="./user-manual.html#resultados">confirmaciones, errores y recuperación</a>
+            Consulta <a href="../../public/user-manual.html#resultados">confirmaciones, errores y recuperación</a>
             en el manual para entender las precauciones.</p>
         </figure>
         <a href="#recorrido">Volver al recorrido principal</a>
@@ -426,7 +425,7 @@
         <p>Este mapa explica la experiencia de principio a fin. No es una lista que
           deba completar una sola persona: cada etapa tiene responsables y permisos
           diferentes. Para las instrucciones de pantalla utiliza el
-          <a href="./user-manual.html">manual de usuario</a>. Las acciones concretas
+          <a href="../../public/user-manual.html">manual de usuario</a>. Las acciones concretas
           dependen del estado del expediente y de la configuración disponible.</p>
         <article>
           <h3>1. Entender la convocatoria y presentar la candidatura</h3>
@@ -488,9 +487,9 @@
             matrículas que tiene asignados. Si no aparece el contexto académico, se
             comprueba la cuenta, el vínculo y el estado por el canal autorizado, sin
             compartir credenciales ni crear otra candidatura como solución.</p>
-          <p><strong>Límite actual:</strong> aplicar la admisión crea el registro de
-            matrícula en la versión actual. La formalización posterior independiente
-            sigue pendiente; no se describe aquí como una pantalla disponible.</p>
+          <p><strong>Aceptación de plaza:</strong> al aplicarse la admisión, el expediente queda
+            pendiente de aceptación. Selección o Administración registra la confirmación con fecha y puede
+            completar el alta como coder. Si la persona desiste, el equipo registra la renuncia con motivo.</p>
         </article>
         <article>
           <h3>5. Aprender, entregar evidencias y recibir seguimiento</h3>
@@ -571,9 +570,8 @@
               sin consumir una segunda plaza.
             </p>
             <p>
-              <strong>Pendiente de implementación:</strong> la versión actual
-              crea el registro de matrícula al aplicar la admisión. La
-              formalización posterior como paso independiente sigue pendiente.
+              <strong>En modo servidor:</strong> el alta como coder se habilita tras registrar la
+              aceptación. En el ensayo se comprueba la matrícula vinculada al mismo expediente.
             </p>
           </article>
           <article>
@@ -615,7 +613,7 @@
           </li>
           <li>
             <h3>Coder / alumnado</h3>
-            <p>Progreso, entregas y calendario</p>
+            <p>Progreso y entregas de la matrícula propia</p>
           </li>
           <li>
             <h3>Aspirante</h3>
@@ -631,7 +629,7 @@
           </li>
           <li>
             <h3>Coordinación</h3>
-            <p>Cohortes y calendario</p>
+            <p>Cohortes, seguimiento y voto de selección en su ámbito</p>
           </li>
         </ul>
       </section>
@@ -668,9 +666,9 @@
           <article>
             <h3>Coder / alumnado</h3>
             <ol>
-              <li>Consultar calendario y actividades</li>
+              <li>Consultar actividades y plazos de la cohorte</li>
               <li>Entregar evidencias y consultar progreso</li>
-              <li>Propuesta: consultar feedback publicado</li>
+              <li>Consultar el feedback publicado</li>
             </ol>
           </article>
           <article>
@@ -714,21 +712,18 @@
                 Consultar cohortes y los indicadores agregados disponibles
               </li>
               <li>
-                El servidor autoriza las decisiones de preselección y selección
-                dentro de su ámbito
+                En el flujo de selección, consultar candidaturas del ámbito y emitir un voto
               </li>
               <li>
-                El menú de Coordinación carece de Candidaturas. Consulta con la
-                responsable de producto el canal operativo para participar en la
-                decisión.
+                Comprobar el quórum humano. La consulta y el voto no autorizan la edición
+                ni el avance del expediente desde este flujo.
               </li>
             </ol>
           </article>
         </div>
       </section>
       <footer>
-        Prototipo KAN-279 · Sin datos personales ni operaciones sobre el
-        sistema.
+        Referencia interna del ensayo KAN-279 · Datos sintéticos · Sin operaciones sobre el sistema.
       </footer>
     </main>
   </body>

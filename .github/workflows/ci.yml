@@ -114,6 +114,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - run: pnpm build
+      - name: Keep the internal journey out of the web build (KAN-279)
+        run: |
+          test -s docs/internal/user-journey.html
+          test -s dist/user-manual.html
+          test -z "$(find dist -name user-journey.html -print -quit)"
       - name: Withdrawal refresh preserves the selection draft (synthetic browser fixture)
         run: |
           VITE_GISTAR_API_URL=http://127.0.0.1:8897 node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 8897 > "$RUNNER_TEMP/withdrawal-fixture.log" 2>&1 &
