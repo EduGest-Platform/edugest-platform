@@ -1,6 +1,6 @@
 # ADR-0005 · AI assistant technology stack
 
-**Status:** proposed · **Date:** 2026-11-18 (first version: 2026-11-17) · **Owner:** David Rojas · **Jira:** KAN-64, KAN-94, KAN-113 (DA1)
+**Status:** accepted and implemented, with the updates at the end · **Date:** 2026-11-18 (first version: 2026-11-17; updated on 2026-11-30 and 2026-12-01) · **Owner:** David Rojas · **Jira:** KAN-64, KAN-94, KAN-113 (DA1)
 
 Spanish version: `0005-stack-ia-asistente-es.md`.
 
@@ -27,9 +27,9 @@ Requirements that shape the decision:
 | Vector store | PostgreSQL with pgvector (image `pgvector/pgvector:pg16`, already in `infra/compose.yaml`). Cosine distance (`<=>`). Exact search, with no approximate index, while the corpus is small |
 | Embeddings | `gemini-embedding-001` through its API, 768-dimension vectors normalised before storage, behind our own interface |
 | Search | Hybrid: semantic (pgvector) plus keyword (PostgreSQL full-text search, Spanish configuration), combined |
-| Answer generation | Llama 3.3 70B through Groq, using the OpenAI-compatible API format. If it fails, an extractive answer: the retrieved passage with its citation. Every answer states its mode: `generated` or `extractive` |
+| Answer generation | **Replaced** by Gemini: see the update of 30/11/2026. Original proposal: Llama 3.3 70B through Groq, using the OpenAI-compatible API format. If it fails, an extractive answer: the retrieved passage with its citation. Every answer states its mode: `generated` or `extractive` |
 | Data queries | Fixed read-only tools over Elizabeth's endpoints (EL9, KAN-263), validated with Pydantic. The model never writes SQL |
-| Orchestration | Minimal LangGraph with fixed steps inside `api/app/modules/agents/`: classify the question, route to documents or data, check the citation, respond |
+| Orchestration | Minimal LangGraph with fixed steps inside `api/app/modules/agents/`: classify the question, route to documents or data, check the citation, respond. **Replaced** by an own orchestrator: see the update of 01/12/2026 |
 | Evaluation | Question bank in `evals/rag/` (PR #14) and a reproducible command. LangSmith only if the team approves the account |
 
 ### What "agent" means in this ADR
@@ -119,3 +119,47 @@ All metrics are published, including the bad ones.
 - **Conversation:** the assistant receives the last 6 messages to understand follow-up questions ("and in which room?"). Messages with personal data are not sent to the model.
 - **Visible to the user:** every answer shows whether the AI wrote it (and with which model) or whether it is the basic mode without AI.
 - **Privacy:** unchanged from Consequences. Synthetic data only; with real data, paid tier, a service in Europe or an own model.
+
+## Update of 01/12/2026 · actual orchestration and status of pending items
+
+The 01/12 review compared this ADR with the code and found three differences. They are corrected here so the documentation says what the code does.
+
+### Own orchestrator instead of LangGraph
+
+LangGraph is not used. The flow lives in `api/app/modules/assistant/` as an own orchestrator, with fixed steps and the same purpose as the minimal LangGraph proposed:
+
+```mermaid
+flowchart TD
+    Q["Question and history (6 messages)"] --> P{"Personal data?"}
+    P -->|Yes| PD["Fixed reply: rewrite it without personal data"]
+    P -->|No| U["Understand: fixed rules and, when needed, Gemini (interpret)"]
+    U -->|Greeting, help, off topic| T["Automatic reply"]
+    U -->|Staff figures| R["Read-only tools"]
+    U -->|Question about documents| S["Server-side scope + hybrid search (pgvector and text)"]
+    S --> C["Gemini (write) only from the passages"]
+    C --> V{"Server check: valid citations and support?"}
+    V -->|Yes| A["Written answer with citations"]
+    V -->|No| E["Literal passage or \"no source\""]
+```
+
+Why it was chosen this way:
+
+- **Safety checks live on the server and are tested without AI.** Scope, citation checking and the personal-data filter are own code with deterministic tests (`FakeChat`), without depending on a framework.
+- **The steps do not change:** there are no autonomous decisions that justify a stateful graph. An own orchestrator is shorter and easier to audit.
+- **Fewer dependencies** in an API with 512 MB of memory on Render.
+- **Not multi-agent on purpose.** There are two AI roles (interpret and write), deterministic tools and a final check. In education, AI systems intended to decide admission or evaluate learning outcomes are among the high-risk ones (EU AI Act, Annex III, point 3, subject to the Article 6(3) exception). The assistant does neither, but no agent is given autonomy. Per-component analysis: `docs/04-ethics-and-governance-en.md`.
+
+If the project grew with conditional decisions between several agents, LangGraph would again be a good option, and the current steps would become nodes without changing their logic.
+
+### Traceability without LangSmith
+
+LangSmith is not used: it would send questions and passages to another external service. Traceability comes from our own audit (`audit_event`: mode, model, fallback reason and documents, never the text) and from the reproducible evaluation `api/scripts/evaluate_assistant.py` (`docs/rag/assistant-evaluation-en.md`).
+
+### Status of pending items
+
+| Item | Status |
+|---|---|
+| Product Owner confirmation (agents and item 5 of `docs/01`) | Overtaken by events: the assistant with human review is integrated and reviewed (PRs #122, #138 and #362) |
+| Groq and `GROQ_API_KEY` | Not used. Only `GEMINI_API_KEY` is needed |
+| Compare Gemini Embedding with a local model | **Not done.** Words-only versus hybrid search was compared (`docs/rag/assistant-ask-en.md`) and the full system was evaluated. Left as future work |
+| Faithfulness and invention rate | Measured end to end on 30/11 with two banks and conversations (`docs/rag/assistant-evaluation-en.md`) |
