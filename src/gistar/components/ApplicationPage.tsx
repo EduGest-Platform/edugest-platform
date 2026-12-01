@@ -15,7 +15,7 @@ export function ApplicationPage({ appearance, callId, signedIn, onPanel, onCheck
   callId?: string
   signedIn: boolean
   onPanel: () => void
-  onCheckStatus: () => void
+  onCheckStatus: (statusKey?: string) => void
 }) {
   const en = appearance.language === 'en'
   const t = (es: string, english: string) => (en ? english : es)
@@ -53,7 +53,7 @@ export function ApplicationPage({ appearance, callId, signedIn, onPanel, onCheck
         {!signedIn && (
           <p className="text-sm text-muted">
             {t('¿Ya enviaste una solicitud?', 'Already applied?')}{' '}
-            <button type="button" className="font-semibold text-blue underline" onClick={onCheckStatus}>
+            <button type="button" className="font-semibold text-blue underline" onClick={() => onCheckStatus()}>
               {t('Consulta su estado', 'Check its status')}
             </button>{' '}
             {t('con tu código y tu correo.', 'with your code and your email.')}

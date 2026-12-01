@@ -31,6 +31,7 @@ import { AssistantWidget } from './components/AssistantWidget'
 import { LoginScreen } from './components/LoginScreen'
 import { ApplicationPage } from './components/ApplicationPage'
 import { ApplicantStatusPage } from './components/ApplicantStatusPage'
+import { statusKeyHash } from './applicantStatus'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 
@@ -112,7 +113,10 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         callId={publicAccess.callId}
         signedIn={!!session.me}
         onPanel={() => goToPublicAccess({ view: 'login' })}
-        onCheckStatus={() => goToPublicAccess({ view: 'estado' })}
+        onCheckStatus={(statusKey) => {
+          goToPublicAccess({ view: 'estado' })
+          if (statusKey) window.location.hash = statusKeyHash(statusKey)
+        }}
       />
     )
   // KAN-42: applicants never get the dashboard. Their only page is the read-only status, signed in or by private link.

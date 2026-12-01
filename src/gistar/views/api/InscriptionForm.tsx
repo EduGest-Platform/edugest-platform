@@ -51,7 +51,21 @@ function describedBy(id: string, hint: boolean, error?: string) {
 }
 
 /** Public application form (KAN-42). Also used by a signed-in applicant. One person per call; a person always decides. */
-export function InscriptionForm({ onViewApplications, initialCallId }: { onViewApplications?: () => void; initialCallId?: string }) {
+/**
+ * After an application without an account, the local demo asks for the private status link straight away, so the
+ * applicant can follow it from the thank-you message. Outside the demo the API gives no link (email delivery is pending).
+ */
+async function demoStatusKey(codigo: string, email: string): Promise<string | null> {
+  try {
+    const { data } = await api.POST('/api/v1/public/application-status/requests', { body: { codigo, email } })
+    return data?.clave_demo ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Public application form (KAN-42). `onViewApplications` opens the read-only status page, with the private key if there is one. */
+export function InscriptionForm({ onViewApplications, initialCallId }: { onViewApplications?: (statusKey?: string) => void; initialCallId?: string }) {
   const language = useLanguage()
   const t = useTranslation()
   const { me, refresh } = useApiSession()
@@ -66,6 +80,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<Schemas['PublicApplicationReceipt'] | null>(null)
+  const [statusKey, setStatusKey] = useState<string | null>(null)
   const feedbackRef = useRef<HTMLDivElement>(null)
   const countries = useMemo(() => countryOptions(language), [language])
   const years = useMemo(() => birthYears(), [])
@@ -112,6 +127,7 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
         setServerError(problemText(describeApiError(response.status, err)))
         return
       }
+      setStatusKey(me ? null : await demoStatusKey(data.codigo, f.email.trim()))
       setReceipt(data)
       await refresh()
     } catch {
@@ -127,13 +143,28 @@ export function InscriptionForm({ onViewApplications, initialCallId }: { onViewA
         <div ref={feedbackRef} tabIndex={-1} data-application-feedback className="grid gap-2">
           <Notice live="polite">
             <CircleCheck className="mr-1 inline size-4 align-[-3px] text-teal-700" aria-hidden />
+            <b>{t('¡Gracias por tu solicitud!', 'Thank you for applying!')}</b>{' '}
             {t('Candidatura recibida con el código', 'Application received with code')} <b className="font-mono">{receipt.codigo}</b>. {t('Guárdalo para consultar tu estado.', 'Keep it to check your status.')}
           </Notice>
           {receipt.prueba_nivel && <p className="text-sm">{levelMessage(receipt.prueba_nivel, t)}</p>}
+          {me ? (
+            <p className="text-sm">{t('Puedes seguir el estado de tu solicitud cuando quieras desde tu cuenta.', 'You can follow your application status at any time from your account.')}</p>
+          ) : statusKey ? (
+            <p className="text-sm">
+              {t('Puedes seguir el estado de tu solicitud con el enlace de abajo. Es personal y caduca en 24 horas.',
+                'You can follow your application status with the link below. It is personal and expires in 24 hours.')}{' '}
+              <span className="text-muted">{t('Demo local: todavía no enviamos correos, por eso te lo damos aquí.', 'Local demo: we do not send emails yet, so we give it to you here.')}</span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted">{t('El envío del enlace de seguimiento por correo todavía no está disponible. Guarda tu código.',
+              'Emailing the follow-up link is not available yet. Keep your code.')}</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {onViewApplications && <Button onClick={onViewApplications}>{t('Ver el estado de mi solicitud', 'See my application status')}</Button>}
-          <Button variant="ghost" onClick={() => { setReceipt(null); setAnswers({}); setErrors({}); setTried(false); setF({ ...fresh(), call_id: f.call_id }) }}>
+          {onViewApplications && (me || statusKey) && (
+            <Button onClick={() => onViewApplications(statusKey ?? undefined)}>{t('Ver el estado de mi solicitud', 'See my application status')}</Button>
+          )}
+          <Button variant="ghost" onClick={() => { setReceipt(null); setStatusKey(null); setAnswers({}); setErrors({}); setTried(false); setF({ ...fresh(), call_id: f.call_id }) }}>
             {t('Enviar otra candidatura', 'Send another application')}
           </Button>
         </div>
