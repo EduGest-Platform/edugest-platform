@@ -7,7 +7,7 @@ from app.modules.identity.models import Person, User
 from app.modules.learning.models import Enrollment
 from app.modules.selection.external_message import external_communication
 from tests.conftest import ADMIN, ASPIRANTE, COORD, SEL_IA, login
-from tests.test_selection_decisions import IA_CALL, IA_COHORT, decide, make_application, make_cohort
+from tests.test_selection_decisions import IA_CALL, IA_COHORT, accept_place, decide, make_application, make_cohort
 
 
 def own_outcome_path(application_id):
@@ -73,7 +73,9 @@ def test_only_a_consistent_admission_exposes_the_current_enrollment(client, db):
     assert client.get(path, headers=owner).json() == waiting
     admitted = decide(client, coordinator, application.id)
     assert admitted.status_code == 201
-    enrollment_id = admitted.json()["enrollment_id"]
+    assert admitted.json()["enrollment_id"] is None  # KAN-49: no enrollment until the place is accepted
+    assert client.get(path, headers=owner).json()["enrollment"] is None
+    enrollment_id = accept_place(client, application.id)["enrollment_id"]
     current = client.get(path, headers=owner).json()
     assert current["outcome"] == "admitida"
     assert current["enrollment"] == {"enrollment_id": enrollment_id, "cohort_id": IA_COHORT, "status": "activa"}

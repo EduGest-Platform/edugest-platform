@@ -276,6 +276,9 @@ class ApplicationDetail(ApplicationSummary):
     disponibilidad: str
     perfil: ApplicationProfileOut | None = Field(default=None, description="Datos ampliados (KAN-231). Vacío en solicitudes anteriores al formulario ampliado.")
     prueba_nivel: KnowledgeResult | None = Field(default=None, description="Nivel orientativo de la prueba del curso; apoyo a la valoración humana, nunca excluye")
+    plaza: Literal["pendiente_aceptacion", "aceptada"] | None = Field(
+        default=None, description="KAN-49: tras «admitida», si la persona ya aceptó la plaza (con matrícula) o falta registrarlo")
+    plaza_plazo: datetime | None = Field(default=None, description="KAN-49: fecha límite para aceptar la plaza, si está pendiente")
     events: list[EventOut]
     next_action: NextActionOut | None = Field(description="Próxima acción vigente: la del contacto más reciente que registró una.")
 

@@ -8,8 +8,9 @@ type Account = Schemas['LearnerAccountOut']
 /** The two profiles that can both open a dossier and decide admissions. The API checks the call scope. */
 const PROVISIONER_ROLES = new Set(['admin', 'seleccion'])
 
-export function canOfferLearnerAccount(roles: { role: string }[], stage: string): boolean {
-  return stage === 'admitida' && roles.some((assignment) => PROVISIONER_ROLES.has(assignment.role))
+/** KAN-49: never before the team records that the person accepted the place (the enrollment does not exist yet). */
+export function canOfferLearnerAccount(roles: { role: string }[], stage: string, place?: string | null): boolean {
+  return stage === 'admitida' && place !== 'pendiente_aceptacion' && roles.some((assignment) => PROVISIONER_ROLES.has(assignment.role))
 }
 
 export type AccountOutcome =

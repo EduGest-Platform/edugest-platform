@@ -16,6 +16,7 @@ from tests.conftest import ADMIN, SEL_IA, login
 from tests.test_admission_withdrawal import accreditation, admitted_application, overview, withdraw
 from tests.test_selection_decisions import (  # noqa: F401  (the autouse fixture sets quorum 1 for single-person admissions)
     IA_CALL,
+    accept_place,
     _single_signature_calls,
     decide,
     enrollments_of,
@@ -60,7 +61,10 @@ def test_scenario_1_the_last_place_is_admitted_and_fills_the_call(client, db):
     assert decide(client, admin, application.id).status_code == 201
     assert places(client, admin) == (occupied + 1, 0)
     assert places(client, admin)[0] == db.get(Call, IA_CALL).plazas
-    assert len(enrollments_of(db, application)) == 1
+    # KAN-49: accepting the place creates the enrollment and takes no second place.
+    assert enrollments_of(db, application) == []
+    accept_place(client, application.id)
+    assert places(client, admin) == (occupied + 1, 0) and len(enrollments_of(db, application)) == 1
 
 
 def test_scenario_2_formalising_the_enrollment_does_not_take_a_second_place(client, db):
@@ -109,6 +113,7 @@ def test_scenario_7_a_waiting_applicant_takes_the_released_place_once(client, db
 
     promoted = decide(client, admin, first.id)
     assert promoted.status_code == 201, promoted.text
+    accept_place(client, first.id)
     assert stage_of(db, first) == "admitida" and len(enrollments_of(db, first)) == 1
     assert decide(client, admin, second.id).json()["code"] == "no_places_left"
     assert stage_of(db, second) == "lista_espera" and enrollments_of(db, second) == []

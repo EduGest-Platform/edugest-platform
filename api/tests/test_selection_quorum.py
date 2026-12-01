@@ -44,7 +44,8 @@ def test_two_different_people_agreeing_apply_the_decision_and_enroll(client, db,
     decide(client, login(client, SEL_IA), ready.id)
     r = decide(client, login(client, COORD), ready.id)
     assert r.status_code == 201, r.text
-    assert r.json()["decision"] == "admitida" and r.json()["enrollment_id"]
+    # KAN-49: the decision takes the place; the enrollment comes when the place is accepted.
+    assert r.json()["decision"] == "admitida" and r.json()["enrollment_id"] is None
     db.expire_all()
     assert db.get(Application, ready.id).stage == "admitida"
     votes = db.scalars(select(SelectionApproval).where(SelectionApproval.application_id == ready.id)).all()
@@ -114,7 +115,7 @@ def test_full_call_is_rejected_on_the_first_vote(client, db, ready):
 def test_selection_and_coordination_read_the_policy(client):
     for account in (SEL_IA, COORD):
         r = client.get(f"/api/v1/calls/{IA_CALL}/selection-policy", headers=login(client, account))
-        assert r.status_code == 200 and r.json() == {"selection_quorum": 2}
+        assert r.status_code == 200 and r.json() == {"selection_quorum": 2, "acceptance_days": 7}
 
 
 def test_only_administration_changes_the_quorum_and_it_is_audited(client, db):
@@ -122,11 +123,11 @@ def test_only_administration_changes_the_quorum_and_it_is_audited(client, db):
         r = client.put(f"/api/v1/calls/{IA_CALL}/selection-policy", json={"selection_quorum": 1}, headers=login(client, account))
         assert r.status_code == 403, account
     r = client.put(f"/api/v1/calls/{IA_CALL}/selection-policy", json={"selection_quorum": 3}, headers=login(client, ADMIN))
-    assert r.status_code == 200 and r.json() == {"selection_quorum": 3}
+    assert r.status_code == 200 and r.json() == {"selection_quorum": 3, "acceptance_days": 7}  # days unchanged when omitted
     db.expire_all()
     assert db.get(Call, IA_CALL).selection_quorum == 3
     event = db.scalar(select(AuditEvent).where(AuditEvent.action == "call.selection_policy_updated"))
-    assert event.meta == {"selection_quorum_before": 2, "selection_quorum": 3}
+    assert event.meta == {"selection_quorum_before": 2, "selection_quorum": 3, "acceptance_days_before": 7, "acceptance_days": 7}
 
 
 @pytest.mark.parametrize("value", [0, 6, "dos"])
@@ -136,7 +137,8 @@ def test_quorum_outside_one_to_five_is_rejected(client, value):
 
 
 def test_two_simultaneous_agreeing_votes_create_exactly_one_decision_and_enrollment(db, ready):
-    """The application and the call are locked per vote, so the second vote sees the first: one decision, one enrollment."""
+    """The application and the call are locked per vote, so the second vote sees the first: one decision. The enrollment
+    comes later, once, with the place acceptance (KAN-49)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from fastapi.testclient import TestClient
@@ -149,7 +151,7 @@ def test_two_simultaneous_agreeing_votes_create_exactly_one_decision_and_enrollm
             codes = sorted(pool.map(lambda c, h: decide(c, h, ready.id).status_code, [one, two], who))
     assert codes == [201, 202]
     assert count(db, SelectionDecision, ready) == 1
-    assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.application_id == ready.id)) == 1
+    assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.application_id == ready.id)) == 0
 
 
 def test_three_simultaneous_votes_with_quorum_two_still_decide_once(db, ready):
@@ -166,4 +168,4 @@ def test_three_simultaneous_votes_with_quorum_two_still_decide_once(db, ready):
             codes = sorted(pool.map(lambda c, h: decide(c, h, ready.id).status_code, clients, who))
     assert codes[:2] == [201, 202] and codes[2] == 409  # the third arrives after the decision: selection already ended
     assert count(db, SelectionDecision, ready) == 1
-    assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.application_id == ready.id)) == 1
+    assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.application_id == ready.id)) == 0

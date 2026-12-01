@@ -38,6 +38,7 @@ def admit(client, receipt):
     vote = {"decision": "admitida", "reason": REASON, "cohort_id": COHORT}
     post(client, f"{path}/selection-decisions", login(client, SEL_IA), vote, 202)
     post(client, f"{path}/selection-decisions", login(client, ADMIN), vote, 201)
+    post(client, f"{path}/place-acceptance", login(client, SEL_IA), None, 201)  # KAN-49: the enrollment exists only now
 
 
 @pytest.fixture(autouse=True)

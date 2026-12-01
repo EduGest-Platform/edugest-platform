@@ -7,13 +7,13 @@ import {
 } from '../../learnerAccount'
 import { Button, Field, Notice, inputCls } from '../../ui'
 
-export function LearnerAccountPanel({ applicationId, stage }: { applicationId: string; stage: string }) {
+export function LearnerAccountPanel({ applicationId, stage, place }: { applicationId: string; stage: string; place?: string | null }) {
   const { me } = useApiSession()
   const [outcome, setOutcome] = useState<AccountOutcome | null>(null)
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
 
-  if (!canOfferLearnerAccount(me?.roles ?? [], stage)) return null
+  if (!canOfferLearnerAccount(me?.roles ?? [], stage, place)) return null
 
   async function provision() {
     if (sending.current) return

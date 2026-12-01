@@ -24,6 +24,7 @@ from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.demo_account_schemas import LearnerAccountOut
 from app.modules.learning.models import Enrollment
 from app.modules.requirements.service import require_access
+from app.modules.selection.acceptance import awaiting_acceptance
 from app.modules.selection.service import require_selection_access
 
 # PO decision 30/11/2026: only these two profiles may create demo learner accounts.
@@ -104,6 +105,9 @@ def _active_enrollment(db: Session, application: Application) -> Enrollment:
         Enrollment.application_id == application.id, Enrollment.person_id == application.person_id,
         Enrollment.estado == "activa",
     ).limit(1))
+    if enrollment is None and awaiting_acceptance(db, application):
+        # KAN-49: the enrollment only exists once the team records that the person accepted the place.
+        raise _conflict("place_not_accepted", "Primero registra que la persona acepta la plaza; después podrás darla de alta como coder.")
     if application.stage != "admitida" or enrollment is None:
         raise _conflict("not_enrolled", "Solo se puede dar de alta a una persona admitida con la matrícula activa.")
     return enrollment
