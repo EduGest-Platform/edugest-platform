@@ -4355,6 +4355,11 @@ export interface components {
             latest_status: ("draft" | "approved") | null;
             /** Learner Name */
             learner_name: string;
+            /**
+             * Reviewed At
+             * @description Cuándo la marcó como revisada el equipo docente; nulo si todavía no está revisada
+             */
+            reviewed_at?: string | null;
             /** Revision */
             revision: number;
             /**

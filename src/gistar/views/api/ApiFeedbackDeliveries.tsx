@@ -17,8 +17,12 @@ function feedbackLabel(item: Schemas['FeedbackQueueItem']) {
   return item.latest_status === 'approved' ? 'Feedback publicado' : 'Borrador pendiente'
 }
 
+type FeedbackQueueData = Omit<Schemas['FeedbackQueue'], 'items'> & {
+  items: (Schemas['FeedbackQueueItem'] & { reviewed: boolean })[]
+}
+
 function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBlockedChange: (blocked: boolean) => void }) {
-  const [data, setData] = useState<Schemas['FeedbackQueue']>()
+  const [data, setData] = useState<FeedbackQueueData>()
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
@@ -31,6 +35,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
       items: current.items.map(item => item.submission_id === versions.submission_id ? {
         ...item,
         revision: versions.current_revision,
+        reviewed: !versions.results_editable,
         latest_status: latest?.status ?? null,
         latest_revision: latest?.submission_revision ?? null,
         has_check_results: versions.current_check_results != null,
@@ -47,7 +52,10 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
       params: { path: { cohort_id: cohortId }, query: { offset, limit: PAGE_SIZE } }, signal: controller.signal,
     }).then(result => {
       if (controller.signal.aborted) return
-      if (result.data) setData(result.data)
+      if (result.data) setData({
+        ...result.data,
+        items: result.data.items.map(item => ({ ...item, reviewed: item.reviewed_at != null })),
+      })
       else setError(errorMessage(result.error, 'No se pudieron consultar las entregas.'))
     }).catch(() => {
       if (!controller.signal.aborted) setError('No se pudo conectar con el servidor.')
@@ -65,7 +73,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
           {data.items.map(item => <li key={item.submission_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
             <div>
               <p className="font-medium">{item.assignment_title} · {item.learner_name}</p>
-              <p className="text-sm text-muted">Revisión {item.revision}{!item.has_check_results && ' · Sin resultados de tests'} · {feedbackLabel(item)}</p>
+              <p className="text-sm text-muted">Revisión {item.revision}{!item.has_check_results && ' · Sin resultados de tests'} · {feedbackLabel(item)}{item.reviewed && ' · Entrega revisada'}</p>
             </div>
             <Button variant="ghost" onClick={() => setSelected(item)}>Revisar feedback</Button>
           </li>)}
