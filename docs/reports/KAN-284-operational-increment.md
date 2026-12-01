@@ -4,11 +4,11 @@
 
 Se revisó el proyecto Jira completo con `project = KAN AND statusCategory != Done`: **101 incidencias en dos páginas**, incluidas épicas, documentos sustituidos y trabajo en pruebas. La [instantánea](jira-open-snapshot-2026-12-01.json) conserva claves, estados y fechas observados. Un ticket abierto no prueba que falte código: gran parte del mapa ya tiene implementaciones integradas y necesita aceptación o evidencia. Solo #366 estaba abierto al comenzar la revisión; trata documentación ética y no se duplica.
 
-El incremento implementa los puntos **1 y 2** de [KAN-284](https://anasfady87-1789923749606.atlassian.net/browse/KAN-284), enlazados con KAN-49 y KAN-56. Son cuatro operaciones coherentes con endpoints ya existentes, sin nuevas decisiones de Producto ni modificación de permisos. No se afirma que cubran la mayoría numérica de las 101 incidencias ni que Jira quede completado. KAN-284 no tiene `duedate` en el registro consultado.
+El incremento contribuye a los puntos **1 y 2** de [KAN-284](https://anasfady87-1789923749606.atlassian.net/browse/KAN-284), enlazados con KAN-49 y KAN-56. Añade tres operaciones web sobre endpoints existentes. La baja desde el expediente queda cubierta por el #368, ya integrado en `dev`, cuyo flujo actualiza los datos y conserva los borradores. KAN-284 no tiene `duedate` en el registro consultado.
 
 | Operación | Pantalla y control | Contrato reutilizado | Condición |
 |---|---|---|---|
-| Renuncia/baja desde candidatura admitida | Expediente → matrícula → Registrar renuncia o baja | POST applications/{id}/admission-withdrawals | Administración/Selección; motivo y confirmación; backend comprueba ámbito |
+| Renuncia/baja desde candidatura admitida (#368) | Expediente → matrícula → Registrar renuncia o baja | POST applications/{id}/admission-withdrawals | Administración/Selección; motivo y confirmación; backend comprueba ámbito |
 | Salida desde matrícula | Cohortes → Renuncias y bajas voluntarias | Roster autorizado + POST enrollments/{id}/admission-withdrawals | Docente; nombre y matrícula, sin acceso nuevo a expedientes |
 | Publicar actividad | Entregas → Nueva actividad | POST cohorts/{id}/assignments + listado | Cohorte docente, plazo Madrid, enlace HTTPS opcional incorporado a descripción |
 | Cerrar revisión de entrega | Entregas → Revisar feedback → Marcar entrega como revisada | POST submissions/{id}/review | Revisión exacta observada; confirmación; no publica feedback automáticamente |
@@ -27,7 +27,7 @@ El incremento implementa los puntos **1 y 2** de [KAN-284](https://anasfady87-17
 
 | Grupo Jira | Aportación real de este PR | Qué sigue pendiente |
 |---|---|---|
-| KAN-284 puntos 1–2; KAN-49/KAN-56 | Cuatro acciones web antes ausentes; manual y recorrido de transporte | Validación integrada con PostgreSQL y aceptación humana |
+| KAN-284 puntos 1–2; KAN-49/KAN-56 | Tres acciones web, manual y recorrido de transporte. La baja desde expediente se cubre en #368 | Validación integrada con PostgreSQL y aceptación humana |
 | KAN-284 punto 3; KAN-276 | Sin cambio | Decisión PO sobre calendario de servidor antes del freeze |
 | KAN-284 punto 4 | Sin cambio | Decisión PO sobre aceptación de plaza y condiciones del alta coder |
 | KAN-284 punto 5; KAN-258/KAN-277 | Sin activación externa | Invitación real por correo después de la demo, destinatarios/configuración aprobados |
@@ -40,7 +40,7 @@ El incremento implementa los puntos **1 y 2** de [KAN-284](https://anasfady87-17
 
 The complete open-work Jira query returned 101 issues across two pages, including epics, superseded documents and already-implemented work awaiting review. The linked snapshot records workflow state, not missing functionality or completion. Open PR #366 concerns ethics documentation and is not duplicated.
 
-This increment addresses KAN-284 sections 1–2 through four existing backend operations: application departure, teacher enrollment departure, published assignment creation and exact-version submission review. It does not claim most Jira issues are implemented or closed. The learner sees published activities and review state through the existing read-only deliveries flow. No contract, migration, permission grant, deployment, external delivery or Jira edit is introduced.
+This increment contributes to KAN-284 sections 1–2 by exposing three existing backend operations: teacher enrollment departure, published assignment creation and exact-version submission review. The dossier uses the departure control from #368, already in `dev`, which refreshes the data and preserves drafts. The learner sees published activities and review state through the existing read-only deliveries flow. No contract, migration, permission grant, deployment, external delivery or Jira edit is introduced.
 
 Departure replays recover the original audited operation; assignment creation has no backend idempotency guarantee, so uncertain results block another write until the teacher inspects the published list. Matching content is not authoritative reconciliation. Navigation/context guards protect ongoing work; browser-session loss is not covered by draft persistence. Exact-version review retains existing stale-write checks and remains separate from feedback publication.
 

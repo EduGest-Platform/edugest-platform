@@ -4,8 +4,8 @@ import { Modal } from '../../components/Modal'
 import { useLeaveGuard } from '../../useLeaveGuard'
 import { Button, Field, Notice, inputCls } from '../../ui'
 
-export function AdmissionDeparture({ target, label, onRecorded, onBlockedChange }: {
-  target: { applicationId: string } | { enrollmentId: string }
+export function AdmissionDeparture({ enrollmentId, label, onRecorded, onBlockedChange }: {
+  enrollmentId: string
   label: string
   onRecorded: () => void
   onBlockedChange?: (blocked: boolean) => void
@@ -29,14 +29,9 @@ export function AdmissionDeparture({ target, label, onRecorded, onBlockedChange 
     setBusy(true)
     setError('')
     try {
-      const body = { reason: reason.trim() }
-      const result = 'applicationId' in target
-        ? await api.POST('/api/v1/applications/{application_id}/admission-withdrawals', {
-          params: { path: { application_id: target.applicationId } }, body,
-        })
-        : await api.POST('/api/v1/enrollments/{enrollment_id}/admission-withdrawals', {
-          params: { path: { enrollment_id: target.enrollmentId } }, body,
-        })
+      const result = await api.POST('/api/v1/enrollments/{enrollment_id}/admission-withdrawals', {
+        params: { path: { enrollment_id: enrollmentId } }, body: { reason: reason.trim() },
+      })
       if (result.data) {
         setReceipt(result.data)
         setUncertain(false)

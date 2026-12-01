@@ -13,7 +13,6 @@ import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
 import { LearnerAccountPanel } from './LearnerAccountPanel'
-import { AdmissionDeparture } from './AdmissionDeparture'
 import { DossierPhase, DossierProgress } from './DossierPhase'
 import { BoardView } from './BoardView'
 import { ObservationsPanel } from './ObservationsPanel'
@@ -26,6 +25,7 @@ import { RecruitmentInbox } from './RecruitmentInbox'
 import { RecruitmentReminders } from './RecruitmentReminders'
 import { ServerSilenceReview } from './ServerSilenceReview'
 import { ServerSelection } from './ServerSelection'
+import { ServerWithdrawal } from './ServerWithdrawal'
 import { SelectionAppointments } from './SelectionAppointments'
 import { useCalls } from './useCalls'
 import { InscriptionForm } from './InscriptionForm'
@@ -355,11 +355,12 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const [expanded, setExpanded] = useState(readExpanded)
   const { me } = useApiSession()
   const [selectionDirty, setSelectionDirty] = useState(false)
+  const [withdrawalDirty, setWithdrawalDirty] = useState(false)
+  const [withdrawalRevision, setWithdrawalRevision] = useState(0)
   const [appointmentsDirty, setAppointmentsDirty] = useState(false)
   const [discussionDirty, setDiscussionDirty] = useState(false)
   const [identityDirty, setIdentityDirty] = useState(false)
   const [inviteDirty, setInviteDirty] = useState(false)
-  const [departureOpen, setDepartureOpen] = useState(false)
   // Bumped after an invitation: the appointment and deliberation panels read the new stage from the server again.
   const [invitations, setInvitations] = useState(0)
   const [interview, setInterview] = useState<InterviewProgress>('unknown')
@@ -427,8 +428,8 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const actors = [...new Set(events.map((event) => actorLabel(event.actor)))].sort((a, b) => a.localeCompare(b, 'es'))
   const visibleEvents = actorFilter ? events.filter((event) => actorLabel(event.actor) === actorFilter) : events
 
-  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty
-    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty || departureOpen
+  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty || withdrawalDirty
+    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty
   useEffect(() => {
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
@@ -456,7 +457,6 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
       size={expanded ? 'full' : 'xl'}
       onClose={onClose}
       dirty={dirty}
-      closeBlocked={departureOpen}
       title={d ? `${d.person.display_name} · ${d.codigo}` : 'Expediente'}
       subtitle={d ? `${d.call_id} · ${d.person.email}` : undefined}
       footer={(requestClose) => (
@@ -536,19 +536,18 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
 
             <DossierPhase phase={phase(3)} number={4} hasDraft={selectionDirty}>
               {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección o Administración.</p>}
-              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
+              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id}
+                refreshVersion={withdrawalRevision} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
             </DossierPhase>
 
-            <DossierPhase phase={phase(4)} number={5}>
+            <DossierPhase phase={phase(4)} number={5} hasDraft={withdrawalDirty}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
-                <LearnerAccountPanel key={`account:${d.id}:${invitations}`} applicationId={d.id} stage={d.stage} />
-              {d.stage === 'admitida' && hasRole('admin', 'seleccion') && <AdmissionDeparture
-                key={`departure:${d.id}`} target={{ applicationId: d.id }} label={`${d.person.display_name} · ${d.codigo}`}
-                onBlockedChange={setDepartureOpen} onRecorded={() => {
-                  toast('Salida registrada. La plaza se libera sin promoción automática.')
-                  setInvitations(value => value + 1)
-                  void load(); onChanged()
-                }} />}
+              <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
+              <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}
+                onRecorded={() => {
+                  setWithdrawalRevision(value => value + 1)
+                  toast('Salida registrada'); void load(); onChanged()
+                }} />
             </DossierPhase>
           </div>
 

@@ -39,7 +39,7 @@ export function TeacherDepartures({ cohortId, onBlockedChange }: {
         {roster.map(item => <option key={item.enrollment_id} value={item.enrollment_id}>{item.display_name} · {item.enrollment_id.slice(0, 8)}</option>)}
       </select>
     </Field>}
-    {person && <AdmissionDeparture key={person.enrollment_id} target={{ enrollmentId: person.enrollment_id }}
+    {person && <AdmissionDeparture key={person.enrollment_id} enrollmentId={person.enrollment_id}
       label={`${person.display_name} · ${cohortId}`} onBlockedChange={setBlocked} onRecorded={() => {
         setNotice('Salida confirmada. La plaza y el historial se gestionan en el servidor; nadie de la lista de espera se promueve automáticamente.')
       }} />}
