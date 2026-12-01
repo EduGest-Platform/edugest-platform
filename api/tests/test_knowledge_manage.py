@@ -21,7 +21,8 @@ from app.modules.knowledge.models import KnowledgeChunk, KnowledgeDocument
 from app.modules.knowledge.retrieval import retrieve
 from app.modules.catalog.models import Cohort
 from app.modules.knowledge.scope import KnowledgeScope
-from app.modules.knowledge.upload import UploadProblem, extract_text
+from app.modules.knowledge.chunking import split_into_chunks
+from app.modules.knowledge.upload import UploadProblem, extract_text, reflow_pdf_page
 from tests.conftest import ADMIN, CAPT_IA, CODER, COORD, DOCENTE, login
 
 COHORT = "COH-IA"
@@ -178,6 +179,17 @@ def test_a_scanned_pdf_and_an_encrypted_pdf_are_explained():
     with pytest.raises(UploadProblem) as locked:
         extract_text("protegido.pdf", encrypted_pdf())
     assert locked.value.code == "encrypted_pdf"
+
+
+def test_pdf_lines_become_paragraphs_with_headings_so_each_section_is_its_own_passage():
+    page = ("Hackathon interno\nFechas\nSe celebra el miércoles 16 de diciembre, de 9:30 a 17:30.\nEquipos\n"
+            "Cada equipo elige un reto: un panel de\ndatos abiertos o un clasifi-\ncador de reseñas.")
+    text = reflow_pdf_page(page)
+    assert "## Fechas" in text and "## Equipos" in text
+    assert "un panel de datos abiertos o un clasificador de reseñas." in text
+    chunks = split_into_chunks("Hackathon", text)
+    assert any(chunk.startswith("Hackathon · Fechas: Se celebra") for chunk in chunks)
+    assert any(chunk.startswith("Hackathon · Equipos: Cada equipo") for chunk in chunks)
 
 
 def test_a_file_bigger_than_the_limit_is_refused_before_reading_it(monkeypatch):

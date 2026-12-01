@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -73,7 +74,43 @@ def _pdf_text(data: bytes) -> str:
         raise
     except (PdfReadError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
         raise UploadProblem("unreadable_pdf", "No se pudo leer el PDF. Comprueba que no está dañado.") from None
-    text = "\n\n".join(page.strip() for page in pages if page.strip())
+    text = "\n\n".join(reflow_pdf_page(page) for page in pages if page.strip())
     if not text:
         raise UploadProblem("no_text", "El PDF no tiene texto seleccionable (parece escaneado). Sube una versión con texto.")
     return text
+
+
+HEADING_MAX = 80
+_SENTENCE_END = (".", "!", "?", ":", ";", "»", ")")
+_STARTS_NEW = re.compile(r"^[A-ZÁÉÍÓÚÑÜ¿¡0-9•\-–]")
+
+
+def reflow_pdf_page(page: str) -> str:
+    """Turns the visual lines of a PDF page back into paragraphs, so each paragraph is one passage for the assistant.
+
+    PDF text comes as one line per printed line. Without this, a whole page is a single passage and sentences are cut
+    in the middle («un panel de / datos abiertos»). Rules, in Spanish documents:
+    - a short line without final punctuation followed by a line that starts a sentence is a heading (Markdown «##»);
+    - a line that ends a sentence followed by a line that starts one closes the paragraph;
+    - any other line continues the paragraph; a word split with a hyphen at the end of a line is joined again.
+    """
+    lines = [line.strip() for line in page.splitlines()]
+    lines = [line for line in lines if line]
+    out: list[str] = []
+    current = ""
+    for index, line in enumerate(lines):
+        following = lines[index + 1] if index + 1 < len(lines) else ""
+        starts_next = bool(_STARTS_NEW.match(following)) or not following
+        if not current and len(line) <= HEADING_MAX and not line.endswith(_SENTENCE_END) and starts_next and following:
+            out.append(f"## {line}")
+            continue
+        if current.endswith("-") and line[:1].islower():
+            current = current[:-1] + line
+        else:
+            current = f"{current} {line}".strip()
+        if line.endswith(_SENTENCE_END) and starts_next:
+            out.append(current)
+            current = ""
+    if current:
+        out.append(current)
+    return "\n\n".join(out)

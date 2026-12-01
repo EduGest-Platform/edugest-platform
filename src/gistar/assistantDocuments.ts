@@ -25,7 +25,8 @@ export const emptyUploadForm = (title = ''): UploadFormState => ({ title, validF
 
 /** File name without the extension, as a first proposal for the title. */
 export function titleFromFileName(name: string): string {
-  return name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+  const words = name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function hasAcceptedExtension(name: string): boolean {

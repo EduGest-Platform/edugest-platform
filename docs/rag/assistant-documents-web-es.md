@@ -17,6 +17,7 @@ Lo decide el servidor con el permiso `knowledge.manage` (`api/app/core/authz.py`
 
 - **PDF con texto seleccionable**, **Markdown (.md)** o **texto (.txt)** en UTF-8. Hasta 5 MB y, en PDF, hasta 60 páginas.
 - Un PDF escaneado (una imagen del texto), con contraseña o dañado se rechaza con un motivo claro.
+- El texto de un PDF llega línea a línea. Se recompone en párrafos y las líneas cortas sin punto que dan paso a un párrafo se tratan como títulos de sección, así cada apartado es un fragmento propio y las frases no quedan cortadas.
 - El archivo no se guarda: solo su texto, que pasa por el **filtro de datos personales** (correos, DNI o NIE, teléfonos y nombres de personas registradas). Si encuentra alguno, no se guarda nada y queda un evento `knowledge.document.rejected` en la auditoría.
 - Hay que confirmar que el documento solo contiene datos ficticios (el proyecto trabaja con datos sintéticos).
 

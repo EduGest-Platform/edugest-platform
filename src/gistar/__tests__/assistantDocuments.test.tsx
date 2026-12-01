@@ -46,7 +46,7 @@ describe('upload form', () => {
   })
 
   it('proposes a title from the file name', () => {
-    expect(titleFromFileName('brief_taller-visualizacion.pdf')).toBe('brief taller visualizacion')
+    expect(titleFromFileName('brief_taller-visualizacion.pdf')).toBe('Brief taller visualizacion')
   })
 
   it('builds the request without the data URL prefix and with empty dates as null', () => {

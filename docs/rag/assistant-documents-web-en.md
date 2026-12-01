@@ -17,6 +17,7 @@ The server decides it with the `knowledge.manage` permission (`api/app/core/auth
 
 - **PDF with selectable text**, **Markdown (.md)** or **plain text (.txt)** in UTF-8. Up to 5 MB and, for PDF, up to 60 pages.
 - A scanned PDF (an image of text), a password-protected or a damaged PDF is refused with a clear reason.
+- PDF text arrives line by line. It is rebuilt into paragraphs, and short lines without a full stop that open a paragraph are treated as section headings, so each section is its own passage and sentences are not cut.
 - The file is not stored: only its text, which goes through the **personal data check** (emails, DNI or NIE, phone numbers and names of registered people). If it finds any, nothing is stored and a `knowledge.document.rejected` event is audited.
 - The person confirms that the document only contains fictitious data (the project works with synthetic data).
 
