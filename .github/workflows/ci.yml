@@ -114,6 +114,26 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - run: pnpm build
+      - name: Withdrawal refresh preserves the selection draft (synthetic browser fixture)
+        run: |
+          VITE_GISTAR_API_URL=http://127.0.0.1:8897 node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 8897 > "$RUNNER_TEMP/withdrawal-fixture.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8897/e2e/fixtures/withdrawal-refresh.html > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/withdrawal-fixture.log"
+            exit 1
+          fi
+          browser_bin=$(command -v google-chrome || command -v chromium || true)
+          if [ -z "$browser_bin" ]; then echo "Chrome/Chromium is required for this regression"; exit 1; fi
+          WEB_URL=http://127.0.0.1:8897/ CHROME_BIN="$browser_bin" node e2e/withdrawal-refresh.mjs
       - name: Cliente TS sincronizado con contracts/openapi.json
         run: pnpm gen:api && git diff --exit-code src/shared/api/schema.gen.ts
 
