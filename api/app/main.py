@@ -21,6 +21,7 @@ from app.modules.audit.router import router as audit_router
 from app.modules.discussions.router import router as discussion_router
 from app.modules.risk.router import router as risk_router
 from app.modules.feedback.router import router as feedback_router
+from app.modules.knowledge.router import router as knowledge_router
 from app.modules.email.router import router as email_router
 from app.modules.automation.router import router as automation_router
 from app.modules.board.router import router as board_router
@@ -108,6 +109,7 @@ for r in (
     audit_router,
     discussion_router,
     email_router,
+    knowledge_router,
 ):
     app.include_router(r, prefix=API)
 

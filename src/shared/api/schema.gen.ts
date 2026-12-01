@@ -1291,6 +1291,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cohorts/{cohort_id}/knowledge-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documentos del asistente de una cohorte, vigentes y retirados */
+        get: operations["get_documents_api_v1_cohorts__cohort_id__knowledge_documents_get"];
+        put?: never;
+        /** Subir un documento (PDF, .md o .txt) o una versión nueva de uno subido desde la web */
+        post: operations["post_document_api_v1_cohorts__cohort_id__knowledge_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cohorts/{cohort_id}/progress-overview": {
         parameters: {
             query?: never;
@@ -1681,6 +1699,40 @@ export interface paths {
         put?: never;
         /** Aprobar y publicar un borrador (solo el equipo docente de la cohorte) */
         post: operations["post_feedback_approval_api_v1_feedback_drafts__draft_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge-documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un documento ya retirado, con sus fragmentos (queda constancia en la auditoría) */
+        delete: operations["delete_document_api_v1_knowledge_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge-documents/{document_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirar un documento: el asistente deja de usarlo al momento */
+        post: operations["post_retire_api_v1_knowledge_documents__document_id__retire_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4752,6 +4804,85 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /** KnowledgeDocumentList */
+        KnowledgeDocumentList: {
+            /**
+             * Can Upload
+             * @description La persona puede subir documentos a esta cohorte
+             */
+            can_upload: boolean;
+            /** Cohort Id */
+            cohort_id: string;
+            /**
+             * Items
+             * @description Por clave y de la versión más reciente a la más antigua
+             */
+            items: components["schemas"]["KnowledgeDocumentOut"][];
+        };
+        /**
+         * KnowledgeDocumentOut
+         * @description One version of one document as the staff of the cohort sees it. Never the text or who uploaded it.
+         */
+        KnowledgeDocumentOut: {
+            /**
+             * Can Delete
+             * @description La persona puede borrarlo ahora (subido desde la web, ya retirado y con permiso)
+             */
+            can_delete: boolean;
+            /**
+             * Can Retire
+             * @description La persona puede retirarlo ahora (subido desde la web, vigente y con permiso)
+             */
+            can_retire: boolean;
+            /**
+             * Chunks
+             * @description Fragmentos en los que se ha dividido para buscar
+             */
+            chunks: number;
+            /**
+             * Embedded
+             * @description Verdadero si todos sus fragmentos tienen embeddings; si no, se busca solo por palabras
+             */
+            embedded: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Origin
+             * @description corpus = carpeta del repositorio; web = subido por el equipo docente
+             * @enum {string}
+             */
+            origin: "corpus" | "web";
+            /**
+             * Source Key
+             * @description Clave con la que el asistente cita el documento (A1, WEB3...)
+             */
+            source_key: string;
+            /**
+             * Status
+             * @description Solo los vigentes se usan para responder
+             * @enum {string}
+             */
+            status: "vigente" | "obsoleto";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Version */
+            version: string;
+        };
         /** KnowledgeOption */
         KnowledgeOption: {
             /** Id */
@@ -4779,6 +4910,56 @@ export interface components {
             level: "inicial" | "intermedio" | "avanzado";
             /** Total */
             total: number;
+        };
+        /** KnowledgeUpload */
+        KnowledgeUpload: {
+            /**
+             * Content Base64
+             * @description Contenido del archivo en Base64 (máximo 5 MB)
+             */
+            content_base64: string;
+            /**
+             * File Name
+             * @description Nombre del archivo; decide el formato (.pdf, .md o .txt)
+             */
+            file_name: string;
+            /**
+             * Replaces Document Id
+             * @description Documento vigente subido desde la web del que esta es una versión nueva; la anterior se retira
+             */
+            replaces_document_id?: string | null;
+            /**
+             * Synthetic Confirmed
+             * @description Confirmación de que el documento solo contiene datos ficticios (proyecto con datos sintéticos)
+             * @constant
+             */
+            synthetic_confirmed: true;
+            /**
+             * Title
+             * @description Título con el que el asistente lo citará
+             */
+            title: string;
+            /**
+             * Valid From
+             * @description Desde cuándo vale; si falta, desde hoy
+             */
+            valid_from?: string | null;
+            /**
+             * Valid Until
+             * @description Hasta cuándo vale; nulo si no caduca
+             */
+            valid_until?: string | null;
+        };
+        /** KnowledgeUploadOut */
+        KnowledgeUploadOut: {
+            document: components["schemas"]["KnowledgeDocumentOut"];
+            /**
+             * Embedding Error
+             * @description Código si no se pudieron calcular los embeddings (el documento se busca solo por palabras); nulo si todo fue bien
+             */
+            embedding_error: string | null;
+            /** @description Versión anterior, ahora retirada; nulo si es un documento nuevo */
+            replaced: components["schemas"]["KnowledgeDocumentOut"] | null;
         };
         /**
          * LearnerAccountOut
@@ -11253,6 +11434,105 @@ export interface operations {
             };
         };
     };
+    get_documents_api_v1_cohorts__cohort_id__knowledge_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeDocumentList"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o documento no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_document_api_v1_cohorts__cohort_id__knowledge_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeUpload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeUploadOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o documento no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Documento del corpus, ya retirado, sin retirar o de otra cohorte */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Formato no admitido, archivo ilegible o sin texto, o datos personales en el documento */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get: {
         parameters: {
             query?: {
@@ -12671,6 +12951,108 @@ export interface operations {
                 content?: never;
             };
             /** @description Sin resultados de tests, versión desfasada, entrega cambiada, ya aprobado o matrícula de baja */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document_api_v1_knowledge_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o documento no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Documento del corpus, ya retirado, sin retirar o de otra cohorte */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_retire_api_v1_knowledge_documents__document_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeDocumentOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cohorte o documento no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Documento del corpus, ya retirado, sin retirar o de otra cohorte */
             409: {
                 headers: {
                     [name: string]: unknown;
