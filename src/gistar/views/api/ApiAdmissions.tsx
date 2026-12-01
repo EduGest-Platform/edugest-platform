@@ -356,6 +356,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const { me } = useApiSession()
   const [selectionDirty, setSelectionDirty] = useState(false)
   const [withdrawalDirty, setWithdrawalDirty] = useState(false)
+  const [withdrawalRevision, setWithdrawalRevision] = useState(0)
   const [appointmentsDirty, setAppointmentsDirty] = useState(false)
   const [discussionDirty, setDiscussionDirty] = useState(false)
   const [identityDirty, setIdentityDirty] = useState(false)
@@ -535,14 +536,18 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
 
             <DossierPhase phase={phase(3)} number={4} hasDraft={selectionDirty}>
               {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección o Administración.</p>}
-              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
+              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id}
+                refreshVersion={withdrawalRevision} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
             </DossierPhase>
 
             <DossierPhase phase={phase(4)} number={5} hasDraft={withdrawalDirty}>
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
               <LearnerAccountPanel key={`account:${d.id}`} applicationId={d.id} stage={d.stage} />
               <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}
-                onRecorded={() => { toast('Salida registrada'); void load(); onChanged() }} />
+                onRecorded={() => {
+                  setWithdrawalRevision(value => value + 1)
+                  toast('Salida registrada'); void load(); onChanged()
+                }} />
             </DossierPhase>
           </div>
 
