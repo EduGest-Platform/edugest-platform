@@ -32,6 +32,8 @@ Cada documento subido recibe una clave `WEB1`, `WEB2`... con el mismo formato qu
 | Retirar | Pasa a `obsoleto`. El asistente deja de usarlo al momento, porque la búsqueda solo usa documentos vigentes |
 | Borrar | Solo si ya está retirado. Se borra con sus fragmentos y queda el evento `knowledge.document.deleted` |
 
+**Subidas a la vez:** la elección de la clave y la versión, la ingesta y el commit van bajo un bloqueo de PostgreSQL de la transacción (`pg_advisory_xact_lock`), así que dos subidas simultáneas nunca comparten clave ni versión y ninguna puede cambiar de cohorte el documento de otra. Si aun así chocaran, la segunda se rechaza con un 409 sin tocar nada.
+
 **Solo se gestionan los documentos subidos desde la web** (columna `origin = 'web'`, migración 0036). Los del corpus aparecen en la lista como «Del repositorio» y se cambian en `evals/rag/corpus/`. Así la ingesta del corpus, que se ejecuta al arrancar el contenedor, nunca retira lo subido desde la web, y la web nunca pisa el corpus.
 
 ## Embeddings y datos que cambian

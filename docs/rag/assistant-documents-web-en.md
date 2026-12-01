@@ -32,6 +32,8 @@ Each uploaded document gets a key `WEB1`, `WEB2`... in the same format as the co
 | Retire | Becomes `obsoleto`. The assistant stops using it at once, because search only uses valid documents |
 | Delete | Only once retired. It is deleted with its chunks and a `knowledge.document.deleted` event is audited |
 
+**Simultaneous uploads:** choosing the key and the version, the ingest and the commit run under a transaction-scoped PostgreSQL lock (`pg_advisory_xact_lock`), so two uploads at the same time never share a key or a version and neither can move another document to a different cohort. If they still clashed, the second one is refused with a 409 and nothing changes.
+
 **Only documents uploaded from the web can be managed** (column `origin = 'web'`, migration 0036). Corpus documents are listed as «Del repositorio» (from the repository) and are changed in `evals/rag/corpus/`. This way the corpus ingest, which runs when the container starts, never retires what was uploaded from the web, and the web never overwrites the corpus.
 
 ## Embeddings and changing data

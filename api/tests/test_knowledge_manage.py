@@ -5,17 +5,22 @@ that the corpus ingest never touches documents uploaded from the web.
 """
 
 import base64
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import io
 import shutil
 
 import pytest
+from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from sqlalchemy import delete, select, text
 
 from app.core.config import settings
+from app.main import app
 from app.modules.audit.models import AuditEvent
 from app.modules.identity.models import RoleAssignment, User
+from app.modules.knowledge import manage
 from app.modules.knowledge.ingest import run_ingest
 from app.modules.knowledge.models import KnowledgeChunk, KnowledgeDocument
 from app.modules.knowledge.retrieval import retrieve
@@ -319,3 +324,91 @@ def test_listing_and_uploading_never_put_titles_or_text_in_the_audit(client, db)
     for event in db.scalars(select(AuditEvent).where(AuditEvent.action.like("knowledge.%"))):
         dumped = str(event.meta)
         assert "visualización" not in dumped and "taller" not in dumped
+
+
+# --- concurrent uploads (PostgreSQL) ---------------------------------------------------------------------------
+
+
+def in_parallel(*requests):
+    """Runs each request(client) on its own client and database session, all released at the same moment."""
+    barrier = threading.Barrier(len(requests))
+
+    def run(request):
+        with TestClient(app) as client:
+            barrier.wait()
+            return request(client)
+
+    with ThreadPoolExecutor(max_workers=len(requests)) as pool:
+        return list(pool.map(run, requests))
+
+
+def held_after(monkeypatch, name, parties=2):
+    """Holds each upload right after manage.`name`. With the upload lock the other one cannot get there, so the gate breaks."""
+    original = getattr(manage, name)
+    gate = threading.Barrier(parties, timeout=2)
+
+    def held(*args, **kwargs):
+        result = original(*args, **kwargs)
+        try:
+            gate.wait()
+        except threading.BrokenBarrierError:
+            pass  # expected while the lock serialises the uploads
+        return result
+
+    monkeypatch.setattr(manage, name, held)
+
+
+def upload_to(cohort_id, title, line):
+    def request(client):
+        headers = login(client, DOCENTE)
+        return client.post(f"/api/v1/cohorts/{cohort_id}/knowledge-documents", headers=headers,
+                           json=body(data=line.encode(), file_name="material.txt", title=title))
+    return request
+
+
+def scopes(db):
+    db.expire_all()
+    return {(doc.source_key, doc.version): doc.scope_id for doc in db.scalars(select(KnowledgeDocument))}
+
+
+def test_two_uploads_to_different_cohorts_at_once_get_different_keys_and_keep_their_cohort(client, db, monkeypatch):
+    held_after(monkeypatch, "_next_web_key")
+    answers = in_parallel(upload_to("COH-IA", "Material de IA", "Guia sintetica del modulo de IA aplicada."),
+                          upload_to("COH-DATA", "Material de datos", "Guia sintetica del modulo de datos y automatizacion."))
+    assert [answer.status_code for answer in answers] == [201, 201], [answer.text for answer in answers]
+    by_cohort = {answer.json()["document"]["title"]: answer.json()["document"]["source_key"] for answer in answers}
+    assert sorted(by_cohort.values()) == ["WEB1", "WEB2"]
+    stored = scopes(db)
+    assert stored[(by_cohort["Material de IA"], "v1")] == "COH-IA"
+    assert stored[(by_cohort["Material de datos"], "v1")] == "COH-DATA"
+    assert len(stored) == 2
+
+
+def test_two_new_versions_of_the_same_document_at_once_never_share_a_version(client, db, monkeypatch):
+    first = upload(client, login(client, DOCENTE)).json()["document"]
+    held_after(monkeypatch, "_next_version")
+
+    def new_version(line):
+        def request(other):
+            return other.post(URL, headers=login(other, DOCENTE),
+                              json=body(data=(BRIEF + line).encode(), replaces_document_id=first["id"]))
+        return request
+
+    answers = in_parallel(new_version("\nCambio A."), new_version("\nCambio B."))
+    assert sorted(answer.status_code for answer in answers) == [201, 409]
+    assert [answer.json()["code"] for answer in answers if answer.status_code == 409] == ["already_retired"]
+    stored = scopes(db)
+    assert sorted(stored) == [("WEB1", "v1"), ("WEB1", "v2")] and set(stored.values()) == {COHORT}
+
+
+def test_without_the_lock_a_clash_is_refused_inside_the_transaction_and_no_document_moves(client, db, monkeypatch):
+    """Defence in depth: even if two uploads chose the same key, the second one fails cleanly instead of overwriting."""
+    monkeypatch.setattr(manage, "_lock_web_uploads", lambda db: None)
+    held_after(monkeypatch, "_next_web_key")
+    answers = in_parallel(upload_to("COH-IA", "Material de IA", "Guia sintetica del modulo de IA aplicada."),
+                          upload_to("COH-DATA", "Material de datos", "Guia sintetica del modulo de datos y automatizacion."))
+    assert sorted(answer.status_code for answer in answers) == [201, 409], [answer.text for answer in answers]
+    assert [answer.json()["code"] for answer in answers if answer.status_code == 409] == ["upload_conflict"]
+    winner = next(answer.json()["document"] for answer in answers if answer.status_code == 201)
+    expected = "COH-IA" if winner["title"] == "Material de IA" else "COH-DATA"
+    assert scopes(db) == {("WEB1", "v1"): expected}

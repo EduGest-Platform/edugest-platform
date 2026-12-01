@@ -21,6 +21,7 @@ from datetime import date
 
 from fastapi import status
 from sqlalchemy import select
+from sqlalchemy import text as sql_text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -99,6 +100,14 @@ def list_documents(db: Session, p: Principal, cohort_id: str) -> KnowledgeDocume
                                  items=[_out(doc, can_manage) for doc in sorted(docs, key=_sort_key)])
 
 
+# Transaction-scoped PostgreSQL advisory lock: released by the commit or the rollback, never left behind.
+WEB_UPLOAD_LOCK = 0x4B414E3633  # "KAN63"
+
+
+def _lock_web_uploads(db: Session) -> None:
+    db.execute(sql_text("SELECT pg_advisory_xact_lock(:key)"), {"key": WEB_UPLOAD_LOCK})
+
+
 def _next_web_key(db: Session) -> str:
     """The next WEBn. A key is never reused, not even after a delete: the audit trail keeps naming the deleted one."""
     stored = db.scalars(select(KnowledgeDocument.source_key).distinct())
@@ -161,6 +170,9 @@ def upload(db: Session, p: Principal, cohort_id: str, body: KnowledgeUpload, tod
         text = extract_text(body.file_name, _decode(body.content_base64))
     except UploadProblem as problem:
         raise _invalid(problem.code, problem.message) from None
+    # From here to the commit, one upload at a time: choosing WEBn and its version must not race with another upload,
+    # or two documents could get the same key and the pipeline would update the first one (even into another cohort).
+    _lock_web_uploads(db)
     previous = _replaced(db, body, cohort)
     source_key = previous.source_key if previous else _next_web_key(db)
     doc = SourceDocument(
@@ -168,10 +180,17 @@ def upload(db: Session, p: Principal, cohort_id: str, body: KnowledgeUpload, tod
         valid_from=valid_from, valid_until=body.valid_until, status="vigente", maintained_by="docente", is_synthetic=True,
         text=text, origin="web",
     )
+    if db.scalar(select(KnowledgeDocument.id).where(KnowledgeDocument.source_key == doc.source_key,
+                                                    KnowledgeDocument.version == doc.version)) is not None:
+        # Never reached while the lock holds; if it ever is, refuse instead of letting the pipeline update another upload.
+        raise _conflict("upload_conflict", "Otra persona ha subido un documento a la vez. Vuelve a intentarlo.")
     known_names = list(db.scalars(select(Person.display_name)))
     embedder, setup_error = build_embedder(dry_run=False)
     try:
         result = ingest_document(db, doc, known_names, embedder)
+    except IntegrityError:
+        db.rollback()
+        raise _conflict("upload_conflict", "Otra persona ha subido un documento a la vez. Vuelve a intentarlo.") from None
     finally:
         if embedder is not None:
             embedder.close()
