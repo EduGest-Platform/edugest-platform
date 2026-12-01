@@ -3,6 +3,7 @@ import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, inputCls } from "../../ui"
 import { VotingStatus } from "./VotingStatus"
+import { vacancyLine } from "../../withdrawal"
 
 type History = Schemas["SelectionDecisionList"]
 type Vote = Schemas["SelectionApprovalOut"]
@@ -56,11 +57,13 @@ export function ServerSelection({
   callId,
   onChanged,
   onDirty,
+  refreshVersion = 0,
 }: {
   applicationId: string
   callId: string
   onChanged: () => void
   onDirty: (dirty: boolean) => void
+  refreshVersion?: number
 }) {
   const { me } = useApiSession()
   const allowed = !!me?.roles.some((r) =>
@@ -73,6 +76,7 @@ export function ServerSelection({
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [attempt, setAttempt] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
   // Empty on purpose: a decision about a person is never preselected.
   const [decision, setDecision] = useState<
     Schemas["SelectionDecisionWrite"]["decision"] | ""
@@ -87,11 +91,15 @@ export function ServerSelection({
     onDirty(!!reason.trim())
   }, [reason, onDirty])
   useEffect(() => {
-    const controller = new AbortController()
     const generation = ++lifetime.current
     setHistory(null)
     setOverview(null)
+    return () => { if (lifetime.current === generation) lifetime.current++ }
+  }, [applicationId, callId, allowed])
+  useEffect(() => {
+    const controller = new AbortController()
     setError("")
+    setRefreshing(allowed)
     if (allowed)
       void (async () => {
         try {
@@ -118,17 +126,18 @@ export function ServerSelection({
         } catch {
           if (!controller.signal.aborted)
             setError("No se pudo cargar la selección. Reintenta.")
+        } finally {
+          if (!controller.signal.aborted) setRefreshing(false)
         }
       })()
     return () => {
       controller.abort()
-      if (lifetime.current === generation) lifetime.current++
     }
-  }, [applicationId, callId, allowed, attempt])
+  }, [applicationId, callId, allowed, attempt, refreshVersion])
   if (!allowed) return null
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (lock.current || !decision || !confirmed || !reason.trim()) return
+    if (lock.current || refreshing || error || !history || !overview || !decision || !confirmed || !reason.trim()) return
     lock.current = true
     setBusy(true)
     setError("")
@@ -195,6 +204,7 @@ export function ServerSelection({
         </Notice>
       )}
       {notice && <Notice live="polite">{notice}</Notice>}
+      {refreshing && <p role="status">Actualizando selección y plazas…</p>}
       {history && overview && (
         <VotingStatus history={history} voters={overview.voters} />
       )}
@@ -203,6 +213,17 @@ export function ServerSelection({
           Plazas: {overview.plazas} · Ocupadas: {overview.occupied} · Libres:{" "}
           {overview.free_places}
         </p>
+      )}
+      {overview && overview.vacancies.length > 0 && (
+        <div className="text-sm">
+          <h5 className="font-medium">Plazas liberadas</h5>
+          <ul>
+            {overview.vacancies.map((notice) => (
+              <li key={`${notice.application_id}:${notice.occurred_at}`}>{vacancyLine(notice)}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted">Un aviso no promociona a nadie: ocupar la plaza es una decisión humana.</p>
+        </div>
       )}
       {alreadyVoted && (
         <p className="text-sm font-medium">
@@ -288,6 +309,7 @@ export function ServerSelection({
             type="submit"
             disabled={
               busy ||
+              refreshing || !!error ||
               !decision ||
               !confirmed ||
               !reason.trim() ||
