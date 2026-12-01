@@ -4876,19 +4876,6 @@
             "title": "Learner Name",
             "type": "string"
           },
-          "reviewed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Cuándo la marcó como revisada el equipo docente; nulo si todavía no está revisada",
-            "title": "Reviewed At"
-          },
           "revision": {
             "title": "Revision",
             "type": "integer"

@@ -77,9 +77,6 @@ class FeedbackQueueItem(BaseModel):
     latest_results_current: bool | None = Field(
         description="Falso si la última versión se escribió con otros resultados; nulo si no hay versiones")
 
-    reviewed_at: datetime | None = Field(
-        default=None, description="Cuándo la marcó como revisada el equipo docente; nulo si todavía no está revisada")
-
 
 class FeedbackQueue(BaseModel):
     items: list[FeedbackQueueItem]

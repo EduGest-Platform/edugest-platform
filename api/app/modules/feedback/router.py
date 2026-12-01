@@ -63,7 +63,6 @@ def list_feedback_queue(p: CurrentPrincipal, db: DB, cohort_id: str, limit: int 
             revision=submission.revision, submitted_at=submission.submitted_at,
             has_check_results=bool((submission.check_results or {}).get("total")),
             latest_status=status, latest_revision=revision,
-            reviewed_at=submission.reviewed_at,
             latest_results_current=None if status is None else (results or {}) == (submission.check_results or {}),
         ))
 

@@ -213,18 +213,3 @@ def test_review_queue_reports_latest_feedback_and_its_submission_revision(client
                              headers=case.coder, json={"portfolio_url": PRIVATE_URL + "-v2"})
     assert resubmitted.status_code == 200, resubmitted.text
     check_metadata("approved", case.revision, case.revision + 1)
-
-
-def test_review_queue_says_which_submissions_are_already_reviewed(client, case):
-    url = f"/api/v1/cohorts/{COHORT}/feedback-queue"
-
-    def entry():
-        response = client.get(url, headers=case.teacher)
-        assert response.status_code == 200, response.text
-        return next(item for item in response.json()["items"] if item["submission_id"] == case.submission_id)
-
-    assert entry()["reviewed_at"] is None
-    reviewed = client.post(f"/api/v1/submissions/{case.submission_id}/review", headers=case.teacher,
-                           json={"expected_revision": entry()["revision"]})
-    assert reviewed.status_code == 200, reviewed.text
-    assert entry()["reviewed_at"] is not None
