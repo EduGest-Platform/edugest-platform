@@ -8,7 +8,7 @@ from app.modules.identity.models import RoleAssignment
 from app.modules.learning.models import Enrollment
 from tests.conftest import ADMIN, CAPT_IA, login
 from tests.test_enrollment_documentation_reads import own_enrollment, path
-from tests.test_selection_decisions import IA_CALL, decide, make_application, make_cohort
+from tests.test_selection_decisions import IA_CALL, accept_place, decide, make_application, make_cohort
 
 
 def admitted_enrollment(client, db):
@@ -18,7 +18,7 @@ def admitted_enrollment(client, db):
     application = make_application(db)
     response = decide(client, login(client, ADMIN), application.id)
     assert response.status_code == 201
-    return db.get(Enrollment, uuid.UUID(response.json()['enrollment_id']))
+    return db.get(Enrollment, uuid.UUID(accept_place(client, application.id)['enrollment_id']))
 
 
 def test_admin_accredits_once_without_altering_roles_or_academic_state(client, db):

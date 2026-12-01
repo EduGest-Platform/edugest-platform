@@ -119,12 +119,16 @@ def test_public_intake_reaches_only_the_explicit_human_outcome(client, db, intak
         # The first vote of the quorum moved the application to «pendiente de decisión»; the decision starts there.
         assert result["from_stage"] == "pendiente_decision_humana" and result["to_stage"] == outcome
         if outcome == "admitida":
+            # KAN-49: the admission takes the place; accepting it creates the enrollment, once.
+            assert enrollments == [] and result["enrollment_id"] is None
+            accepted = request(client, "POST", f"{path}/place-acceptance", selector, expected=201)
+            enrollments = persisted(db, receipt)[1]
             assert len(enrollments) == 1
             enrollment = enrollments[0]
             application = db.get(Application, uuid.UUID(receipt["id"]))
             assert enrollment.person_id == application.person_id
             assert (enrollment.cohort_id, enrollment.estado) == (COHORT, "activa")
-            assert str(enrollment.id) == result["enrollment_id"]
+            assert str(enrollment.id) == accepted["enrollment_id"]
             before = mutation_snapshot(db, receipt)
             assert decide(client, path, selector, outcome, 409)["code"] == "selection_ended"
             assert mutation_snapshot(db, receipt) == before
@@ -154,6 +158,8 @@ def test_waiting_intake_is_enrolled_once_only_after_a_later_human_promotion(clie
     assert persisted(db, receipt)[1] == []
     promoted = decide(client, path, selector, "admitida")
     assert promoted["from_stage"] == "lista_espera"
+    assert persisted(db, receipt)[1] == []
+    request(client, "POST", f"{path}/place-acceptance", selector, expected=201)
     assert len(persisted(db, receipt)[1]) == 1
     history = request(client, "GET", f"{path}/selection-decisions", selector)
     assert [row["decision"] for row in history["items"]] == ["lista_espera", "admitida"]

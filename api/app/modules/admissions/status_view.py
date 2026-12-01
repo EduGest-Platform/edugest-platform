@@ -23,6 +23,7 @@ from app.modules.admissions.intake_details import knowledge_result
 from app.modules.admissions.models import Application, ApplicationStatusLink
 from app.modules.admissions.schemas import ApplicationStatusOut, StatusLinkRequest, StatusLinkRequested, StatusStep
 from app.modules.catalog.models import Call
+from app.modules.selection.acceptance import place_state
 from app.modules.identity.models import Person
 
 LINK_HOURS = 24
@@ -51,6 +52,10 @@ MESSAGES = {
     "no_admitida": "Tu candidatura no continúa en esta convocatoria. La decisión la ha tomado de forma conjunta el equipo humano de selección.",
     "retirada": "Esta solicitud ya no está activa.",
 }
+# KAN-49: an admitted person confirms the place before the enrollment exists.
+PENDING_ACCEPTANCE = ("Tu candidatura ha sido admitida. Confirma tu plaza con el equipo de admisión de la Fundación; "
+                      "después te darán los siguientes pasos de la matrícula.")
+PLACE_ACCEPTED = "Plaza aceptada. La Fundación te dará los siguientes pasos de la matrícula."
 SUPPORT = "Si quieres orientación sobre otras opciones de formación o sobre tu situación, escribe al equipo de admisión de la Fundación."
 
 # In memory, like the login throttle: the demo runs one API process (see api/README.md for several instances).
@@ -141,10 +146,19 @@ def steps_for(stage: str) -> list[StatusStep]:
     ]
 
 
+def public_message(db: Session, application: Application) -> str:
+    place = place_state(db, application)
+    if place == "pendiente_aceptacion":
+        return PENDING_ACCEPTANCE
+    if place == "aceptada":
+        return PLACE_ACCEPTED
+    return MESSAGES[application.stage]
+
+
 def status_view(db: Session, application: Application) -> ApplicationStatusOut:
     call = db.get(Call, application.call_id)
     return ApplicationStatusOut(
         codigo=application.codigo, curso=call.nombre, enviada_at=application.created_at, actualizada_at=application.updated_at,
-        etapa=application.stage, pasos=steps_for(application.stage), mensaje=MESSAGES[application.stage],
+        etapa=application.stage, pasos=steps_for(application.stage), mensaje=public_message(db, application),
         apoyo=SUPPORT if application.stage == "no_admitida" else None, prueba_nivel=knowledge_result(db, application.id),
     )

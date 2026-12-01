@@ -52,7 +52,8 @@ def test_failed_final_signature_rolls_back_only_its_transaction_and_retry_can_su
     after = state(db, target)
     assert after['stage'] == 'admitida'
     assert len(after['votes']) == after['closed'] == 2
-    assert after['decisions'] == after['enrollments'] == 1
+    # KAN-49: the decision takes the place; the enrollment only comes when the place is accepted.
+    assert after['decisions'] == 1 and after['enrollments'] == 0
 
 
 def test_another_admission_can_consume_the_last_place_between_two_signatures(client, db):

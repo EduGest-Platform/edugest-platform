@@ -94,6 +94,13 @@ def stage_of(db, application) -> str:
     return db.get(Application, application.id).stage
 
 
+def accept_place(client, application_id, who=None):
+    """KAN-49: after «admitida», the team records that the person accepted the place; only that creates the enrollment."""
+    response = client.post(f"/api/v1/applications/{application_id}/place-acceptance", headers=who or login(client, ADMIN))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
 def enrollments_of(db, application) -> list[Enrollment]:
     db.expire_all()
     return list(db.scalars(select(Enrollment).where(Enrollment.application_id == application.id)))
@@ -102,7 +109,7 @@ def enrollments_of(db, application) -> list[Enrollment]:
 # ---------- the decision creates the enrollment, atomically ----------
 
 
-def test_admission_enrols_the_person_and_records_who_when_and_why(client, db):
+def test_admission_records_who_when_and_why_and_the_acceptance_enrols(client, db):
     make_cohort(db)
     target = make_application(db)
     response = decide(client, login(client, SEL_IA), target.id)
@@ -112,9 +119,14 @@ def test_admission_enrols_the_person_and_records_who_when_and_why(client, db):
     assert body["reason"] == REASON
     assert body["actor"] == db.scalar(select(User.display_name).where(User.email == SEL_IA))
     assert stage_of(db, target) == "admitida"
+    # KAN-49: the admission takes the place; the enrollment only exists once the place is accepted.
+    assert body["enrollment_id"] is None and enrollments_of(db, target) == []
+    accepted = accept_place(client, target.id)
+    db.expire_all()
     (enrollment,) = enrollments_of(db, target)
     assert (enrollment.person_id, enrollment.cohort_id, enrollment.estado) == (target.person_id, IA_COHORT, "activa")
-    assert body["enrollment_id"] == str(enrollment.id)
+    assert accepted["enrollment_id"] == str(enrollment.id)
+    assert history(client, login(client, SEL_IA), target.id).json()["items"][0]["enrollment_id"] == str(enrollment.id)
 
 
 def test_crm_entry_has_fixed_text_and_audit_has_no_free_text(client, db):
@@ -123,7 +135,7 @@ def test_crm_entry_has_fixed_text_and_audit_has_no_free_text(client, db):
     assert decide(client, login(client, SEL_IA), target.id, reason="Motivo reservado del equipo de selección").status_code == 201
     db.expire_all()
     event = db.scalars(select(ApplicationEvent).where(ApplicationEvent.application_id == target.id, ApplicationEvent.tipo == "cambio_etapa")).one()
-    assert event.resumen == f"Selección terminada: admitida y matriculada en la cohorte {IA_COHORT}"
+    assert event.resumen == f"Selección terminada: admitida en la cohorte {IA_COHORT}, pendiente de aceptar la plaza"
     assert event.actor_user_id is not None
     audit_row = db.scalars(select(AuditEvent).where(AuditEvent.action == "selection.decided")).one()
     assert audit_row.target_id == str(target.id)
@@ -144,7 +156,10 @@ def test_waiting_list_does_not_enrol_and_can_be_promoted_later(client, db):
     assert snapshot(db, target) == before
     promoted = decide(client, who, target.id)
     assert promoted.status_code == 201 and promoted.json()["from_stage"] == "lista_espera"
-    assert stage_of(db, target) == "admitida" and len(enrollments_of(db, target)) == 1
+    assert stage_of(db, target) == "admitida" and enrollments_of(db, target) == []
+    accept_place(client, target.id)
+    db.expire_all()
+    assert len(enrollments_of(db, target)) == 1
     items = history(client, who, target.id).json()["items"]
     assert [i["decision"] for i in items] == ["lista_espera", "admitida"]
 
@@ -279,7 +294,7 @@ def test_admitted_application_cannot_be_decided_again(client, db):
     for decision in ("admitida", "no_admitida", "lista_espera"):
         response = decide(client, admin, target.id, decision)
         assert response.status_code == 409 and response.json()["code"] == "selection_ended"
-    assert snapshot(db, target) == before and len(enrollments_of(db, target)) == 1
+    assert snapshot(db, target) == before and enrollments_of(db, target) == []
 
 
 # ---------- cohort, places and duplicates ----------
@@ -348,7 +363,7 @@ def test_two_simultaneous_admissions_never_exceed_the_places(db):
             codes = sorted(pool.map(attempt, [one, two], headers, [first, second]))
     assert codes == [201, 409]
     db.expire_all()
-    assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.cohort_id == IA_COHORT)) == 1
+    assert [stage_of(db, target) for target in (first, second)].count("admitida") == 1
 
 
 # ---------- input validation ----------

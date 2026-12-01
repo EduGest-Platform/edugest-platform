@@ -13,7 +13,7 @@ from app.modules.selection.external_message import NON_ADMISSION_SUPPORT, extern
 from app.modules.selection.schemas import Decision
 from tests.conftest import COORD, SEL_IA, login
 from tests.test_own_selection_outcome import create_applicant_account, own_outcome_path
-from tests.test_selection_decisions import decide, make_application, make_cohort
+from tests.test_selection_decisions import accept_place, decide, make_application, make_cohort
 
 PRIVATE_REASON = "zq8vexyl-internal-marker-4471"
 
@@ -68,6 +68,7 @@ def test_a_withdrawn_enrollment_keeps_the_decision_without_the_admission_message
 
     assert decide(client, login(client, SEL_IA), application.id, "admitida").status_code == 202
     assert decide(client, login(client, COORD), application.id, "admitida").status_code == 201
+    accept_place(client, application.id)
     admitted = client.get(path, headers=applicant)
     assert admitted.status_code == 200
     assert admitted.json()["communication"]["code"] == "admitted"

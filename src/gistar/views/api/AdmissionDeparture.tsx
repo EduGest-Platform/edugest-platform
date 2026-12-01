@@ -54,7 +54,7 @@ export function AdmissionDeparture({ enrollmentId, label, onRecorded, onBlockedC
         <p>Registra únicamente la decisión comunicada por esta persona. El servidor distingue renuncia y baja según la formalización documental.</p>
         <Notice tone="warning">La salida libera una plaza y termina el acceso académico activo. Conserva el historial y no admite a nadie de la lista de espera automáticamente.</Notice>
         {error && <Notice tone="warning" live="assertive">{error}</Notice>}
-        {receipt ? <Notice live="polite">Salida confirmada: {receipt.kind === 'renuncia' ? 'Renuncia' : 'Baja voluntaria'}. Referencia: {receipt.id}. Motivo registrado: {receipt.reason}.</Notice> : <form onSubmit={event => void submit(event)} className="grid gap-3">
+        {receipt ? <Notice live="polite">Salida confirmada: {receipt.kind === 'renuncia' ? 'Renuncia' : receipt.kind === 'vencida' ? 'Plazo vencido' : 'Baja voluntaria'}. Referencia: {receipt.id}. Motivo registrado: {receipt.reason}.</Notice> : <form onSubmit={event => void submit(event)} className="grid gap-3">
           <Field label="Motivo operativo (sin datos sensibles)" htmlFor="departure-reason">
             <textarea id="departure-reason" className={inputCls} required maxLength={500} value={reason}
               disabled={blocked} onChange={event => { setReason(event.target.value); setConfirmed(false) }} />
