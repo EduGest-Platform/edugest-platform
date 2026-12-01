@@ -1,7 +1,9 @@
 """KAN-66: offline synthetic scores become reviewable alerts, only for synthetic people and only when asked."""
 import copy
 import json
+from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
@@ -94,6 +96,22 @@ def test_replaying_scores_uses_the_same_precision_as_postgresql(db, enrollment_i
     assert alerts(db) == 1
 
 
+def test_importing_a_batch_emitted_by_the_offline_scorer(db, enrollment_ids):
+    # Keep one emitted row so the API suite can run with its own dependencies.
+    scores = json.loads((Path(__file__).parent / "fixtures" / "dropout_scores.json").read_text(encoding="utf-8"))
+    scored = scores["rows"][0]
+    mapping = {scored["enrollment_id"]: enrollment_ids[0]}
+
+    assert store_alerts(db, scores, mapping, "v1").created == 1
+    assert db.scalar(select(RiskAlert.cutoff)) == date(2026, 7, 25)
+    assert store_alerts(db, scores, mapping, "v1").unchanged == 1
+
+
+@pytest.mark.parametrize("cutoff", ["2026-07-25", "2026-07-25T00:00:00Z", "2026-07-26T01:15:00+02:00"])
+def test_cutoffs_are_stored_as_utc_dates(cutoff):
+    assert parse_row(row(cutoff=cutoff), HASH)["cutoff"] == date(2026, 7, 25)
+
+
 @pytest.mark.parametrize(("scores", "message"), [
     (None, "scores must be an object with a rows list"),
     (payload(rows=None), "scores must be an object with a rows list"),
@@ -153,6 +171,7 @@ def test_a_file_not_marked_synthetic_or_without_provenance_is_refused(db, enroll
 
 @pytest.mark.parametrize("changes", [
     {"person_id": "real-person-1"}, {"model_hash": "c" * 64}, {"cutoff": "24/11/2026"}, {"status": "maybe"},
+    {"cutoff": "2026-07-25T00:00:00"}, {"cutoff": "0001-01-01T00:00:00+01:00"},
     {"synthetic_proxy_score": 1.5}, {"synthetic_proxy_score": None}, {"synthetic_proxy_score": True},
     {"experimental_support_signal": None}, {"abstention_reason": "x"}, {"signals": SIGNALS[:3]},
     {"status": "abstained"}, {"status": "abstained", "synthetic_proxy_score": 0.3, "abstention_reason": "x"},

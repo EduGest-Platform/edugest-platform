@@ -8,7 +8,7 @@ adapter will produce it); it is never guessed. All or nothing: one invalid row s
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -58,6 +58,16 @@ def number(value: Any, column: str, low: float, high: float | None) -> Decimal |
     return rounded
 
 
+def parse_cutoff(value: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        instant = datetime.fromisoformat(value)
+        if instant.utcoffset() is None:
+            raise ValueError("cutoff timestamp must include a time zone")
+        return instant.astimezone(UTC).date()
+
+
 def parse_row(row: dict[str, Any], model_hash: str) -> dict[str, Any]:
     """Validates one score row and returns the columns of its alert. Raises ValueError with a short reason."""
     if row.get("model_hash") != model_hash:
@@ -67,8 +77,8 @@ def parse_row(row: dict[str, Any], model_hash: str) -> dict[str, Any]:
     if row.get("synthetic_only") is not True or row.get("human_review_only") is not True or row.get("validated_for_people") is not False:
         raise ValueError("row is not marked synthetic and human-review only")
     try:
-        cutoff = date.fromisoformat(row["cutoff"])
-    except (KeyError, TypeError, ValueError):
+        cutoff = parse_cutoff(row["cutoff"])
+    except (KeyError, OverflowError, TypeError, ValueError):
         raise ValueError("invalid cutoff") from None
     values: dict[str, Decimal | None] = {}
     signals = row.get("signals")
