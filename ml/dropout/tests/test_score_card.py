@@ -1,5 +1,6 @@
 import copy
 import unittest
+from datetime import date, datetime
 
 from ml.dropout.data import canonical, generate
 from ml.dropout.evaluate import evaluate_dataset
@@ -21,6 +22,7 @@ class ScoringTests(unittest.TestCase):
         self.assertTrue(first["human_review_only"])
         self.assertFalse(first["validated_for_people"])
         for row in first["rows"]:
+            self.assertEqual(date.fromisoformat(row["cutoff"]), datetime.fromisoformat(row["cutoff_at"]).date())
             self.assertNotIn("label", row)
             self.assertNotIn("admission", row)
             if row["status"] == "scored":
