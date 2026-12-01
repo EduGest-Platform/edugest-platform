@@ -29,6 +29,10 @@ import { DemoAccountSwitcher } from './views/api/DemoAccountSwitcher'
 
 import { AssistantWidget } from './components/AssistantWidget'
 import { LoginScreen } from './components/LoginScreen'
+import { ApplicationPage } from './components/ApplicationPage'
+import { ApplicantStatusPage } from './components/ApplicantStatusPage'
+import { statusKeyHash } from './applicantStatus'
+import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
@@ -92,7 +96,42 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     if (!session.me) setStaffPanelUser(null)
   }, [session.me])
 
+  // The address decides whether the standalone application page is open (Back and Forward included).
+  const [publicAccess, setPublicAccess] = useState(() => readPublicAccess(window.location.search))
+  useEffect(() => {
+    const follow = () => setPublicAccess(readPublicAccess(window.location.search))
+    window.addEventListener('popstate', follow)
+    return () => window.removeEventListener('popstate', follow)
+  }, [])
+
   if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting to the API…' : 'Conectando con la API…'}</p>
+  // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.
+  if (API_MODE && publicAccess.view === 'inscripcion')
+    return (
+      <ApplicationPage
+        appearance={appearance}
+        callId={publicAccess.callId}
+        signedIn={!!session.me}
+        onPanel={() => goToPublicAccess({ view: 'login' })}
+        onCheckStatus={(statusKey) => {
+          goToPublicAccess({ view: 'estado' })
+          if (statusKey) window.location.hash = statusKeyHash(statusKey)
+        }}
+      />
+    )
+  // KAN-42: applicants never get the dashboard. Their only page is the read-only status, signed in or by private link.
+  const onlyApplicant = API_MODE && allowedRoles?.length === 1 && allowedRoles[0] === 'aspirante'
+  if (API_MODE && (onlyApplicant || publicAccess.view === 'estado'))
+    return (
+      <ApplicantStatusPage
+        key={onlyApplicant ? session.me?.id : 'link'}
+        appearance={appearance}
+        signedIn={onlyApplicant}
+        displayName={session.me?.display_name}
+        onApply={() => goToPublicAccess({ view: 'inscripcion' })}
+        onSignOut={() => { void session.logout(); goToPublicAccess({ view: 'login' }) }}
+      />
+    )
   if (API_MODE && !session.me) return <LoginScreen appearance={appearance} />
 
   return (

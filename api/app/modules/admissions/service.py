@@ -58,7 +58,7 @@ def _creation_summary(origin_channel: str) -> str:
 
 def create_application(
     db: Session, body: IntakeFields, actor: Principal | None, origin_channel: str = PUBLIC_ORIGIN,
-    authorize_call: Callable[[Call], None] | None = None,
+    authorize_call: Callable[[Call], None] | None = None, add_details: Callable[[Application], None] | None = None,
 ) -> Application:
     """The single intake path: public and manual applications share its call checks and duplicate control.
 
@@ -105,6 +105,9 @@ def create_application(
         if _duplicates_constraint(exc, "uq_application_person_call"):
             raise _duplicate_application() from exc
         raise
+    if add_details is not None:
+        # Extra intake rows (KAN-42) join the same transaction: an application is never stored without them.
+        add_details(app)
     if candidates:
         db.add(IdentityReview(application_id=app.id, original_person_id=person.id, candidate_person_ids=candidates))
     db.add(ApplicationEvent(application_id=app.id, tipo="creada", resumen=_creation_summary(origin_channel), actor_user_id=actor.user.id if actor else None))

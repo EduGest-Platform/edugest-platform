@@ -667,6 +667,32 @@
             "minLength": 2,
             "title": "Nombre",
             "type": "string"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeProfileIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Datos ampliados de KAN-231, con aceptación de términos"
+          },
+          "prueba_nivel": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Respuestas de la prueba de nivel: id de pregunta → id de opción",
+            "title": "Prueba Nivel"
           }
         },
         "required": [
@@ -749,12 +775,34 @@
             "title": "Origin Channel",
             "type": "string"
           },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationProfileOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Datos ampliados (KAN-231). Vacío en solicitudes anteriores al formulario ampliado."
+          },
           "person": {
             "$ref": "#/components/schemas/PersonOut"
           },
           "program_id": {
             "title": "Program Id",
             "type": "string"
+          },
+          "prueba_nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nivel orientativo de la prueba del curso; apoyo a la valoración humana, nunca excluye"
           },
           "registered_by": {
             "anyOf": [
@@ -828,6 +876,140 @@
           "total"
         ],
         "title": "ApplicationList",
+        "type": "object"
+      },
+      "ApplicationProfileOut": {
+        "properties": {
+          "acceso_ordenador": {
+            "anyOf": [
+              {
+                "enum": [
+                  "propio",
+                  "prestado",
+                  "ninguno"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceso Ordenador"
+          },
+          "anio_nacimiento": {
+            "title": "Anio Nacimiento",
+            "type": "integer"
+          },
+          "experiencia_programacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiencia Programacion"
+          },
+          "genero": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mujer",
+                  "hombre",
+                  "otro_no_binario",
+                  "prefiero_no_decirlo"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genero"
+          },
+          "horas_semanales": {
+            "title": "Horas Semanales",
+            "type": "integer"
+          },
+          "nacionalidad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacionalidad"
+          },
+          "pais_nacimiento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pais Nacimiento"
+          },
+          "protegidos_visibles": {
+            "description": "Falso si tu perfil no puede ver los datos protegidos (G3/G6): llegan vacíos",
+            "title": "Protegidos Visibles",
+            "type": "boolean"
+          },
+          "provincia": {
+            "title": "Provincia",
+            "type": "string"
+          },
+          "situacion": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "desempleo_larga_duracion",
+                    "familia_monoparental",
+                    "migrante_o_refugiada",
+                    "discapacidad",
+                    "acceso_limitado_recursos",
+                    "ninguna"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situacion"
+          },
+          "telefono": {
+            "title": "Telefono",
+            "type": "string"
+          },
+          "terminos_aceptados_at": {
+            "format": "date-time",
+            "title": "Terminos Aceptados At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "telefono",
+          "anio_nacimiento",
+          "provincia",
+          "horas_semanales",
+          "experiencia_programacion",
+          "acceso_ordenador",
+          "protegidos_visibles",
+          "nacionalidad",
+          "pais_nacimiento",
+          "genero",
+          "situacion",
+          "terminos_aceptados_at"
+        ],
+        "title": "ApplicationProfileOut",
         "type": "object"
       },
       "ApplicationReceipt": {
@@ -932,6 +1114,90 @@
           "updated_at"
         ],
         "title": "ApplicationSelfView",
+        "type": "object"
+      },
+      "ApplicationStatusOut": {
+        "description": "Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.",
+        "properties": {
+          "actualizada_at": {
+            "format": "date-time",
+            "title": "Actualizada At",
+            "type": "string"
+          },
+          "apoyo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recomendación genérica de apoyo, solo en la no admisión",
+            "title": "Apoyo"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "curso": {
+            "title": "Curso",
+            "type": "string"
+          },
+          "enviada_at": {
+            "format": "date-time",
+            "title": "Enviada At",
+            "type": "string"
+          },
+          "etapa": {
+            "enum": [
+              "enviada",
+              "requisitos_en_revision",
+              "convocada",
+              "evaluacion_en_curso",
+              "pendiente_decision_humana",
+              "admitida",
+              "lista_espera",
+              "no_admitida",
+              "retirada"
+            ],
+            "title": "Etapa",
+            "type": "string"
+          },
+          "mensaje": {
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "pasos": {
+            "items": {
+              "$ref": "#/components/schemas/StatusStep"
+            },
+            "title": "Pasos",
+            "type": "array"
+          },
+          "prueba_nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "codigo",
+          "curso",
+          "enviada_at",
+          "actualizada_at",
+          "etapa",
+          "pasos",
+          "mensaje",
+          "apoyo",
+          "prueba_nivel"
+        ],
+        "title": "ApplicationStatusOut",
         "type": "object"
       },
       "ApplicationSummary": {
@@ -4933,6 +5199,122 @@
         "title": "IdentityReviewOut",
         "type": "object"
       },
+      "IntakeProfileIn": {
+        "description": "KAN-231 fields of the public form (validated 30/11/2026). None of them scores, ranks or excludes anyone.",
+        "properties": {
+          "acceso_ordenador": {
+            "anyOf": [
+              {
+                "enum": [
+                  "propio",
+                  "prestado",
+                  "ninguno"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceso Ordenador"
+          },
+          "acepta_terminos": {
+            "const": true,
+            "description": "Acepta los términos de uso y la política de privacidad",
+            "title": "Acepta Terminos",
+            "type": "boolean"
+          },
+          "anio_nacimiento": {
+            "description": "Solo el año: la edad mínima de cada convocatoria la revisa una persona",
+            "maximum": 2015.0,
+            "minimum": 1930.0,
+            "title": "Anio Nacimiento",
+            "type": "integer"
+          },
+          "experiencia_programacion": {
+            "anyOf": [
+              {
+                "maxLength": 1500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiencia Programacion"
+          },
+          "genero": {
+            "description": "Dato protegido (G3); incluye «prefiero_no_decirlo»",
+            "enum": [
+              "mujer",
+              "hombre",
+              "otro_no_binario",
+              "prefiero_no_decirlo"
+            ],
+            "title": "Genero",
+            "type": "string"
+          },
+          "horas_semanales": {
+            "description": "Horas por semana que la persona se compromete a dedicar",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Horas Semanales",
+            "type": "integer"
+          },
+          "nacionalidad": {
+            "description": "País ISO 3166-1 alfa-2. Dato protegido (G3)",
+            "title": "Nacionalidad",
+            "type": "string"
+          },
+          "pais_nacimiento": {
+            "description": "País ISO 3166-1 alfa-2. Dato protegido (G3)",
+            "title": "Pais Nacimiento",
+            "type": "string"
+          },
+          "provincia": {
+            "description": "Provincia o «Fuera de España»",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Provincia",
+            "type": "string"
+          },
+          "situacion": {
+            "description": "Al menos una opción; «ninguna» va sola. Dato protegido (G6)",
+            "items": {
+              "enum": [
+                "desempleo_larga_duracion",
+                "familia_monoparental",
+                "migrante_o_refugiada",
+                "discapacidad",
+                "acceso_limitado_recursos",
+                "ninguna"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Situacion",
+            "type": "array"
+          },
+          "telefono": {
+            "description": "Formato internacional E.164, p. ej. +34600000000. Solo números ficticios.",
+            "title": "Telefono",
+            "type": "string"
+          }
+        },
+        "required": [
+          "telefono",
+          "anio_nacimiento",
+          "provincia",
+          "horas_semanales",
+          "nacionalidad",
+          "pais_nacimiento",
+          "genero",
+          "situacion",
+          "acepta_terminos"
+        ],
+        "title": "IntakeProfileIn",
+        "type": "object"
+      },
       "InterventionOut": {
         "properties": {
           "actor": {
@@ -5207,6 +5589,111 @@
         "type": "object"
       },
       "JsonValue": {},
+      "KnowledgeCheckOut": {
+        "description": "The questions of the chosen course, without the correct answers.",
+        "properties": {
+          "bank_id": {
+            "title": "Bank Id",
+            "type": "string"
+          },
+          "ejemplo": {
+            "description": "Verdadero mientras las preguntas sean el ejemplo inicial, pendiente del equipo docente",
+            "title": "Ejemplo",
+            "type": "boolean"
+          },
+          "preguntas": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeQuestion"
+            },
+            "title": "Preguntas",
+            "type": "array"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank_id",
+          "titulo",
+          "ejemplo",
+          "preguntas"
+        ],
+        "title": "KnowledgeCheckOut",
+        "type": "object"
+      },
+      "KnowledgeOption": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texto"
+        ],
+        "title": "KnowledgeOption",
+        "type": "object"
+      },
+      "KnowledgeQuestion": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeOption"
+            },
+            "title": "Opciones",
+            "type": "array"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texto",
+          "opciones"
+        ],
+        "title": "KnowledgeQuestion",
+        "type": "object"
+      },
+      "KnowledgeResult": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "inicial",
+              "intermedio",
+              "avanzado"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "correct",
+          "total"
+        ],
+        "title": "KnowledgeResult",
+        "type": "object"
+      },
       "LearnerAccountOut": {
         "description": "What staff need to write the welcome message. Demo environments only.",
         "properties": {
@@ -7000,6 +7487,64 @@
           "can_reconcile"
         ],
         "title": "ProvisioningOut",
+        "type": "object"
+      },
+      "PublicApplicationReceipt": {
+        "description": "Receipt of the public form: adds the orientative level of the course test (KAN-42). Manual intake keeps the base receipt.",
+        "properties": {
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "prueba_nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nivel orientativo de la prueba; nunca excluye"
+          },
+          "stage": {
+            "enum": [
+              "enviada",
+              "requisitos_en_revision",
+              "convocada",
+              "evaluacion_en_curso",
+              "pendiente_decision_humana",
+              "admitida",
+              "lista_espera",
+              "no_admitida",
+              "retirada"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "call_id",
+          "stage",
+          "created_at"
+        ],
+        "title": "PublicApplicationReceipt",
         "type": "object"
       },
       "PublicCourseList": {
@@ -9356,6 +9901,104 @@
         "title": "StateCount",
         "type": "object"
       },
+      "StatusLinkRequest": {
+        "description": "Code of the application and the email it was sent with (KAN-42).",
+        "properties": {
+          "codigo": {
+            "maxLength": 20,
+            "minLength": 3,
+            "title": "Codigo",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "email"
+        ],
+        "title": "StatusLinkRequest",
+        "type": "object"
+      },
+      "StatusLinkRequested": {
+        "properties": {
+          "clave_demo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo en el entorno local de demostración, mientras no haya envío de correo",
+            "title": "Clave Demo"
+          },
+          "mensaje": {
+            "description": "Siempre el mismo texto, exista o no la solicitud",
+            "title": "Mensaje",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "title": "StatusLinkRequested",
+        "type": "object"
+      },
+      "StatusLinkView": {
+        "properties": {
+          "clave": {
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Clave",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave"
+        ],
+        "title": "StatusLinkView",
+        "type": "object"
+      },
+      "StatusStep": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "hecho",
+              "ahora",
+              "pendiente"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "enum": [
+              "enviada",
+              "requisitos",
+              "jornada",
+              "valoracion",
+              "decision"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "estado"
+        ],
+        "title": "StatusStep",
+        "type": "object"
+      },
       "SubmissionContext": {
         "description": "What a feedback draft may use. Never the portfolio URL or any submitted content (privacy, PO 23/11/2026).",
         "properties": {
@@ -10796,7 +11439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplicationReceipt"
+                  "$ref": "#/components/schemas/PublicApplicationReceipt"
                 }
               }
             },
@@ -17661,6 +18304,57 @@
         ]
       }
     },
+    "/api/v1/me/applications/{application_id}/status": {
+      "get": {
+        "operationId": "my_application_status_api_v1_me_applications__application_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Solicitud no encontrada o de otra persona"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Estado de solo lectura de una solicitud propia (sin panel)",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
     "/api/v1/me/enrollments": {
       "get": {
         "operationId": "list_own_enrollments_api_v1_me_enrollments_get",
@@ -18154,6 +18848,139 @@
         "summary": "Crear una versión borrador del árbol de competencias de un bootcamp",
         "tags": [
           "competencies"
+        ]
+      }
+    },
+    "/api/v1/public/application-status/requests": {
+      "post": {
+        "operationId": "request_status_link_api_v1_public_application_status_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusLinkRequested"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Demasiadas peticiones para este correo o este cliente"
+          }
+        },
+        "summary": "Pedir el enlace privado para ver el estado de una solicitud (código + correo). Misma respuesta siempre",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/public/application-status/view": {
+      "post": {
+        "operationId": "view_status_link_api_v1_public_application_status_view_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusLinkView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "410": {
+            "description": "Enlace caducado, sustituido o no válido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estado de solo lectura de una solicitud con su enlace privado. La clave va en el cuerpo, nunca en la URL",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/api/v1/public/calls/{call_id}/knowledge-check": {
+      "get": {
+        "operationId": "get_knowledge_check_api_v1_public_calls__call_id__knowledge_check_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Convocatoria no publicada, cerrada o sin prueba de nivel"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preguntas de la prueba de nivel del curso, sin las respuestas correctas (KAN-42)",
+        "tags": [
+          "admissions"
         ]
       }
     },

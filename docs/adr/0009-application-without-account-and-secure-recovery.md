@@ -142,3 +142,9 @@ Acceptance criteria; each needs a test:
 ### Consequences
 
 Applying stays a single step and does not change. Until recovery exists, someone who applied without an account only keeps the receipt and relies on staff for status.
+
+### Límite de la demo KAN-42 / KAN-42 demo boundary
+
+**ES** - KAN-42 conserva la consulta de estado con sesión y, solo en `local` con datos sintéticos, un enlace reutilizable de 24 horas. Fuera de `local` la aplicación no emite ni acepta ese enlace e indica que el envío no está disponible. La entrega real requiere un canal aprobado y el intercambio atómico de un solo uso por el permiso de lectura de corta duración descrito en este ADR. El flujo de la demo no habilita esa entrega.
+
+**EN** - KAN-42 keeps signed-in status reads and, only in `local` with synthetic data, a reusable 24-hour link. Outside `local`, the application neither issues nor accepts that link and reports that delivery is unavailable. Real delivery requires an approved channel and the atomic single-use exchange for a short-lived read-only grant described in this ADR. The demo flow does not enable that delivery.

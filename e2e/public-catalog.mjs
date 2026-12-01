@@ -12,6 +12,7 @@ const expected = expectedApplicationOutcome(process.env.E2E_EXPECT_OUTCOME)
 const callId = process.env.E2E_CALL_ID
 if (!callId || !/^[a-zA-Z0-9_-]{1,30}$/.test(callId)) throw new Error('Set E2E_CALL_ID to the same synthetic call for both executions')
 const { newBrowser, check, errors, finish, sleep } = await import('./cdp.mjs')
+const { completeExtendedForm } = await import('./application-form.mjs')
 function requireCheck(name, ok) {
   check(name, Boolean(ok))
   if (!ok) throw new Error(name)
@@ -96,7 +97,7 @@ try {
   await page.set('#ins-name', 'Persona Catálogo Sintética')
   await page.set('#ins-email', `catalog.${fixture.toLowerCase()}@example.test`)
   await page.set('#ins-mot', 'Solicitud sintética desde la ficha de formación publicada para verificar el recorrido.')
-  await page.ev(`document.querySelector('form input[type=checkbox]').click()`)
+  requireCheck('Extended application fields completed', await completeExtendedForm(page))
   requireCheck('Submit uses the existing registration form', await page.click('Enviar candidatura'))
   requireCheck('Server returns a registration result', await waitFor(page, `document.body.innerText.includes('Candidatura recibida') || document.body.innerText.includes('Ya existe una candidatura')`))
   requireCheck(expected === 'created' ? 'First execution requires a receipt' : 'Repeat execution requires duplicate rejection',

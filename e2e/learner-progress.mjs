@@ -76,11 +76,11 @@ try {
 
   await applicant.goto(web.href)
   await applicant.login('aspirante-01@example.test')
-  const applicantMenu = `document.querySelector('nav[aria-label="Navegación principal"]')`
-  requireCheck('Aspirant navigation is ready', await applicant.waitFor(
-    `${applicantMenu}?.textContent.includes('Mi candidatura')`))
-  requireCheck('Aspirant menu has no learner progress view', await applicant.ev(
-    `!${applicantMenu}.textContent.includes('Mi progreso')`))
+  // KAN-42: an applicant never gets the dashboard, only the read-only status page.
+  requireCheck('Aspirant lands on the read-only status page', await applicant.waitFor(
+    `document.querySelector('h1')?.textContent === 'Estado de tu solicitud'`))
+  requireCheck('Aspirant has no dashboard menu and no learner progress view', await applicant.ev(
+    `!document.querySelector('nav[aria-label="Navegación principal"]') && !document.body.textContent.includes('Mi progreso')`))
   for (const resource of ['attendance', 'competencies', 'portfolio']) {
     requireCheck(`Aspirant cannot read the learner's ${resource}`,
       await apiStatus(applicant, `/me/enrollments/${encodeURIComponent(enrollmentId)}/${resource}`) === 404)

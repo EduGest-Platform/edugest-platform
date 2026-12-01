@@ -79,7 +79,7 @@ def test_another_call_gets_a_separate_record_and_a_pending_review(client, db, pa
 
 def test_the_public_receipt_reveals_nothing_about_other_records(client, pair):
     first, second = pair
-    assert set(first) == set(second) == {"id", "codigo", "call_id", "stage", "created_at"}
+    assert set(first) == set(second) == {"id", "codigo", "call_id", "stage", "created_at", "prueba_nivel"}  # KAN-42: orientative level only
 
 
 def test_same_call_is_still_rejected_even_when_the_record_is_separate(client, db, pair):

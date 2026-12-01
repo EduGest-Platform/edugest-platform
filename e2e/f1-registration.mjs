@@ -10,6 +10,7 @@ const fixture = process.env.E2E_FIXTURE_ID ?? 'local-f1-registration'
 if (!/^[a-zA-Z0-9-]{1,64}$/.test(fixture)) throw new Error('Invalid synthetic fixture identifier')
 const email = `e2e.${fixture.toLowerCase()}@example.test`
 const { newBrowser, check, errors, finish, sleep } = await import('./cdp.mjs')
+const { completeExtendedForm } = await import('./application-form.mjs')
 
 function requireCheck(name, ok) {
   check(name, Boolean(ok))
@@ -40,7 +41,7 @@ async function submit(page, value) {
   requireCheck('Synthetic name field exists', await page.set('#ins-name', 'Persona E2E Sintética'))
   await page.set('#ins-email', value)
   await page.set('#ins-mot', 'Motivación sintética reproducible para comprobar el recorrido F1.')
-  await page.ev(`(() => { const e = document.querySelector('form input[type=checkbox]'); if (!e.checked) e.click() })()`)
+  requireCheck('Extended application fields completed', await completeExtendedForm(page))
   requireCheck('Registration submitted', await page.click('Enviar candidatura'))
   requireCheck('Registration result received', await waitFor(page, `document.body.innerText.includes('Candidatura recibida') || document.body.innerText.includes('Ya existe una candidatura')`))
 }

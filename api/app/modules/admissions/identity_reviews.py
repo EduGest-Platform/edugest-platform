@@ -22,6 +22,7 @@ from app.modules.admissions.schemas import (
     IdentityReviewBlocker,
     IdentityReviewOut,
 )
+from app.modules.admissions.status_view import revoke_status_links
 from app.modules.catalog.models import Call, Cohort
 from app.modules.identity.models import Person, User
 from app.modules.learning.models import Enrollment
@@ -153,6 +154,7 @@ def _link(db: Session, application: Application, person_id: uuid.UUID) -> None:
     same_call = select(Application.id).where(Application.person_id == person_id, Application.call_id == application.call_id)
     if db.scalar(same_call) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ese registro ya tiene una candidatura en esta convocatoria")
+    revoke_status_links(db, application.id)
     application.person_id = person_id
     # An identity review is not progress on the application: the waiting list and the applicant read this date.
     flag_modified(application, "updated_at")

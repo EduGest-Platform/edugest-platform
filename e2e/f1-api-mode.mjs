@@ -5,6 +5,7 @@
  * Se migrará a Playwright en F5.
  */
 import { PASSWORD, check, errors, finish, newBrowser, sleep } from './cdp.mjs'
+import { completeExtendedForm } from './application-form.mjs'
 
 const WEB = process.env.WEB_URL ?? 'http://127.0.0.1:4173/'
 
@@ -30,7 +31,7 @@ await B.set('#ins-call', 'CONV-IA-2027A')
 await B.set('#ins-name', 'Persona E2E Sintética')
 await B.set('#ins-email', unique)
 await B.set('#ins-mot', 'Motivación de prueba E2E con datos sintéticos.')
-await B.ev(`document.querySelector('form input[type=checkbox]').click()`)
+check('Extended application fields completed', await completeExtendedForm(B))
 await B.click('Enviar candidatura')
 const ok = await B.waitText('Candidatura recibida')
 const code = await B.ev(`document.querySelector('main, body').innerText.match(/IA27A-\\d{4}/)?.[0] ?? null`)
@@ -42,7 +43,7 @@ await sleep(400)
 await B.set('#ins-name', 'Persona E2E Sintética')
 await B.set('#ins-email', unique.toUpperCase())
 await B.set('#ins-mot', 'Segundo intento con el mismo correo.')
-await B.ev(`document.querySelector('form input[type=checkbox]').click()`)
+check('Extended application fields completed', await completeExtendedForm(B))
 await B.click('Enviar candidatura')
 check('Duplicado en la misma convocatoria rechazado', await B.waitText('Ya existe una candidatura'))
 

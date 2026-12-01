@@ -24,6 +24,10 @@ def alembic_config() -> Config:
     return config
 
 
+# The head moves when a later migration lands (0028 in KAN-42): read it instead of pinning a revision id.
+CURRENT = ScriptDirectory.from_config(alembic_config()).get_current_head()
+
+
 def assert_downgrade_refused(db, message: str) -> None:
     """If the guard ever regresses, head is restored so later tests report their own result."""
     original_heads = set(db.scalars(text("SELECT version_num FROM alembic_version")))

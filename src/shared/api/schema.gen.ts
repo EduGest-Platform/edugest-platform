@@ -1721,6 +1721,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/applications/{application_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado de solo lectura de una solicitud propia (sin panel) */
+        get: operations["my_application_status_api_v1_me_applications__application_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/enrollments": {
         parameters: {
             query?: never;
@@ -1820,6 +1837,57 @@ export interface paths {
         put?: never;
         /** Crear una versión borrador del árbol de competencias de un bootcamp */
         post: operations["post_framework_api_v1_programs__program_id__competency_frameworks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/application-status/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir el enlace privado para ver el estado de una solicitud (código + correo). Misma respuesta siempre */
+        post: operations["request_status_link_api_v1_public_application_status_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/application-status/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estado de solo lectura de una solicitud con su enlace privado. La clave va en el cuerpo, nunca en la URL */
+        post: operations["view_status_link_api_v1_public_application_status_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/calls/{call_id}/knowledge-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preguntas de la prueba de nivel del curso, sin las respuestas correctas (KAN-42) */
+        get: operations["get_knowledge_check_api_v1_public_calls__call_id__knowledge_check_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2522,6 +2590,15 @@ export interface components {
             motivacion: string;
             /** Nombre */
             nombre: string;
+            /** @description Datos ampliados de KAN-231, con aceptación de términos */
+            perfil?: components["schemas"]["IntakeProfileIn"] | null;
+            /**
+             * Prueba Nivel
+             * @description Respuestas de la prueba de nivel: id de pregunta → id de opción
+             */
+            prueba_nivel?: {
+                [key: string]: string;
+            } | null;
         };
         /** ApplicationDetail */
         ApplicationDetail: {
@@ -2554,9 +2631,13 @@ export interface components {
              * @enum {string}
              */
             origin_channel: "formulario" | "correo" | "telefono" | "derivacion" | "registro_manual" | "redes";
+            /** @description Datos ampliados (KAN-231). Vacío en solicitudes anteriores al formulario ampliado. */
+            perfil?: components["schemas"]["ApplicationProfileOut"] | null;
             person: components["schemas"]["PersonOut"];
             /** Program Id */
             program_id: string;
+            /** @description Nivel orientativo de la prueba del curso; apoyo a la valoración humana, nunca excluye */
+            prueba_nivel?: components["schemas"]["KnowledgeResult"] | null;
             /**
              * Registered By
              * @description Cuenta que envió o registró la candidatura. Vacío si llegó por el formulario sin sesión.
@@ -2579,6 +2660,39 @@ export interface components {
             items: components["schemas"]["ApplicationSummary"][];
             /** Total */
             total: number;
+        };
+        /** ApplicationProfileOut */
+        ApplicationProfileOut: {
+            /** Acceso Ordenador */
+            acceso_ordenador: ("propio" | "prestado" | "ninguno") | null;
+            /** Anio Nacimiento */
+            anio_nacimiento: number;
+            /** Experiencia Programacion */
+            experiencia_programacion: string | null;
+            /** Genero */
+            genero: ("mujer" | "hombre" | "otro_no_binario" | "prefiero_no_decirlo") | null;
+            /** Horas Semanales */
+            horas_semanales: number;
+            /** Nacionalidad */
+            nacionalidad: string | null;
+            /** Pais Nacimiento */
+            pais_nacimiento: string | null;
+            /**
+             * Protegidos Visibles
+             * @description Falso si tu perfil no puede ver los datos protegidos (G3/G6): llegan vacíos
+             */
+            protegidos_visibles: boolean;
+            /** Provincia */
+            provincia: string;
+            /** Situacion */
+            situacion: ("desempleo_larga_duracion" | "familia_monoparental" | "migrante_o_refugiada" | "discapacidad" | "acceso_limitado_recursos" | "ninguna")[] | null;
+            /** Telefono */
+            telefono: string;
+            /**
+             * Terminos Aceptados At
+             * Format: date-time
+             */
+            terminos_aceptados_at: string;
         };
         /** ApplicationReceipt */
         ApplicationReceipt: {
@@ -2633,6 +2747,41 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ApplicationStatusOut
+         * @description Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.
+         */
+        ApplicationStatusOut: {
+            /**
+             * Actualizada At
+             * Format: date-time
+             */
+            actualizada_at: string;
+            /**
+             * Apoyo
+             * @description Recomendación genérica de apoyo, solo en la no admisión
+             */
+            apoyo: string | null;
+            /** Codigo */
+            codigo: string;
+            /** Curso */
+            curso: string;
+            /**
+             * Enviada At
+             * Format: date-time
+             */
+            enviada_at: string;
+            /**
+             * Etapa
+             * @enum {string}
+             */
+            etapa: "enviada" | "requisitos_en_revision" | "convocada" | "evaluacion_en_curso" | "pendiente_decision_humana" | "admitida" | "lista_espera" | "no_admitida" | "retirada";
+            /** Mensaje */
+            mensaje: string;
+            /** Pasos */
+            pasos: components["schemas"]["StatusStep"][];
+            prueba_nivel: components["schemas"]["KnowledgeResult"] | null;
         };
         /** ApplicationSummary */
         ApplicationSummary: {
@@ -4362,6 +4511,63 @@ export interface components {
              */
             submitted_name?: string | null;
         };
+        /**
+         * IntakeProfileIn
+         * @description KAN-231 fields of the public form (validated 30/11/2026). None of them scores, ranks or excludes anyone.
+         */
+        IntakeProfileIn: {
+            /** Acceso Ordenador */
+            acceso_ordenador?: ("propio" | "prestado" | "ninguno") | null;
+            /**
+             * Acepta Terminos
+             * @description Acepta los términos de uso y la política de privacidad
+             * @constant
+             */
+            acepta_terminos: true;
+            /**
+             * Anio Nacimiento
+             * @description Solo el año: la edad mínima de cada convocatoria la revisa una persona
+             */
+            anio_nacimiento: number;
+            /** Experiencia Programacion */
+            experiencia_programacion?: string | null;
+            /**
+             * Genero
+             * @description Dato protegido (G3); incluye «prefiero_no_decirlo»
+             * @enum {string}
+             */
+            genero: "mujer" | "hombre" | "otro_no_binario" | "prefiero_no_decirlo";
+            /**
+             * Horas Semanales
+             * @description Horas por semana que la persona se compromete a dedicar
+             */
+            horas_semanales: number;
+            /**
+             * Nacionalidad
+             * @description País ISO 3166-1 alfa-2. Dato protegido (G3)
+             */
+            nacionalidad: string;
+            /**
+             * Pais Nacimiento
+             * @description País ISO 3166-1 alfa-2. Dato protegido (G3)
+             */
+            pais_nacimiento: string;
+            /**
+             * Provincia
+             * @description Provincia o «Fuera de España»
+             */
+            provincia: string;
+            /**
+             * Situacion
+             * @description Al menos una opción; «ninguna» va sola. Dato protegido (G6)
+             */
+            situacion: ("desempleo_larga_duracion" | "familia_monoparental" | "migrante_o_refugiada" | "discapacidad" | "acceso_limitado_recursos" | "ninguna")[];
+            /**
+             * Telefono
+             * @description Formato internacional E.164, p. ej. +34600000000. Solo números ficticios.
+             */
+            telefono: string;
+        };
         /** InterventionOut */
         InterventionOut: {
             /** Actor */
@@ -4485,6 +4691,51 @@ export interface components {
             expires_hours: number;
         };
         JsonValue: unknown;
+        /**
+         * KnowledgeCheckOut
+         * @description The questions of the chosen course, without the correct answers.
+         */
+        KnowledgeCheckOut: {
+            /** Bank Id */
+            bank_id: string;
+            /**
+             * Ejemplo
+             * @description Verdadero mientras las preguntas sean el ejemplo inicial, pendiente del equipo docente
+             */
+            ejemplo: boolean;
+            /** Preguntas */
+            preguntas: components["schemas"]["KnowledgeQuestion"][];
+            /** Titulo */
+            titulo: string;
+        };
+        /** KnowledgeOption */
+        KnowledgeOption: {
+            /** Id */
+            id: string;
+            /** Texto */
+            texto: string;
+        };
+        /** KnowledgeQuestion */
+        KnowledgeQuestion: {
+            /** Id */
+            id: string;
+            /** Opciones */
+            opciones: components["schemas"]["KnowledgeOption"][];
+            /** Texto */
+            texto: string;
+        };
+        /** KnowledgeResult */
+        KnowledgeResult: {
+            /** Correct */
+            correct: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "inicial" | "intermedio" | "avanzado";
+            /** Total */
+            total: number;
+        };
         /**
          * LearnerAccountOut
          * @description What staff need to write the welcome message. Demo environments only.
@@ -5248,6 +5499,33 @@ export interface components {
              * @enum {string}
              */
             state: "pending" | "uncertain" | "confirmed";
+        };
+        /**
+         * PublicApplicationReceipt
+         * @description Receipt of the public form: adds the orientative level of the course test (KAN-42). Manual intake keeps the base receipt.
+         */
+        PublicApplicationReceipt: {
+            /** Call Id */
+            call_id: string;
+            /** Codigo */
+            codigo: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description Nivel orientativo de la prueba; nunca excluye */
+            prueba_nivel?: components["schemas"]["KnowledgeResult"] | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "enviada" | "requisitos_en_revision" | "convocada" | "evaluacion_en_curso" | "pendiente_decision_humana" | "admitida" | "lista_espera" | "no_admitida" | "retirada";
         };
         /** PublicCourseList */
         PublicCourseList: {
@@ -6284,6 +6562,49 @@ export interface components {
             reviewed: number;
         };
         /**
+         * StatusLinkRequest
+         * @description Code of the application and the email it was sent with (KAN-42).
+         */
+        StatusLinkRequest: {
+            /** Codigo */
+            codigo: string;
+            /** Email */
+            email: string;
+        };
+        /** StatusLinkRequested */
+        StatusLinkRequested: {
+            /**
+             * Clave Demo
+             * @description Solo en el entorno local de demostración, mientras no haya envío de correo
+             */
+            clave_demo?: string | null;
+            /**
+             * Mensaje
+             * @description Siempre el mismo texto, exista o no la solicitud
+             */
+            mensaje: string;
+        };
+        /** StatusLinkView */
+        StatusLinkView: {
+            /** Clave */
+            clave: string;
+        };
+        /** StatusStep */
+        StatusStep: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "hecho" | "ahora" | "pendiente";
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "enviada" | "requisitos" | "jornada" | "valoracion" | "decision";
+            /** Titulo */
+            titulo: string;
+        };
+        /**
          * SubmissionContext
          * @description What a feedback draft may use. Never the portfolio URL or any submitted content (privacy, PO 23/11/2026).
          */
@@ -7196,7 +7517,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApplicationReceipt"];
+                    "application/json": components["schemas"]["PublicApplicationReceipt"];
                 };
             };
             /** @description Published offer not found */
@@ -12310,6 +12631,44 @@ export interface operations {
             };
         };
     };
+    my_application_status_api_v1_me_applications__application_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStatusOut"];
+                };
+            };
+            /** @description Solicitud no encontrada o de otra persona */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_own_enrollments_api_v1_me_enrollments_get: {
         parameters: {
             query?: never;
@@ -12676,6 +13035,124 @@ export interface operations {
             };
             /** @description La operación no es válida en el estado actual */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_status_link_api_v1_public_application_status_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusLinkRequested"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas peticiones para este correo o este cliente */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    view_status_link_api_v1_public_application_status_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusLinkView"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationStatusOut"];
+                };
+            };
+            /** @description Enlace caducado, sustituido o no válido */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_knowledge_check_api_v1_public_calls__call_id__knowledge_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeCheckOut"];
+                };
+            };
+            /** @description Convocatoria no publicada, cerrada o sin prueba de nivel */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

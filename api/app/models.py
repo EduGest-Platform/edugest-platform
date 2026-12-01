@@ -1,6 +1,6 @@
 """Import every model so SQLAlchemy metadata (and Alembic) see the full schema."""
 
-from app.modules.admissions.models import Application, ApplicationEvent  # noqa: F401
+from app.modules.admissions.models import Application, ApplicationEvent, ApplicationKnowledgeCheck, ApplicationProfile, ApplicationStatusLink  # noqa: F401
 from app.modules.attendance.models import AttendanceRecord, AttendanceRecordRevision, AttendanceSession  # noqa: F401
 from app.modules.audit.models import AuditEvent  # noqa: F401
 from app.modules.board.models import ApplicationLabel, ApplicationMark, ApplicationObservation, BoardPresence  # noqa: F401
