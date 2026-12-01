@@ -153,8 +153,15 @@ jobs:
         env:
           WEB_URL: http://localhost:8443/
         run: node e2e/assistant-widget.mjs
-      - name: Prepare a disposable risk review fixture (KAN-190)
-        run: docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-risk-review.py
+      - name: Score and import synthetic evidence for human review (KAN-66)
+        run: |
+          python -m pip install -r ml/requirements.txt
+          python -m ml.dropout.train --out "$RUNNER_TEMP/risk-scores"
+          python -m ml.dropout.evaluate --artifacts "$RUNNER_TEMP/risk-scores"
+          python -m ml.dropout.score --artifacts "$RUNNER_TEMP/risk-scores"
+          docker compose -f infra/compose.yaml cp "$RUNNER_TEMP/risk-scores/scores.json" api:/tmp/dropout-scores.json
+          docker compose -f infra/compose.yaml cp api/scripts/import_dropout_alerts.py api:/tmp/import_dropout_alerts.py
+          docker compose -f infra/compose.yaml exec -T -e PYTHONPATH=/tmp -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-risk-review.py
       - name: Intervention write dismissal and recovery (KAN-190)
         env:
           WEB_URL: http://localhost:8443/
