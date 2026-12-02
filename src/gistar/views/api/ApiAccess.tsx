@@ -221,6 +221,11 @@ function RoleChooser({ data, choice, onChange, idPrefix }: {
   )
 }
 
+/** The roles as the server saved them (the list reloads after creating), not as the form asked for them. */
+function savedRoles(data: Data, created: Schemas['PersonCreated']) {
+  return data.people.find((person) => person.user_id === created.user_id)?.roles ?? []
+}
+
 function NewPerson({ data, onCreated }: { data: Data; onCreated: () => Promise<void> }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -262,7 +267,7 @@ function NewPerson({ data, onCreated }: { data: Data; onCreated: () => Promise<v
       {created ? (
         <div className="grid gap-3">
           <Notice tone="warning">La contraseña solo se muestra ahora. Copia el borrador antes de cerrarlo. No se envía nada.</Notice>
-          <WelcomeDraftCard draft={buildStaffInvitation(created, window.location.origin)} />
+          <WelcomeDraftCard draft={buildStaffInvitation(created, savedRoles(data, created), window.location.origin)} />
           <Button variant="ghost" className="justify-self-start" onClick={() => setCreated(undefined)}>Cerrar el borrador</Button>
         </div>
       ) : (
