@@ -11,14 +11,15 @@ os.environ["GISTAR_DATABASE_URL"] = TEST_URL
 os.environ.setdefault("GISTAR_ENVIRONMENT", "local")
 os.environ.setdefault("GISTAR_SCRYPT_N", "1024")
 
-from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import inspect, text  # noqa: E402
+from sqlalchemy import delete, inspect, text  # noqa: E402
 
+from alembic import command  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.db import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.selection.models import SelectionCriterion  # noqa: E402
 from app.seed import reset, seed  # noqa: E402
 
 API_DIR = os.path.dirname(os.path.dirname(__file__))
@@ -65,6 +66,10 @@ def _fresh_data():
     with SessionLocal() as db:
         reset(db)
         seed(db)
+        # The demo calls come with evaluation criteria, so voting asks for scores first (KAN-48). Most tests are about
+        # the voting rules themselves; test_selection_scoring.py brings the criteria back and covers scoring.
+        db.execute(delete(SelectionCriterion))
+        db.commit()
     yield
 
 

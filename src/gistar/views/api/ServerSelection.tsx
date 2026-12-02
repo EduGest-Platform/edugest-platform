@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, inputCls } from "../../ui"
+import { SelectionScoringPanel, type ScoringState } from "./SelectionScoringPanel"
 import { VotingStatus } from "./VotingStatus"
 import { vacancyLine } from "../../withdrawal"
 
@@ -85,6 +86,9 @@ export function ServerSelection({
   const [cohort, setCohort] = useState("")
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [scoring, setScoring] = useState<ScoringState>({ required: false, complete: true })
+  // The vote waits for the evaluator's scores when the call has criteria (KAN-48); the server checks it again.
+  const scoresMissing = scoring.required && !scoring.complete
   const lock = useRef(false)
   const lifetime = useRef(0)
   useEffect(() => {
@@ -137,7 +141,7 @@ export function ServerSelection({
   if (!allowed) return null
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (lock.current || refreshing || error || !history || !overview || !decision || !confirmed || !reason.trim()) return
+    if (lock.current || scoresMissing || refreshing || error || !history || !overview || !decision || !confirmed || !reason.trim()) return
     lock.current = true
     setBusy(true)
     setError("")
@@ -231,6 +235,9 @@ export function ServerSelection({
         </p>
       )}
       {history && !alreadyVoted && (
+        <SelectionScoringPanel key={`${applicationId}:${attempt}`} applicationId={applicationId} onState={setScoring} />
+      )}
+      {history && !alreadyVoted && (
         <form onSubmit={submit} className="grid gap-3 rounded-xl bg-mist/60 p-3">
           <p className="font-semibold">Tu voto</p>
           <Field label="Propuesta humana" htmlFor="selection-decision">
@@ -305,9 +312,13 @@ export function ServerSelection({
             />{" "}
             Confirmo que he revisado esta propuesta y quiero registrar mi voto.
           </label>
+          {scoresMissing && (
+            <p className="text-sm font-medium">Puntúa todos los criterios de evaluación para poder votar.</p>
+          )}
           <Button
             type="submit"
             disabled={
+              scoresMissing ||
               busy ||
               refreshing || !!error ||
               !decision ||
