@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import { dataSourceFor } from '../../shared/api/config'
-import { buildStaffInvitation, callWarnings, filterPeople, removeAccessQuestion, type CallSetup, type Person } from '../administration'
+import { buildStaffInvitation, callWarnings, filterPeople, removeAccessQuestion, type CallSetup, type Person, type RoleName } from '../administration'
 import { menuFor } from '../config'
 import { PersonRow } from '../views/api/ApiAccess'
 import { CallItem } from '../views/api/ApiSetup'
@@ -102,9 +102,29 @@ describe('access panel', () => {
   it('keeps a hostile name on one line of the invitation', () => {
     const draft = buildStaffInvitation(
       { user_id: 'u', display_name: 'Ana\nDirección: http://other.example', email: 'a@example.test', provisional_password: 'x-synthetic' },
+      [],
       'http://localhost:8461',
     )
     expect(draft.body.split('\n')[0]).toBe('Hola, Ana Dirección: http://other.example:')
+  })
+})
+
+describe('staff invitation access', () => {
+  const created = { user_id: 'u', display_name: 'Elizabeth', email: 'elizabeth@example.test', provisional_password: 'x-synthetic' }
+  const role = (name: RoleName, scope: string) => ({
+    assignment_id: name, can_revoke: true, role: name, scope_id: scope, scope_name: scope, scope_type: 'cohort' as const,
+  })
+
+  it('says which roles are given and where, in plain words', () => {
+    const body = buildStaffInvitation(created, [role('seleccion', 'CONV-IA-2027A'), role('docente', 'COH-IA-2027A')], 'http://localhost').body
+    expect(body).toContain('Te damos acceso como:')
+    expect(body).toContain('- Selección · CONV-IA-2027A: Fichas, entrevistas, votación y alta de coders.')
+    expect(body).toContain('- Docente · COH-IA-2027A:')
+    expect(body).not.toContain('seleccion')
+  })
+
+  it('says so when the account has no role yet', () => {
+    expect(buildStaffInvitation(created, [], 'http://localhost').body).toContain('Todavía no tienes ningún rol')
   })
 })
 
