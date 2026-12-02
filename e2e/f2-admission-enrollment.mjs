@@ -29,6 +29,15 @@ async function request(path, expected, { method = 'GET', token, body } = {}) {
   return { status: response.status, data: await response.json() }
 }
 
+// KAN-48: a vote needs the voter's 1-5 scores on every criterion of the call, as a person would give them in the dossier.
+async function scoreEveryCriterion(token, applicationPath) {
+  const scores = (await request(`${applicationPath}/selection-scores`, 200, { token })).data
+  if (!scores.criteria.length) return
+  await request(`${applicationPath}/selection-scores`, 200, {
+    method: 'PUT', token, body: { scores: scores.criteria.map((criterion) => ({ criterion_id: criterion.id, value: 4 })) },
+  })
+}
+
 async function login(email) {
   return (await request('/auth/login', 200, { method: 'POST', body: { email, password } })).data.access_token
 }
@@ -103,12 +112,14 @@ try {
     await request(`${path}/events`, 403, { method: 'POST', token: outsider, body: { tipo: 'nota', resumen: 'Synthetic denied F2 note' } })
     const invited = (await request(`${path}/preselection-decisions`, 201, { method: 'POST', token: recruiter, body: { decision: 'convocada', reason } })).data
     check(invited.from_stage === 'enviada' && invited.to_stage === 'convocada', 'Human preselection invitation persisted')
+    await scoreEveryCriterion(selector, path)
     const first = (await request(`${path}/selection-decisions`, 202, { method: 'POST', token: selector, body: vote })).data
     check(first.state === 'pending' && first.quorum === 2 && first.votes.length === 1, 'One human approval remains pending')
     const pending = (await request(`${path}/selection-decisions`, 200, { token: selector })).data
     check(pending.items.length === 0 && pending.pending_votes.length === 1, 'No applied admission before quorum')
     const repeated = (await request(`${path}/selection-decisions`, 409, { method: 'POST', token: selector, body: vote })).data
     check(repeated.code === 'already_approved', 'Same person cannot satisfy the quorum twice')
+    await scoreEveryCriterion(coordinator, path)
     const applied = (await request(`${path}/selection-decisions`, 201, { method: 'POST', token: coordinator, body: vote })).data
     check(applied.decision === 'admitida' && applied.cohort_id === cohort && !applied.enrollment_id,
       'Second distinct person admits; no enrollment until the place is accepted')

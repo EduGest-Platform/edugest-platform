@@ -19,6 +19,7 @@ from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
+from app.modules.selection.scoring import add_default_criteria
 from app.seed_academic import load_academic
 from app.seed_demo_chain import load_demo_chain
 
@@ -56,7 +57,7 @@ def load_seed() -> dict:
 
 
 def reset(db: Session) -> None:
-    tables = ["audit_event", "board_presence", "application_observation", "application_label", "application_mark", "identity_review", "admission_withdrawal", "call_places_change", "discussion_comment", "discussion_thread", "access_change_request", "staff_invitation", "staff_profile", "intervention", "risk_alert", "submission", "assignment", "competency_assessment", "cohort_competency_framework", "competency", "competency_framework", "attendance_record_revision", "attendance_record", "attendance_session", "selection_approval", "selection_decision", "preselection_decision", "requirement_review_revision", "requirement_review", "application_event", "enrollment", "application", "auth_session", "role_assignment", "app_user", "person", "cohort", "call", "program"]
+    tables = ["audit_event", "board_presence", "application_observation", "application_label", "application_mark", "identity_review", "admission_withdrawal", "call_places_change", "discussion_comment", "discussion_thread", "access_change_request", "staff_invitation", "staff_profile", "intervention", "risk_alert", "submission", "assignment", "competency_assessment", "cohort_competency_framework", "competency", "competency_framework", "attendance_record_revision", "attendance_record", "attendance_session", "selection_score", "selection_criterion", "selection_approval", "selection_decision", "preselection_decision", "requirement_review_revision", "requirement_review", "application_event", "enrollment", "application", "auth_session", "role_assignment", "app_user", "person", "cohort", "call", "program"]
     db.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
     db.commit()
 
@@ -69,6 +70,8 @@ def seed(db: Session) -> None:
     for cid, prog, nombre, prefix, opens, closes, plazas, estado, _ in CALLS:
         db.add(Call(id=cid, program_id=prog, nombre=nombre, codigo_prefix=prefix, opens_on=opens, closes_on=closes, plazas=plazas, estado=estado, publication_state="published"))
     db.flush()
+    for cid, *_ in CALLS:
+        add_default_criteria(db, cid)
     feeds = {c[8]: c[0] for c in CALLS if c[8]}
     for c in data["cohortes"]:
         db.add(Cohort(id=c["id"], program_id=c["programa_id"], call_id=feeds.get(c["id"]), nombre=c["nombre"], inicio=date.fromisoformat(c["inicio"]), fin=date.fromisoformat(c["fin"])))

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LogIn } from 'lucide-react'
-import { API_URL } from '../../shared/api/config'
 import { useApiSession } from '../../shared/api/session'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
@@ -85,7 +84,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
             {notice}
           </Notice>
         )}
-        {apiDown && <Notice tone="warning" live="assertive">No se puede conectar con la API en {API_URL}. Arranca el backend (ver api/README.md).</Notice>}
+        {apiDown && <Notice tone="warning" live="assertive">{en
+          ? 'Unable to connect to the server. Try again in a few minutes.'
+          : 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'}</Notice>}
         <div className="mb-4">
           <PublicAccessNavigation language={language} view={tab} onNavigate={(view) => navigateAccess({ view })} />
         </div>
@@ -127,8 +128,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
               </form>
               <div className="mt-3"><UserManualLink /></div>
               <p className="mt-3 text-xs text-muted">{en
-                ? 'Each tab keeps its own session. Open another tab to use a different role. The API checks permissions.'
-                : 'Cada pestaña mantiene su propia sesión: abre otra pestaña para actuar con otro perfil a la vez. Los permisos los comprueba la API.'}</p>
+                ? 'Each tab keeps its own session. Open another tab to use a different role.'
+                : 'Cada pestaña mantiene su propia sesión: abre otra pestaña para actuar con otro perfil a la vez.'}</p>
             </Card>
           </section>
         ) : tab === 'catalogo' ? (

@@ -30,7 +30,7 @@ function OverviewForCohort({ cohortId }: { cohortId: string }) {
       if (data?.cohort_id === cohortId) setState({ data })
       else setState({ error: errorMessage(error, t("No se pudo cargar el progreso de esta cohorte.", "Could not load this cohort’s progress.")) })
     }).catch(() => {
-      if (!controller.signal.aborted) setState({ error: t("No se pudo conectar con la API.", "Could not connect to the API.") })
+      if (!controller.signal.aborted) setState({ error: t("No se pudo conectar con el servidor.", "Could not connect to the server.") })
     })
     return () => controller.abort()
   }, [cohortId, period, t])
@@ -100,7 +100,7 @@ export function ApiCohortOverview() {
   const cohort = cohorts.find(item => item.id === (role === 'docente' ? teacherCohort : selected)) ?? cohorts[0]
   return (
     <div lang={language} className="space-y-5">
-      <PageTitle title={t("Analítica del grupo", "Group analytics")} sub={t("Consulta el progreso agregado de tus cohortes.", "View aggregate progress for your cohorts.")} />
+      <PageTitle title={t("Analítica del grupo", "Group analytics")} />
       <Card title={t("Cohorte", "Cohort")}>
         {loading && <LoadingSkeleton label={t("Cargando cohortes…", "Loading cohorts…")} rows={1} />}
         {error && (

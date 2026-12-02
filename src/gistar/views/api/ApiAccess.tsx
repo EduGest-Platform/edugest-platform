@@ -58,14 +58,11 @@ export function ApiAccess() {
   const people = filterPeople(data?.people ?? [], text, role)
   return (
     <>
-      <PageTitle title="Personas y accesos" sub="Quién puede hacer qué. Los cambios se aplican al momento y quedan registrados." />
+      <PageTitle title="Personas y accesos" />
       <div className="grid gap-4">
         {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
         {notice && <Notice live="polite">{notice}</Notice>}
         {data?.can_create_people && <NewPerson data={data} onCreated={load} />}
-        {data && !data.can_create_people && (
-          <Notice>Puedes dar y quitar roles. Las cuentas nuevas las crea Administración.</Notice>
-        )}
         <Card title={`Personal (${people.length})`}>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <Field label="Buscar" htmlFor="access-text">

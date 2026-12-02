@@ -250,6 +250,10 @@ erDiagram
         UUID actor_user_id FK
         UUID decision_id FK
     }
+    selection_criterion {
+        UUID id PK
+        VARCHAR call_id FK
+    }
     selection_decision {
         UUID id PK
         UUID application_id FK
@@ -257,6 +261,12 @@ erDiagram
         VARCHAR cohort_id FK
         UUID enrollment_id FK
         UUID accepted_by_user_id FK
+    }
+    selection_score {
+        UUID id PK
+        UUID application_id FK
+        UUID criterion_id FK
+        UUID evaluator_user_id FK
     }
     simulated_reminder {
         UUID id PK
@@ -400,11 +410,15 @@ erDiagram
     application ||--o{ selection_approval : application_id
     cohort |o--o{ selection_approval : cohort_id
     selection_decision |o--o{ selection_approval : decision_id
+    call ||--o{ selection_criterion : call_id
     app_user |o--o{ selection_decision : accepted_by_user_id
     app_user ||--o{ selection_decision : actor_user_id
     application ||--o{ selection_decision : application_id
     cohort |o--o{ selection_decision : cohort_id
     enrollment |o--o{ selection_decision : enrollment_id
+    application ||--o{ selection_score : application_id
+    selection_criterion ||--o{ selection_score : criterion_id
+    app_user ||--o{ selection_score : evaluator_user_id
     application ||--o{ simulated_reminder : application_id
     call ||--o{ simulated_reminder : call_id
     app_user ||--o{ simulated_reminder : recorded_by
@@ -1731,6 +1745,24 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 
 - UNIQUE INDEX `uq_selection_approval_pending_actor`: `selection_approval.application_id, selection_approval.actor_user_id` WHERE `decision_id IS NULL`
 
+### selection_criterion
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| call_id | VARCHAR(30) | no | call.id | — |
+| name | VARCHAR(80) | no | — | — |
+| description | VARCHAR(300) | no | — | application (not evaluated / sin evaluar) |
+| position | INTEGER | no | — | application (not evaluated / sin evaluar) |
+| active | BOOLEAN | no | — | application (not evaluated / sin evaluar) |
+| created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_selection_criterion_name`: `length(btrim(name)) > 0`
+
+- FK `unnamed`: `(call_id) -> (call.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- INDEX `ix_selection_criterion_call_id`: `selection_criterion.call_id`
+
 ### selection_decision
 
 | Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
@@ -1768,6 +1800,30 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 - FK `unnamed`: `(enrollment_id) -> (enrollment.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
 
 - INDEX `ix_selection_decision_application_id`: `selection_decision.application_id`
+
+### selection_score
+
+| Campo / Field | PostgreSQL type | Nulo / Nullable | Referencia / Reference | Default declarado / Declared default |
+|---|---|---|---|---|
+| id | UUID | no | — | application (not evaluated / sin evaluar) |
+| application_id | UUID | no | application.id | — |
+| criterion_id | UUID | no | selection_criterion.id | — |
+| evaluator_user_id | UUID | no | app_user.id | — |
+| value | INTEGER | no | — | — |
+| comment | VARCHAR(500) | sí / yes | — | — |
+| updated_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_selection_score_value`: `value BETWEEN 1 AND 5`
+
+- FK `unnamed`: `(application_id) -> (application.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(criterion_id) -> (selection_criterion.id)`; ON DELETE `CASCADE`; ON UPDATE `NO ACTION`
+
+- FK `unnamed`: `(evaluator_user_id) -> (app_user.id)`; ON DELETE `NO ACTION`; ON UPDATE `NO ACTION`
+
+- UNIQUE `uq_selection_score_once`: `application_id, criterion_id, evaluator_user_id`
+
+- INDEX `ix_selection_score_application_id`: `selection_score.application_id`
 
 ### simulated_reminder
 

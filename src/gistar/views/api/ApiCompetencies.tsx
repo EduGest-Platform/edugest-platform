@@ -321,7 +321,7 @@ function CompetenciesScreen({ title }: { title: string }) {
   const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
   return (
     <div className="space-y-4">
-      <PageTitle title={title} sub="Gestiona el marco del programa y registra evaluaciones dentro de tus cohortes." />
+      <PageTitle title={title} />
       {loading && <p role="status">Cargando cohortes…</p>}
       {error && <><Notice tone="warning" live="assertive">{error}</Notice><Button onClick={retry}>Volver a cargar</Button></>}
       {!loading && !error && !cohort && <p>No hay cohortes disponibles en tu ámbito.</p>}

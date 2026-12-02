@@ -25,8 +25,7 @@ export function ApiSetup() {
 
   return (
     <>
-      <PageTitle title="Programas, convocatorias y cohortes"
-        sub="Orden: programa, convocatoria, cohorte. Cada convocatoria avisa de lo que le falta." />
+      <PageTitle title="Programas, convocatorias y cohortes" />
       <div className="grid gap-4">
         {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
         {!setup && !problem && <p role="status">Cargando…</p>}
