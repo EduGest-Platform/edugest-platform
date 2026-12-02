@@ -4,6 +4,7 @@ import { describeApiError, problemText } from '../../../shared/api/errors'
 import { callWarnings, type CallSetup } from '../../administration'
 import { Button, Card, Field, Notice, PageTitle, inputCls } from '../../ui'
 import { adminChange } from './adminRequest'
+import { SelectionRulesPanel } from './SelectionRulesPanel'
 
 type Setup = Schemas['SetupOut']
 
@@ -89,6 +90,7 @@ export function CallItem({ call, programName, canDefineRequirements, canPublish,
           ))}
         </ul>
       )}
+      <SelectionRulesPanel callId={call.id} canChange={canPublish} />
       {!call.published && !canPublish && <p className="text-xs text-muted">La publica Administración.</p>}
       {!call.published && canPublish && <PublishCall call={call} onSaved={onSaved} />}
       <div className="flex flex-wrap gap-2">

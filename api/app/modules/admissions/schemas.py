@@ -279,6 +279,7 @@ class ApplicationDetail(ApplicationSummary):
     plaza: Literal["pendiente_aceptacion", "aceptada"] | None = Field(
         default=None, description="KAN-49: tras «admitida», si la persona ya aceptó la plaza (con matrícula) o falta registrarlo")
     plaza_plazo: datetime | None = Field(default=None, description="KAN-49: fecha límite para aceptar la plaza, si está pendiente")
+    matricula: "EnrollmentSummary | None" = Field(default=None, description="KAN-49: matrícula creada al aceptar la plaza, con su documentación")
     events: list[EventOut]
     next_action: NextActionOut | None = Field(description="Próxima acción vigente: la del contacto más reciente que registró una.")
 
@@ -426,4 +427,15 @@ class ApplicationStatusOut(BaseModel):
     prueba_nivel: KnowledgeResult | None
 
 
+class EnrollmentSummary(BaseModel):
+    """KAN-49: the enrollment behind an accepted place. «Formalizada» = place accepted AND documentation accredited."""
+
+    enrollment_id: uuid.UUID
+    estado: str
+    documentacion: Literal["pending", "accredited"]
+    documentacion_version: int
+    formalizada: bool
+
+
 PublicApplicationReceipt.model_rebuild()
+ApplicationDetail.model_rebuild()
