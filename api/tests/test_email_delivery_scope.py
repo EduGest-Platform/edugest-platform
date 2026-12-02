@@ -1,10 +1,14 @@
+from datetime import timedelta
 from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.db import utcnow
+from app.modules.email import scheduler, worker
 from app.modules.email.access import may_deliver
 from app.modules.email.models import EmailOutbox
 from app.modules.email.service import enqueue
@@ -57,6 +61,55 @@ def test_idempotency_keys_are_independent_per_sender(db, delivery):
     assert first != second
     assert enqueue(db, created_by=sender.id, **payload) == first
     assert enqueue(db, created_by=admin.id, **payload) == second
+
+
+@pytest.mark.parametrize("withdrawn_before_due", [False, True])
+def test_scheduled_api_notification_rechecks_eligibility_at_delivery(client, db, delivery, monkeypatch, withdrawn_before_due):
+    item, enrollment, _, _ = delivery
+    now = utcnow()
+    due_at = now + timedelta(minutes=5)
+    monkeypatch.setattr(settings, "email_enabled", True)
+    monkeypatch.setattr(settings, "email_delivery_enabled", True)
+    monkeypatch.setattr(settings, "email_notification_policy", None)
+    monkeypatch.setattr(scheduler, "utcnow", lambda: now)
+    monkeypatch.setattr(worker, "utcnow", lambda: now)
+    send = Mock()
+    monkeypatch.setattr(worker, "send_email", send)
+
+    path = f"/api/v1/cohorts/{item.cohort_id}/email/notifications"
+    headers = login(client, DOCENTE)
+    payload = {
+        "enrollment_id": str(enrollment.id),
+        "idempotency_key": "synthetic-scheduled-notification",
+        "topic": "Aviso sintético",
+        "available_at": due_at.isoformat(),
+    }
+    accepted = client.post(path, headers=headers, json=payload)
+    replay = client.post(path, headers=headers, json=payload)
+    assert accepted.status_code == replay.status_code == 202
+    assert accepted.json() == replay.json()
+    assert scheduler.run_cycle(settings) == 0
+    send.assert_not_called()
+
+    if withdrawn_before_due:
+        enrollment.estado = "baja_voluntaria"
+        db.commit()
+    now = due_at
+    assert scheduler.run_cycle(settings) == 1
+    assert scheduler.run_cycle(settings) == 0
+
+    response = client.get(path, headers=headers)
+    assert response.status_code == 200
+    history, = response.json()
+    assert history["message_id"] == accepted.json()["message_id"]
+    if withdrawn_before_due:
+        send.assert_not_called()
+        assert (history["status"], history["attempts"], history["sent_at"]) == ("cancelled", 0, None)
+    else:
+        send.assert_called_once()
+        assert send.call_args.kwargs["recipient"] == item.recipient
+        assert (history["status"], history["attempts"]) == ("sent", 1)
+        assert history["sent_at"] is not None
 
 
 def test_recovery_from_a_new_session_reads_only_the_senders_original_request(client, db, delivery):
