@@ -12,9 +12,11 @@ from app.modules.admissions.models import ApplicationEvent
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Call
 from app.modules.learning.models import Enrollment
+from app.modules.selection import acceptance, withdrawal_service
 from app.modules.selection.models import AdmissionWithdrawal
 from app.modules.selection.places import occupied_places
 from tests.conftest import ADMIN, CAPT_IA, COORD, DOCENTE, SEL_IA, login, new_application
+from tests.test_admission_withdrawal import while_paused_at
 
 COHORT = "COH-IA-2027A"
 REASON = "Synthetic decision for the place acceptance"
@@ -148,6 +150,50 @@ def test_a_person_who_does_not_accept_resigns_and_frees_the_place(client, db):
     assert enrollments(db, application_id) == 0
 
 
+@pytest.mark.parametrize("acceptance_first", [True, False])
+def test_acceptance_and_resignation_serialize_and_release_one_place(client, db, monkeypatch, acceptance_first):
+    application_id = admitted(client)
+    call_id = new_application()["call_id"]
+    occupied_before = occupied_places(db, call_id)
+    released_before = db.get(Call, call_id).released_places_open
+    lines_before = history_lines(db, application_id)
+    selection, admin = login(client, SEL_IA), login(client, ADMIN)
+    path = f"/api/v1/applications/{application_id}"
+
+    def accept(session):
+        return session.post(f"{path}/place-acceptance", headers=selection)
+
+    def resign(session):
+        return session.post(f"{path}/admission-withdrawals", headers=admin, json={"reason": "Renuncia sintética"})
+
+    if acceptance_first:
+        accepted, withdrawal, waited = while_paused_at(monkeypatch, acceptance, "_lock", accept, resign)
+    else:
+        withdrawal, accepted, waited = while_paused_at(monkeypatch, withdrawal_service, "_lock_application", resign, accept)
+    assert waited
+    assert withdrawal.status_code == 201 and withdrawal.json()["kind"] == "renuncia"
+    db.expire_all()
+    departure = db.scalars(select(AdmissionWithdrawal).where(AdmissionWithdrawal.application_id == application_id)).one()
+    registrations = db.scalars(select(Enrollment).where(Enrollment.application_id == application_id)).all()
+    if acceptance_first:
+        assert accepted.status_code == 201
+        registration, = registrations
+        assert str(registration.id) == accepted.json()["enrollment_id"]
+        assert registration.id == departure.enrollment_id and registration.estado == "baja_voluntaria"
+    else:
+        assert accepted.status_code == 409 and accepted.json()["code"] == "place_withdrawn"
+        assert registrations == [] and departure.enrollment_id is None
+    assert detail(client, application_id)["stage"] == "retirada"
+    assert occupied_places(db, call_id) == occupied_before - 1
+    assert db.get(Call, call_id).released_places_open == released_before + 1
+    assert history_lines(db, application_id) == lines_before + 1 + int(acceptance_first)
+    assert db.scalars(select(AuditEvent.action).where(
+        AuditEvent.target_id == application_id, AuditEvent.action.in_(["admission.place_accepted", "admission.withdrawn"]),
+    ).order_by(AuditEvent.id)).all() == (
+        ["admission.place_accepted", "admission.withdrawn"] if acceptance_first else ["admission.withdrawn"]
+    )
+
+
 def test_the_status_page_tells_the_applicant_to_confirm_then_that_the_place_is_accepted(client, db):
     from app.modules.admissions.models import Application
     from app.modules.admissions.status_view import PENDING_ACCEPTANCE, PLACE_ACCEPTED, status_view
@@ -227,6 +273,37 @@ def test_an_overdue_offer_cannot_be_accepted_and_its_expiry_releases_the_place(c
     assert history_lines(db, application_id) == lines  # a retry records nothing new
     again = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA), expected=409)
     assert again["code"] == "acceptance_expired"
+
+
+def test_acceptance_waits_for_expiry_and_never_uses_the_released_place(client, db, monkeypatch):
+    application_id = admitted(client)
+    overdue(db, application_id)
+    call_id = new_application()["call_id"]
+    occupied_before = occupied_places(db, call_id)
+    released_before = db.get(Call, call_id).released_places_open
+    lines_before = history_lines(db, application_id)
+    selection, admin = login(client, SEL_IA), login(client, ADMIN)
+    path = f"/api/v1/applications/{application_id}/place-acceptance"
+
+    expired, accepted, waited = while_paused_at(
+        monkeypatch, acceptance, "_lock",
+        lambda session: session.post(f"{path}-expiry", headers=admin),
+        lambda session: session.post(path, headers=selection),
+    )
+    assert waited
+    assert expired.status_code == 201 and expired.json()["cohort_id"] == COHORT
+    assert accepted.status_code == 409 and accepted.json()["code"] == "acceptance_expired"
+    db.expire_all()
+    departure = db.scalars(select(AdmissionWithdrawal).where(AdmissionWithdrawal.application_id == application_id)).one()
+    assert departure.kind == "vencida" and departure.enrollment_id is None
+    assert enrollments(db, application_id) == 0
+    assert detail(client, application_id)["stage"] == "retirada"
+    assert occupied_places(db, call_id) == occupied_before - 1
+    assert db.get(Call, call_id).released_places_open == released_before + 1
+    assert history_lines(db, application_id) == lines_before + 1
+    assert db.scalars(select(AuditEvent.action).where(
+        AuditEvent.target_id == application_id, AuditEvent.action.in_(["admission.place_accepted", "admission.offer_expired"]),
+    )).all() == ["admission.offer_expired"]
 
 
 @pytest.mark.parametrize("account", [CAPT_IA, COORD, DOCENTE])
