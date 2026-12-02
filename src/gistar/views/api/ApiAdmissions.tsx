@@ -371,6 +371,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const [actorFilter, setActorFilter] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [ev, setEv] = useState<{ tipo: 'contacto' | 'nota' | 'recordatorio'; canal: '' | 'email' | 'telefono' | 'presencial' | 'videollamada'; resumen: string }>({ tipo: 'contacto', canal: 'telefono', resumen: '' })
+  const crmSummary = useRef<HTMLTextAreaElement>(null)
   const [busy, setBusy] = useState(false)
   const [nextAction, setNextAction] = useState(emptyNextAction)
   // Only contacts take a next action; the draft is kept if the type is switched back and forth.
@@ -532,7 +533,10 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
             <DossierPhase phase={phase(2)} number={3} hasDraft={appointmentsDirty || observationDirty}>
               {!hasRole('admin', 'seleccion') && <p>Las citas las gestiona Selección o Administración. Tú puedes anotar lo que observes.</p>}
               <SelectionAppointments key={`appointments:${d.id}:${invitations}`} applicationId={d.id} onDirty={setAppointmentsDirty}
-                onProgress={setInterview} />
+                onProgress={setInterview} onContactFollowUp={() => {
+                  if (!ev.resumen.trim()) setEv(current => ({ ...current, tipo: 'contacto' }))
+                  crmSummary.current?.focus()
+                }} />
               <ObservationsPanel key={`observations:${d.id}`} applicationId={d.id} onDirty={setObservationDirty} />
             </DossierPhase>
 
@@ -564,8 +568,8 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
           <section aria-label="Comentarios del equipo" className="rounded-2xl border border-line p-4 text-sm">
             <ServerDiscussions key={d.id} applicationId={d.id} onDirty={setDiscussionDirty} />
           </section>
-          <section className="rounded-2xl border border-line p-4">
-            <h3 className="mb-3 text-sm font-semibold">Historial CRM</h3>
+          <section aria-labelledby="crm-history-heading" className="rounded-2xl border border-line p-4">
+            <h3 id="crm-history-heading" className="mb-3 text-sm font-semibold">Historial CRM</h3>
             <div className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">
               {d.next_action ? <NextActionSummary action={d.next_action} label="Última próxima acción registrada" /> : <p className="text-muted">Sin próxima acción registrada.</p>}
             </div>
@@ -608,6 +612,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
                 </select>
               </div>
               <textarea
+                ref={crmSummary}
                 aria-label="Resumen del evento"
                 maxLength={500}
                 placeholder="Resumen operativo (sin datos de salud ni situación personal)"
