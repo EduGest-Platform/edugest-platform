@@ -77,6 +77,54 @@ def test_record_survives_new_session_and_retry_without_duplicates(client, db, se
     assert db.scalar(select(RequirementReview)) is None
 
 
+def test_prefilter_records_and_audits_100_synthetic_preselection_cases(client, db, monkeypatch):
+    monkeypatch.setattr("app.modules.automation.service.utcnow", lambda: datetime(2026, 11, 19, 12, tzinfo=timezone.utc))
+    admin = login(client, ADMIN)
+    applications = db.scalars(select(Application).order_by(Application.legacy_ref).limit(100)).all()
+    assert len(applications) == 100
+
+    # Reuse the synthetic seed identities and put them at the start of preselection for this scenario.
+    for application in applications:
+        application.stage = "enviada"
+    db.commit()
+    cases = [(application.id, application.call_id) for application in applications]
+    workshop_ref = "synthetic-workshop-v1"
+    for call_id in sorted({call_id for _, call_id in cases}):
+        for ref, kind in ((REF, "required"), (workshop_ref, "recommended")):
+            response = client.post(f"/api/v1/calls/{call_id}/requirements", headers=admin, json={
+                "ref": ref, "code": ref, "label": ref, "kind": kind,
+            })
+            assert response.status_code == 201, response.text
+
+    enrollments_before = db.scalar(select(func.count()).select_from(Enrollment))
+    evidence = {}
+    for index, (application_id, call_id) in enumerate(cases):
+        base = f"/api/v1/applications/{application_id}"
+        if index % 2 == 0:
+            review(client, admin, base)
+        expected = "no_action" if index % 2 == 0 else "human_review"
+        response = record(client, admin, base, requirement_refs=[REF, workshop_ref])
+        assert response.status_code == 201, response.text
+        execution = response.json()
+        assert execution["application_id"] == str(application_id)
+        assert execution["call_id"] == call_id
+        assert execution["outcome"] == expected
+        assert execution["snapshot"]["evaluation_only"] is True
+        assert execution["snapshot"]["advisory_refs"] == [workshop_ref]
+        assert "Private-synthetic-reason" not in response.text
+
+        replay = record(client, admin, base, requirement_refs=[REF, workshop_ref])
+        assert replay.status_code == 200 and replay.json() == execution
+        evidence[str(application_id)] = (execution["id"], expected)
+
+    assert record_counts(db) == (100, 100)
+    events = db.scalars(select(AuditEvent).where(AuditEvent.action == "automation_execution.recorded")).all()
+    assert {event.target_id: (event.meta["execution_id"], event.meta["outcome"]) for event in events} == evidence
+    stages = db.execute(select(Application.id, Application.stage).where(Application.id.in_([case[0] for case in cases])))
+    assert dict(stages.all()) == {application_id: "enviada" for application_id, _ in cases}
+    assert db.scalar(select(func.count()).select_from(Enrollment)) == enrollments_before
+
+
 def test_utc_day_deduplicates_retries_but_preserves_daily_reevaluation(client, db, setup_execution, monkeypatch):
     admin, _, base = setup_execution
     clock = [datetime(2026, 11, 19, 23, 50, tzinfo=timezone.utc)]
