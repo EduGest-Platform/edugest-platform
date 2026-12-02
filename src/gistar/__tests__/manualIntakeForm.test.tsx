@@ -103,13 +103,13 @@ describe('where each registrar finds the form', () => {
     // 02/12/2026: «Eventos» has no server source yet, so it is not offered with the server either.
     // KAN-63 (T60): teachers, coordination and administration also get the assistant documents with the server.
     expect(menuFor('docente', true)).toEqual([...kept('docente', ['eventos', 'alumnado']), 'documentos'])
-    expect(menuFor('aspirante', true)).toEqual(kept('aspirante', ['eventos', 'calendario']))
+    expect(menuFor('aspirante', true)).toEqual(kept('aspirante', ['eventos']))
     // PO 30/11/2026: coordination follows the shared board of candidatures.
     // PO 30/11/2026 (block 3): coordination also changes permissions and sets up training.
     expect(menuFor('coordinacion', true))
       .toEqual([...kept('coordinacion', ['eventos']), 'candidaturas', 'accesos', 'programas', 'documentos'])
-    expect(menuFor('seleccion', true)).toEqual([...kept('seleccion', ['eventos', 'calendario']), 'tablero'])
-    expect(menuFor('fundacion', true)).toEqual([...kept('fundacion', ['eventos', 'calendario', 'alertas']), 'tablero'])
+    expect(menuFor('seleccion', true)).toEqual([...kept('seleccion', ['eventos']), 'tablero'])
+    expect(menuFor('fundacion', true)).toEqual([...kept('fundacion', ['eventos', 'alertas']), 'tablero'])
   })
 })
 
