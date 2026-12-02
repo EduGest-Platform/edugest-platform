@@ -92,6 +92,15 @@ try {
   requireCheck('The authenticated layout inherits both preferences', await page.waitText('Teacher dashboard') &&
     await page.ev(`document.documentElement.dataset.theme === 'dark' &&
       !!document.querySelector('nav[aria-label="Main navigation"]')`))
+  const mainNavigation = `document.querySelector('nav[aria-label="Main navigation"]')`
+  requireCheck('Teacher analytics renders its content in English',
+    await page.click('Analytics', mainNavigation) && await page.waitText('Academic overview') &&
+    await page.waitText('Apply date range') && await page.waitText('Competencies'))
+  requireCheck('Attendance labels switch with the authenticated language',
+    await page.click('Attendance', mainNavigation) && await page.waitText('Record or correct attendance') &&
+    await page.waitText('Observed status') &&
+    await page.click('ES') && await page.waitText('Registrar o corregir asistencia') &&
+    await page.click('EN') && await page.waitText('Record or correct attendance'))
   await page.ev("document.querySelector('[aria-label=\"Sign out\"]').click()")
   requireCheck('Signing out preserves language and theme', await page.waitText('Demo account') &&
     await page.ev("document.documentElement.dataset.theme === 'dark'"))
