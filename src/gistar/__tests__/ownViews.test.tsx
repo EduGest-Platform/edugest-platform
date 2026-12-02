@@ -20,6 +20,11 @@ describe('a signed-in person only sees what is theirs', () => {
     }
   })
 
+  it('leaves «Eventos» out of every server menu until the API lists events, and keeps it locally', () => {
+    for (const role of roles) expect(menuFor(role, true), role).not.toContain('eventos')
+    expect(menuFor('docente', false)).toContain('eventos')
+  })
+
   it('does not let a local demo view be opened by drill-down either', () => {
     expect(canOpen('docente', 'ficha', true)).toBe(false)
     expect(canOpen('docente', 'ficha', false)).toBe(true)

@@ -51,6 +51,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   const [recovered, setRecovered] = useState<HistoryItem | null>(null)
   const [recoveryError, setRecoveryError] = useState('')
   const [recovering, setRecovering] = useState(false)
+  const [emailOff, setEmailOff] = useState(false)
 
   async function recover() {
     if (!reference.trim() || recovering) return
@@ -94,6 +95,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       api.GET('/api/v1/cohorts/{cohort_id}/email/topics', options),
     ]).then(([result, topicResult]) => {
       if (controller.signal.aborted) return
+      if (isEmailOff(result.error) || isEmailOff(topicResult.error)) return setEmailOff(true)
       if (result.data) setRecipients(result.data)
       else setError(errorMessage(result.error))
       if (topicResult.data) setTopics(topicResult.data)
@@ -175,6 +177,9 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       setBusy(false)
     }
   }
+  if (emailOff) return <Card title="Notificación académica">
+    <Notice>El envío de avisos por correo no está activado en esta instalación. Cuando se active, podrás enviarlos desde aquí.</Notice>
+  </Card>
   return <Card title="Notificación académica">
     <p className="text-sm text-muted">Solo matrículas del ámbito autorizado. El servidor verifica que estén activas y que tengas permiso de envío. No introduzcas datos sensibles.</p>
     {loading && <Notice live="polite">Cargando matrículas…</Notice>}
@@ -252,4 +257,9 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       </div>)}
     </section>
   </Card>
+}
+
+/** The server answers «email_disabled» when the email integration is switched off: a setting, not a failure. */
+function isEmailOff(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'email_disabled'
 }

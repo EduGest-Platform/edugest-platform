@@ -37,6 +37,7 @@ import { ServerPreselectionInvite } from './ServerPreselectionInvite'
 import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
 import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
 import { Button, Card, Empty, Field, Notice, PageTitle, Status, Table, inputCls } from '../../ui'
+import { actionText, detailsText, targetId, targetText } from '../../auditText'
 
 type Call = Schemas['CallOut']
 type Stage = Schemas['ApplicationSummary']['stage']
@@ -182,6 +183,9 @@ export function ApiApplications() {
   const activeRequest = useRef<AbortController | null>(null)
 
   const load = useCallback(async () => {
+    // Profiles with only the board (teaching, coordination) are not allowed the list: do not ask for it and get a 403.
+    // Until the session says who is signed in, wait instead of guessing.
+    if (!me || !hasList) return
     activeRequest.current?.abort()
     const controller = new AbortController()
     activeRequest.current = controller
@@ -205,7 +209,7 @@ export function ApiApplications() {
         setLoadError('No se pudo conectar con el servidor. Usa Actualizar para volver a intentar.')
       }
     }
-  }, [callId, stage, q, registrations])
+  }, [callId, stage, q, registrations, me, hasList])
 
   useEffect(() => {
     const timer = setTimeout(load, 250)
@@ -660,17 +664,21 @@ export function ApiAudit() {
             </div>
           }
         >
-          <Table head={['Fecha', 'Roles del actor', 'Acción', 'Objeto', 'Metadatos']}>
+          <Table head={['Fecha', 'Quién (rol)', 'Qué pasó', 'Sobre qué', 'Detalles']}>
             {(rows ?? []).map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap text-xs tabular-nums text-muted">{fmt(r.at)}</td>
                 <td className="text-xs">{r.actor_roles || (r.actor_user_id ? 'persona' : 'anónimo')}</td>
-                <td className="font-mono text-xs">{r.action}</td>
                 <td className="text-xs">
-                  {r.target_type}
-                  {r.target_id && <span className="ml-1 font-mono text-muted">{r.target_id.slice(0, 8)}</span>}
+                  {actionText(r.action)}
+                  {/* The code stays visible for whoever audits; the words are for everyone else. */}
+                  <span className="block font-mono text-[11px] text-muted">{r.action}</span>
                 </td>
-                <td className="max-w-72 truncate font-mono text-[11px] text-muted">{JSON.stringify(r.meta)}</td>
+                <td className="text-xs">
+                  {targetText(r.target_type)}
+                  {r.target_id && <span className="ml-1 font-mono text-muted">{targetId(r.target_id)}</span>}
+                </td>
+                <td className="max-w-80 text-xs text-muted">{detailsText(r.meta)}</td>
               </tr>
             ))}
           </Table>

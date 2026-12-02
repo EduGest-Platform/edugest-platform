@@ -59,8 +59,12 @@ const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
   coordinacion: ['candidaturas', 'accesos', 'programas', 'documentos'],
 }
 
-/** Views without a server source that say so instead of showing local data (KAN-278), so they are safe to offer. */
-export const HONEST_WITHOUT_SERVER: View[] = ['eventos']
+/**
+ * Views without a server source that say so instead of showing local data, so they are safe to offer.
+ * Empty since 02/12/2026: «Eventos» (KAN-278) only said «no disponible» in every menu, which looked broken in the demo.
+ * It comes back to the server menu when the API lists events.
+ */
+export const HONEST_WITHOUT_SERVER: View[] = []
 
 const safeWithServer = (view: View, role: Role) =>
   dataSourceFor(view, true, role) === 'api' || HONEST_WITHOUT_SERVER.includes(view)
