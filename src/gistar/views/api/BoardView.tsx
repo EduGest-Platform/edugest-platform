@@ -188,7 +188,7 @@ export function BoardCard({ card, onOpen, draggable = false }: {
       {(card.labels.length > 0 || card.marks.length > 0) && (
         <span className="flex flex-wrap gap-1">
           {card.marks.map((mark) => (
-            <span key={mark.kind} className="rounded-md bg-[#fff0cc] px-1.5 py-0.5 text-[11px] font-bold text-[#6d5014]">
+            <span key={mark.kind} className="rounded-md border border-warning-line bg-warning-surface text-warning-text px-1.5 py-0.5 text-[11px] font-bold">
               {mark.kind === 'tal_vez' ? 'Tal vez' : 'Recomendación'}
             </span>
           ))}

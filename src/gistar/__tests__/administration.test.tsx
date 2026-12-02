@@ -65,7 +65,8 @@ describe('what a call still lacks', () => {
   })
 
   it('warns about the gap that blocked the Data call: not enough people to vote', () => {
-    expect(callWarnings(call({ selectors: 1 })).join(' ')).toContain('Solo 1 persona(s) pueden votar')
+    expect(callWarnings(call({ selectors: 1 })).join(' ')).toContain('Solo 1 persona puede votar')
+    expect(callWarnings(call({ selectors: 0 })).join(' ')).toContain('Solo 0 personas pueden votar')
   })
 
   it('warns about no cohort, no teacher, no requirements and not published', () => {

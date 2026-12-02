@@ -56,7 +56,7 @@ export function RequirementReviewPanel({ checks, source }: { checks: readonly Re
           Revisión de requisitos
         </h3>
         {source === 'demo' && (
-          <span className="rounded-md bg-[#fff0cc] px-2 py-0.5 text-[11px] font-bold text-[#6d5014]">Ejemplo local · sin servidor</span>
+          <span className="rounded-md border border-warning-line bg-warning-surface text-warning-text px-2 py-0.5 text-[11px] font-bold">Ejemplo local · sin servidor</span>
         )}
       </div>
 

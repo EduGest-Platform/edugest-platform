@@ -3,6 +3,7 @@ import { LogIn } from 'lucide-react'
 import { useApiSession } from '../../shared/api/session'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
+import { PublicBrand } from './PublicBrand'
 import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
 import { PublicAccessNavigation } from './PublicAccessNavigation'
 import { goToPublicAccess, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
@@ -59,14 +60,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
     <main className="min-h-screen bg-canvas px-4 py-6 sm:py-10">
       <div className={`mx-auto ${tab === 'catalogo' ? 'max-w-4xl' : 'max-w-xl'}`}>
         <div className="mb-6 flex flex-wrap items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-navy text-gold">
-            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
-              <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" />
-            </svg>
-          </span>
-          <span className="mr-auto text-2xl font-extrabold tracking-tight text-heading">EduGest</span>
+          <span className="mr-auto"><PublicBrand language={language} /></span>
           <div className="ml-auto flex"><AppearanceControls {...appearance} /></div>
-          <span className="rounded-md bg-[#fff0cc] px-2 py-0.5 text-[11px] font-bold text-[#6d5014]" lang={language}>{en ? 'DEMO · Synthetic data' : 'DEMO · Datos sintéticos'}</span>
         </div>
         {tab === 'login' && (
           <section lang={language} aria-labelledby="public-welcome" className="mb-6 rounded-2xl bg-navy px-6 py-7 text-white sm:px-8">
