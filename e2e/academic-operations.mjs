@@ -12,8 +12,9 @@ const installFixture = (browser, role) => browser.initScript(`(() => {
   sessionStorage.setItem('gistar-api-token', 'synthetic-ui-fixture')
   window.confirm = () => true
   const original = window.fetch.bind(window)
-  const fixture = window.academicFixture = { assignments: [], creates: 0, reviews: [], withdrawals: 0, departure: null, reviewed: false, historyReads: 0 }
-  const isLearner = ${JSON.stringify(role)} === 'learner'
+  const fixture = window.academicFixture = { assignments: [], creates: 0, reviews: [], withdrawals: 0, departure: null, reviewed: false, historyReads: 0, calendarRequests: 0 }
+  const activeRole = ${JSON.stringify(role)}
+  const isLearner = activeRole === 'learner'
   const enrollment = {enrollment_id:'synthetic-enrollment',cohort_id:'COH-IA',cohort_name:'Cohorte sintética',status:'activa'}
   const rule = 'Día completo = 1, mañana o tarde = 0,5. Una sesión celebrada sin registro es «sin dato», nunca ausencia.'
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -22,6 +23,11 @@ const installFixture = (browser, role) => browser.initScript(`(() => {
     const path = new URL(request.url).pathname
     if (!path.startsWith('/api/v1/')) return original(request)
     const method = request.method
+    if (path === '/api/v1/cohorts' || path.endsWith('/attendance-agenda')) fixture.calendarRequests++
+    if (activeRole === 'applicant' && path === '/api/v1/auth/me') return json({
+      id:'synthetic-applicant',display_name:'Aspirante sintética',email:'applicant@example.test',person_id:'synthetic-applicant-person',roles:[],enrollments:[],application_ids:[],
+    })
+    if (path === '/api/v1/me/applications') return json([])
     if (path === '/api/v1/auth/me') return json(isLearner
       ? {id:'synthetic-learner',display_name:'Coder sintético',email:'learner@example.test',person_id:'synthetic-person',roles:[],enrollments:[enrollment],application_ids:[]}
       : {id:'synthetic-teacher',display_name:'Docente sintético',email:'teacher@example.test',person_id:null,roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[]})
@@ -242,6 +248,22 @@ try {
   await learner.ev(`document.querySelector('button[title="English"]').click()`)
   requireCheck('Learner sees the reporting details in English', await learner.waitText('All dates with completed sessions') &&
     await learner.waitText('A full day counts as 1 and a half day as 0.5.'))
+
+  const previousCalendarRequests = await learner.ev('academicFixture.calendarRequests')
+  requireCheck('Learner calendar is visible and unavailable', await learner.click('Calendar') &&
+    await learner.waitText('Calendar is not available for your role yet.'))
+  requireCheck('Learner calendar makes no cohort or agenda requests',
+    await learner.ev('academicFixture.calendarRequests') === previousCalendarRequests)
+  const applicant = await newBrowser()
+  await installFixture(applicant, 'applicant')
+  await applicant.goto(web.href)
+  requireCheck('Signed-in applicant can expand Calendar without opening the dashboard or requesting cohort data',
+    await applicant.waitText('Estado de tu solicitud') && await applicant.ev(`(() => {
+      const summary = [...document.querySelectorAll('summary')].find(item => item.textContent === 'Calendario')
+      summary?.click()
+      return summary?.parentElement.open === true
+    })()`) && await applicant.waitText('El calendario aún no está disponible para tu perfil.') &&
+    await applicant.ev("academicFixture.calendarRequests === 0 && !document.querySelector('nav[aria-label=\"Navegación principal\"]')"))
 } catch (error) {
   check('Academic operations journey',false,error.message)
   console.log((await page.text())?.slice(0, 1000))

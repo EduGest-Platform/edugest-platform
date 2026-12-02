@@ -105,7 +105,7 @@ function CohortCalendar({ cohort }: { cohort: AcademicCohort }) {
   </Card>
 }
 
-export function ApiCalendar() {
+function AttendanceCalendar() {
   const t = useTranslation()
   const { cohorts, loading, error, retry } = useAcademicCohorts()
   const [selected, setSelected] = useState('')
@@ -123,5 +123,23 @@ export function ApiCalendar() {
       </Field>
       <CohortCalendar key={cohort.id} cohort={cohort} />
     </>}
+  </div>
+}
+
+export function CalendarUnavailable() {
+  const t = useTranslation()
+  return <Notice>{t(
+    'El calendario aún no está disponible para tu perfil.',
+    'Calendar is not available for your role yet.',
+  )}</Notice>
+}
+
+export function ApiCalendar() {
+  const t = useTranslation()
+  const { role } = useGistar()
+  if (role === 'admin' || role === 'docente' || role === 'coordinacion') return <AttendanceCalendar />
+  return <div className="grid gap-4">
+    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{t('Calendario', 'Calendar')}</h1>
+    <CalendarUnavailable />
   </div>
 }
