@@ -47,11 +47,12 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
   const [historyError, setHistoryError] = useState('')
   const [historyLoading, setHistoryLoading] = useState(true)
   const [revision, setRevision] = useState(0)
-  const [reference, setReference] = useState('')
+  const [enteredReference, setReference] = useState<string>()
   const [recovered, setRecovered] = useState<HistoryItem | null>(null)
   const [recoveryError, setRecoveryError] = useState('')
   const [recovering, setRecovering] = useState(false)
   const [emailOff, setEmailOff] = useState(false)
+  const reference = enteredReference ?? (emailOff && uncertain ? draft?.idempotency_key : undefined) ?? ''
 
   async function recover() {
     if (!reference.trim() || recovering) return
@@ -178,11 +179,11 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     }
   }
   return <Card title="Notificación académica">
+    {error && <Notice tone="warning" live="assertive">{error}</Notice>}
+    {message && <Notice live="polite">{message}</Notice>}
     <NotificationSections emailOff={emailOff} send={<>
     <p className="text-sm text-muted">Solo matrículas del ámbito autorizado. El servidor verifica que estén activas y que tengas permiso de envío. No introduzcas datos sensibles.</p>
     {loading && <Notice live="polite">Cargando matrículas…</Notice>}
-    {error && <Notice tone="warning" live="assertive">{error}</Notice>}
-    {message && <Notice live="polite">{message}</Notice>}
     {!loading && !recipients.length && <Notice>No hay matrículas disponibles para seleccionar.</Notice>}
     <Field label="Matrícula destinataria" htmlFor="email-recipient">
       <select id="email-recipient" className={inputCls} value={recipient} disabled={busy || !!draft} onChange={e => { setRecipient(e.target.value); setMessage('') }}>
