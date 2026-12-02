@@ -22,6 +22,7 @@ export type View =
   | 'candidaturas'
   | 'tablero'
   | 'cohortes'
+  | 'documentos'
 
 export type Level = 1 | 2 | 3
 

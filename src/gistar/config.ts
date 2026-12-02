@@ -7,6 +7,7 @@ import {
   IdCard,
   ClipboardCheck,
   FileStack,
+  FileText,
   GraduationCap,
   Home,
   LayoutGrid,
@@ -48,12 +49,14 @@ export const EXTRA_VIEWS: Partial<Record<Role, View[]>> = { docente: ['ficha'] }
 /** Views a role only has with the server, because they show real server data and the local demo has none for it. */
 const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
   coder: ['candidatura'],
+  // KAN-63 (T60): documents the assistant answers from. Teachers manage them; coordination only reads (Melissa Q16).
+  docente: ['documentos'],
   // KAN-275 (PO 27/11/2026): administration registers applications from the screen too.
-  admin: ['candidaturas', 'cohortes', 'tablero', 'accesos'],
+  admin: ['candidaturas', 'cohortes', 'tablero', 'accesos', 'documentos'],
   fundacion: ['tablero'],
   seleccion: ['tablero'],
   // PO 30/11/2026: coordination follows the shared board of candidatures.
-  coordinacion: ['candidaturas', 'accesos', 'programas'],
+  coordinacion: ['candidaturas', 'accesos', 'programas', 'documentos'],
 }
 
 /** Views without a server source that say so instead of showing local data (KAN-278), so they are safe to offer. */
@@ -96,6 +99,7 @@ export const VIEWS: Record<View, { label: string; icon: LucideIcon }> = {
   candidaturas: { label: 'Candidaturas', icon: GraduationCap },
   tablero: { label: 'Tablero de programas', icon: ClipboardList },
   cohortes: { label: 'Cohortes', icon: BookOpen },
+  documentos: { label: 'Documentos del asistente', icon: FileText },
 }
 
 export const APP_STATES = [

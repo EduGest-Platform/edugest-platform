@@ -46,6 +46,10 @@ ACADEMIC_AGGREGATE_PERMISSIONS = {ATTENDANCE_AGGREGATE_PERMISSION, SUBMISSION_AG
 # ADR-0005 (KAN-151): course documents for the RAG assistant, inside the caller's scope. Coders do not need a role:
 # they read the documents of the cohorts where they have an active enrollment (app/modules/knowledge/scope.py).
 KNOWLEDGE_READ_PERMISSION = "knowledge.read"
+# KAN-63 (T60): upload, retire and delete assistant documents from the web. Only the teaching team of the cohort
+# (Melissa, round 3, Q16: the assistant is fed exclusively with materials shared by teachers) and administration ("*").
+# Coordination keeps reading the list through knowledge.read. Only documents uploaded from the web can be managed.
+KNOWLEDGE_MANAGE_PERMISSION = "knowledge.manage"
 # KAN-277: academic notifications; proposed teacher grant limited to explicit cohort assignments.
 EMAIL_SEND_PERMISSION = "email.send"
 
@@ -74,7 +78,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     # Q15: also the cohort indicators of coordination and the teaching team of its cohorts. Never the admission decision.
     # KAN-164: records that an admitted person of its cohorts resigns or withdraws.
     "docente": {*REQUIREMENT_EXCEPTION_PERMISSIONS, *PRESELECTION_PERMISSIONS, *ATTENDANCE_PERMISSIONS, *COMPETENCY_PERMISSIONS, *SUBMISSION_PERMISSIONS,
-                *ACADEMIC_AGGREGATE_PERMISSIONS, TEAM_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION,
+                *ACADEMIC_AGGREGATE_PERMISSIONS, TEAM_MANAGE_PERMISSION, KNOWLEDGE_READ_PERMISSION, KNOWLEDGE_MANAGE_PERMISSION,
                 EMAIL_SEND_PERMISSION, ADMISSION_WITHDRAW_PERMISSION, "risk.read", "risk.review"},
 }
 

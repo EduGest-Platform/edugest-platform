@@ -100,12 +100,13 @@ describe('where each registrar finds the form', () => {
     // PO 30/11/2026: with the server, the views with local demo data are not offered.
     const kept = (role: Parameters<typeof menuFor>[0], hidden: string[]) =>
       menuFor(role, false).filter((view) => !hidden.includes(view))
-    expect(menuFor('docente', true)).toEqual(kept('docente', ['calendario', 'alumnado']))
+    // KAN-63 (T60): teachers, coordination and administration also get the assistant documents with the server.
+    expect(menuFor('docente', true)).toEqual([...kept('docente', ['calendario', 'alumnado']), 'documentos'])
     expect(menuFor('aspirante', true)).toEqual(kept('aspirante', ['calendario']))
     // PO 30/11/2026: coordination follows the shared board of candidatures.
     // PO 30/11/2026 (block 3): coordination also changes permissions and sets up training.
     expect(menuFor('coordinacion', true))
-      .toEqual([...kept('coordinacion', ['calendario']), 'candidaturas', 'accesos', 'programas'])
+      .toEqual([...kept('coordinacion', ['calendario']), 'candidaturas', 'accesos', 'programas', 'documentos'])
     expect(menuFor('seleccion', true)).toEqual([...kept('seleccion', ['calendario']), 'tablero'])
     expect(menuFor('fundacion', true)).toEqual([...kept('fundacion', ['calendario', 'alertas']), 'tablero'])
   })

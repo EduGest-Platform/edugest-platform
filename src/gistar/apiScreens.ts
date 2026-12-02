@@ -8,6 +8,7 @@ import { ApiCohorts } from './views/api/ApiCohorts'
 import { ApiCohortOverview } from './views/api/ApiCohortOverview'
 import { ApiAttendance } from './views/api/ApiAttendance'
 import { ApiAssistant } from './views/api/ApiAssistant'
+import { ApiAssistantDocuments } from './views/api/ApiAssistantDocuments'
 import { ApiAccess } from './views/api/ApiAccess'
 import { ApiSetup } from './views/api/ApiSetup'
 import { ApiLearnerProgress } from './views/api/ApiLearnerProgress'
@@ -36,4 +37,5 @@ export const API_SCREENS: Partial<Record<View, () => ReactElement>> = {
   auditoria: ApiAudit,
   programas: ApiSetup,
   accesos: ApiAccess,
+  documentos: ApiAssistantDocuments,
 }

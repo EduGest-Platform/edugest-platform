@@ -120,7 +120,7 @@ flowchart TD
     Found -->|No| NoSource["Indica que no consta y a quién preguntar<br/>Reports no source and who to ask"]
 ```
 
-[Cómo funciona el asistente / How the assistant works](docs/rag/assistant-ask-es.md) · [Tecnologías y orquestación / Technology and orchestration](docs/adr/0005-stack-ia-asistente-es.md)
+[Cómo funciona el asistente / How the assistant works](docs/rag/assistant-ask-es.md) · [Tecnologías y orquestación / Technology and orchestration](docs/adr/0005-stack-ia-asistente-es.md) · [Documentos desde la web / Documents from the web](docs/rag/assistant-documents-web-es.md)
 
 ### Acceso a los datos en modo servidor / Data access in server mode
 

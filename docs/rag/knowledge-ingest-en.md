@@ -100,5 +100,5 @@ The document text and the value of any personal data are never stored.
 ## What it does not do yet
 
 - On staging, vectors start disabled until the Gemini key is set in Render.
-- There is no document upload from the web. The pipeline (`pipeline.py`) does not depend on where documents come from, so an upload endpoint could reuse it (future work).
+- Upload from the web now exists (KAN-63, 01/12/2026) and reuses this same pipeline: see [Assistant documents from the web](assistant-documents-web-en.md). The corpus ingest only retires documents whose origin is `corpus`, so it never touches documents uploaded from the web.
 - Search, the cohort filter and cited answers are the next task (DA6, KAN-130 and KAN-151).
