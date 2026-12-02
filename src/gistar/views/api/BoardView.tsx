@@ -56,7 +56,7 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
       {cards && (
         <>
           <p className="text-xs text-muted">
-            {filterCards(cards, filters).length} de {cards.length} tarjetas · se actualiza solo cada {REFRESH_MS / 1000} segundos
+            {filterCards(cards, filters).length} de {cards.length} tarjetas · se actualiza automáticamente
             {updatedAt && ` · última vez ${new Date(updatedAt).toLocaleTimeString('es-ES')}`}
           </p>
           <BoardColumns cards={filterCards(cards, filters)} onlyColumn={filters.column} onOpen={(id) => { setProposed(undefined); setOpenId(id) }}

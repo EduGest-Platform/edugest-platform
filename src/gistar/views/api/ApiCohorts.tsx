@@ -71,7 +71,6 @@ export function ApiCohorts() {
     <>
       <PageTitle
         title="Cohortes"
-        sub="Directorio del servidor limitado a tu ámbito académico autorizado."
       />
       <Card
         title="Cursos y cohortes"
@@ -110,10 +109,6 @@ export function ApiCohorts() {
             <CohortDetails cohort={cohort} />
           </>
         )}
-        <p className="mt-4 text-xs">
-          Este directorio no activa cursos. Los permisos de cada operación se vuelven a comprobar en la
-          API.
-        </p>
       </Card>
       {me && cohort && (role === "admin" || role === "docente") && (
         <AcademicEmail key={pendingEmailKey(me.id, cohort.id)} cohortId={cohort.id}

@@ -72,7 +72,7 @@ try {
   await page.login('coordinacion@gistar.example')
   requireCheck('Coordination opens the server dashboard', await page.waitText('Seguimiento de convocatorias'))
   requireCheck('Failed metric request is announced', await waitFor(page,
-    "document.querySelector('main [role=alert]')?.textContent.includes('No se pudo conectar con la API')"))
+    "document.querySelector('main [role=alert]')?.textContent.includes('No se pudo conectar con el servidor')"))
 
   await page.ev("document.querySelector('#coordination-program').focus()")
   await page.tab()

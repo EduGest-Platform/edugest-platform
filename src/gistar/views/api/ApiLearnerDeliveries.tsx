@@ -108,7 +108,7 @@ function OwnDeliveries({ enrollmentId }: { enrollmentId: string }) {
 export function ApiLearnerDeliveries() {
   return (
     <div className="space-y-5">
-      <PageTitle title="Mis entregas" sub="Consulta las actividades y registra tus entregas antes de la revisión." />
+      <PageTitle title="Mis entregas" />
       <OwnEnrollmentPicker fieldId="delivery-enrollment">
         {enrollment => <OwnDeliveries key={enrollment.enrollment_id} enrollmentId={enrollment.enrollment_id} />}
       </OwnEnrollmentPicker>

@@ -469,7 +469,7 @@ export function ApiProgramDiscussionBoard() {
   const program = programs.find(item => item.id === selected) ?? programs[0]
   return (
     <>
-      <PageTitle title="Tablero de programas" sub="Conversaciones internas de equipo por programa." />
+      <PageTitle title="Tablero de programas" />
       <Card title="Conversaciones generales">
         {!state && <p role="status">Cargando programas…</p>}
         {state && 'error' in state && <DiscussionReadError message={state.error} retry={refresh} />}
