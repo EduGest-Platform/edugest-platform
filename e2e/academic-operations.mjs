@@ -24,6 +24,7 @@ await page.initScript(`(() => {
     if (path === '/api/v1/cohorts') return json([{id:'COH-IA',nombre:'Cohorte sintética',program_id:'IA',inicio:'2026-11-01',fin:'2027-07-01',timezone:'Europe/Madrid',can_record_attendance:true}])
     if (path.endsWith('/attendance-summary')) return json({rule:'Asistencia por jornada',cohort_totals:{suppressed:true},items:[
       {enrollment_id:'synthetic-enrollment',attended_days:0,late_days:0,justified_absence_days:1,unjustified_absence_days:0,unrecorded_days:0,attendance_rate:0},
+      {enrollment_id:'synthetic-unrecorded',attended_days:0,late_days:0,justified_absence_days:0,unjustified_absence_days:0,unrecorded_days:1,attendance_rate:null},
     ]})
     if (path.endsWith('/attendance-sessions')) return json({items:[{
       id:'synthetic-session', session_date:'2026-12-01', shift:'completa', duration_fraction:1, held:true,
@@ -151,6 +152,13 @@ try {
         rows[1].textContent.includes('Corrección sintética registrada') &&
         rows[1].querySelector('time')?.textContent.includes('0:30') &&
         document.querySelector('#attendance-reason').value === 'Borrador sintético'
+    })()`))
+  requireCheck('Selecting an unrecorded enrollment hides the previous history', await page.set('#attendance-enrollment', 'synthetic-unrecorded') &&
+    await page.waitFor(`(() => {
+      const reason = document.querySelector('#attendance-reason')
+      return reason?.required === false && reason.value === '' &&
+        ![...document.querySelectorAll('summary')].some(item => item.textContent === 'Historial de asistencia') &&
+        !document.body.innerText.includes('Corrección sintética registrada')
     })()`))
 } catch (error) {
   check('Academic operations journey',false,error.message)

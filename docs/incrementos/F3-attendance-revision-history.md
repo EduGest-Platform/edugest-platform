@@ -18,7 +18,9 @@ The existing **F1 registration E2E** workflow runs the academic operations journ
 
 | Comprobación / Check | Resultado / Result |
 | --- | --- |
-| `node e2e/academic-operations.mjs` · Chromium local, 2026-12-02 | 29/29 |
+| `node e2e/academic-operations.mjs` · Chromium local, 2026-12-02 | 30/30 |
 | Persistencia y permisos / Persistence and authorization | Cubiertos por las pruebas de API existentes / Covered by the existing API tests |
+
+Al cambiar a una matrícula sin asistencia registrada, la prueba comprueba que desaparece el historial anterior y se reinicia el campo de motivo. / When switching to an enrollment without an attendance record, the test verifies that the previous history is hidden and the reason field is reset.
 
 Más contexto / Further context. [Modelo y contrato de asistencia / Attendance data model and contract](../reports/KAN-55-57-attendance-competencies-data-model.md) · [KAN-55](https://anasfady87-1789923749606.atlassian.net/browse/KAN-55)
