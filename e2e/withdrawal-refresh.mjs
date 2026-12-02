@@ -21,6 +21,7 @@ try {
         const request=new Request(input,init),path=new URL(request.url).pathname
         if(!path.startsWith('/api/v1/'))return original(request)
         if(path.endsWith('/auth/me'))return json({id:'synthetic-admin',display_name:'Administración sintética',email:'admin@example.test',person_id:null,roles:[{role:'admin',scope_type:'global',scope_id:null}],enrollments:[],application_ids:[]})
+        if(path.endsWith('/selection-scores'))return json({criteria:[],scale:[],mine:[],complete:true,can_score:true,revealed:true,others:[],summary:[],overall:null})
         if(path.endsWith('/selection-decisions'))return json({application_id:'synthetic-app',quorum:2,pending_votes:[],my_vote_pending:false,items:[]})
         if(path.endsWith('/selection-overview')){
           fixture.reads++
