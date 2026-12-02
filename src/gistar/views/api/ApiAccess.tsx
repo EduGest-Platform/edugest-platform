@@ -167,7 +167,7 @@ export function PersonRow({ person, data, busy, onChange }: {
           <li key={assignment.assignment_id} className="flex items-center gap-1 rounded-full bg-mist px-3 py-1 text-xs">
             <b>{ROLE_NAMES[assignment.role]}</b> · {assignment.scope_name}
             {assignment.can_revoke && (
-              <button type="button" disabled={busy} className="cursor-pointer rounded-full p-0.5"
+              <button type="button" disabled={busy} className="-my-1 -mr-2 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white"
                 aria-label={`Quitar ${ROLE_NAMES[assignment.role]} de ${assignment.scope_name}`}
                 onClick={() => removeRole(assignment)}>
                 <X className="size-3.5" aria-hidden />
