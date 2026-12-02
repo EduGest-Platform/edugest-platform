@@ -58,6 +58,20 @@ def place_deadline(db: Session, application: Application):
     return admitted_cohort(db, application.id).acceptance_deadline if awaiting_acceptance(db, application) else None
 
 
+def accepted_enrollment(db: Session, application: Application) -> Enrollment | None:
+    """The enrollment created when the place was accepted, while the place stays accepted."""
+    if place_state(db, application) != "aceptada":
+        return None
+    decision = admitted_cohort(db, application.id)
+    return db.get(Enrollment, decision.enrollment_id) if decision and decision.enrollment_id else None
+
+
+def is_formalised(enrollment: Enrollment | None) -> bool:
+    """KAN-49 (PO 01/12/2026): the enrollment is formalised only when the place was accepted AND the documentation is
+    accredited. Creating the enrollment never accredits anything: it always starts «pending»."""
+    return enrollment is not None and enrollment.estado == "activa" and enrollment.documentation_state == "accredited"
+
+
 def accept_place(db: Session, actor: Principal, application_id: uuid.UUID) -> tuple[Enrollment, SelectionDecision, bool]:
     """Returns the enrollment, the admission decision and whether this request created it.
 

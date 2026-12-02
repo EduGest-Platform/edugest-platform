@@ -757,6 +757,17 @@
             ],
             "title": "Legacy Ref"
           },
+          "matricula": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "KAN-49: matrícula creada al aceptar la plaza, con su documentación"
+          },
           "motivacion": {
             "title": "Motivacion",
             "type": "string"
@@ -4383,6 +4394,45 @@
           "items"
         ],
         "title": "EnrollmentSubmissions",
+        "type": "object"
+      },
+      "EnrollmentSummary": {
+        "description": "KAN-49: the enrollment behind an accepted place. «Formalizada» = place accepted AND documentation accredited.",
+        "properties": {
+          "documentacion": {
+            "enum": [
+              "pending",
+              "accredited"
+            ],
+            "title": "Documentacion",
+            "type": "string"
+          },
+          "documentacion_version": {
+            "title": "Documentacion Version",
+            "type": "integer"
+          },
+          "enrollment_id": {
+            "format": "uuid",
+            "title": "Enrollment Id",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "formalizada": {
+            "title": "Formalizada",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enrollment_id",
+          "estado",
+          "documentacion",
+          "documentacion_version",
+          "formalizada"
+        ],
+        "title": "EnrollmentSummary",
         "type": "object"
       },
       "EnrollmentWithdrawalOut": {

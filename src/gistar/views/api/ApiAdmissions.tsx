@@ -12,6 +12,7 @@ import { ServerDiscussions } from './ServerDiscussions'
 import { ServerIdentityReview } from './ServerIdentityReview'
 import { ServerManualIntake } from './ServerManualIntake'
 import { ORIGIN_LABELS } from '../../manualIntake'
+import { EnrollmentDocumentationPanel } from './EnrollmentDocumentationPanel'
 import { LearnerAccountPanel } from './LearnerAccountPanel'
 import { PlaceAcceptancePanel } from './PlaceAcceptancePanel'
 import { DossierPhase, DossierProgress } from './DossierPhase'
@@ -545,6 +546,10 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
               {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
               {d.plaza && (
                 <PlaceAcceptancePanel key={`place:${d.id}`} applicationId={d.id} place={d.plaza} deadline={d.plaza_plazo} onAccepted={() => { void load(); onChanged() }} />
+              )}
+              {d.matricula && (
+                <EnrollmentDocumentationPanel key={`docs:${d.matricula.enrollment_id}:${d.matricula.documentacion_version}`} summary={d.matricula}
+                  onChanged={() => { void load(); onChanged() }} />
               )}
               <LearnerAccountPanel key={`account:${d.id}:${d.plaza ?? ''}`} applicationId={d.id} stage={d.stage} place={d.plaza} />
               <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}

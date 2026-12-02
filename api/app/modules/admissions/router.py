@@ -9,13 +9,14 @@ from app.core import audit
 from app.core.authz import Scope
 from app.core.deps import DB, CurrentPrincipal, OptionalPrincipal
 from app.core.text import LIKE_ESCAPE, escape_like
-from app.modules.selection.acceptance import place_deadline, place_state
+from app.modules.selection.acceptance import accepted_enrollment, is_formalised, place_deadline, place_state
 from app.modules.admissions import identity_reviews, intake_details, manual_intake, status_view
 from app.modules.admissions.models import Application, ApplicationEvent
 from app.modules.admissions.next_actions import eligible_owners, next_action_out, owner_names, rejection_reason
 from app.modules.admissions.schemas import (
     ApplicationCreate,
     ApplicationStatusOut,
+    EnrollmentSummary,
     KnowledgeCheckOut,
     StatusLinkRequest,
     StatusLinkRequested,
@@ -85,6 +86,14 @@ def _load_in_scope(db: DB, p: CurrentPrincipal, perm: str, application_id: uuid.
         raise HTTPException(status.HTTP_403_FORBIDDEN, OUT_OF_SCOPE)
     return a, person, call
 
+
+
+def enrollment_summary(db, application) -> EnrollmentSummary | None:
+    enrollment = accepted_enrollment(db, application)
+    if enrollment is None:
+        return None
+    return EnrollmentSummary(enrollment_id=enrollment.id, estado=enrollment.estado, documentacion=enrollment.documentation_state,
+                             documentacion_version=enrollment.documentation_version, formalizada=is_formalised(enrollment))
 
 @router.post("/applications", response_model=PublicApplicationReceipt, status_code=201,
              responses={404: {"description": "Published offer not found"}},
@@ -234,6 +243,7 @@ def get_application(application_id: uuid.UUID, p: CurrentPrincipal, db: DB) -> A
         prueba_nivel=intake_details.knowledge_result(db, a.id),
         plaza=place_state(db, a),
         plaza_plazo=place_deadline(db, a),
+        matricula=enrollment_summary(db, a),
         events=outs,
         next_action=next((o.next_action for o in reversed(outs) if o.next_action), None),
     )
