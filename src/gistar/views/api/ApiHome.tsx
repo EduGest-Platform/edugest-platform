@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useApiSession } from '../../../shared/api/session'
 import type { Schemas } from '../../../shared/api/client'
@@ -8,6 +9,7 @@ import { useGistar } from '../../store'
 import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
+import { TeacherSupport } from './TeacherSupport'
 
 type Bilingual = readonly [spanish: string, english: string]
 
@@ -48,14 +50,14 @@ export function ApiHome() {
   const { me } = useApiSession()
   if (role === 'coordinacion') return <ApiCoordinationDashboard />
   if (!me) return <p role="status">Cargando tu sesión…</p>
-  return <PersonalHome me={me} role={role} onOpen={navigate} />
+  return <PersonalHome me={me} role={role} onOpen={navigate} extra={role === 'docente' ? <TeacherSupport /> : null} />
 }
 
 /**
  * Built only from the session of the person on screen: no figures or names from the local demo data, so nobody can see
  * information that belongs to someone else (PO decision 30/11/2026).
  */
-export function PersonalHome({ me, role, onOpen }: { me: Schemas['MeOut']; role: Role; onOpen: (view: View) => void }) {
+export function PersonalHome({ me, role, onOpen, extra }: { me: Schemas['MeOut']; role: Role; onOpen: (view: View) => void; extra?: ReactNode }) {
   const language = useLanguage()
   const english = language === 'en'
   const pick = ([spanish, translated]: Bilingual) => (english ? translated : spanish)
@@ -64,6 +66,7 @@ export function PersonalHome({ me, role, onOpen }: { me: Schemas['MeOut']; role:
     <div lang={language} className="space-y-5">
       <PageTitle title={`${english ? 'Hello' : 'Hola'}, ${me.display_name}`}
         sub={`${pick(HOME_NAMES[role])} · ${ownSummary(me, role, english)}`} />
+      {extra}
       <Card title={english ? 'Start here' : 'Empieza por aquí'}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {shortcuts.map((view) => {
