@@ -28,6 +28,10 @@
 5. PO aprueba plazos, propietario y mecanismo de retirada; operador registra retención efectiva de proveedor, Actions y BD/copia con fecha, evidencia redactada y desviaciones. Validar retirada primero en entorno desechable.
 6. Yohanna revisa evidencia; cualquier FAIL/NOT_RUN en control obligatorio impide cierre. Registrar aceptación explícita y enlace al artefacto sin secretos.
 
+**ES** — Para ensayar el ciclo de sesión en local, el [smoke de respaldo](../deploy/KAN-212-local-fallback.md) registra el rechazo anónimo, el uso de una sesión recién creada, su cierre y el rechazo tras revocarla. Los controles por rol y ámbito del entorno autorizado se registran en el paso 4.
+
+**EN** — To rehearse the session lifecycle locally, the [fallback smoke check](../deploy/KAN-212-local-fallback.md) records anonymous rejection, use of a fresh session, logout and rejection after revocation. Record the authorised environment’s role and scope checks in step 4.
+
 ### Evidencia TLS y redirección / TLS and redirect evidence
 
 **ES** — Registrar por separado la validez del certificado HTTPS y la política de HTTP en el entorno autorizado. Si el origen HTTP está habilitado para redirigir, registrar el código y el destino que anuncia, sin seguir la redirección. El destino debe usar HTTPS en el origen autorizado y los valores sensibles deben quedar fuera del acta. Si HTTP está deshabilitado o se usa un entorno controlado aprobado, registrar la política efectiva y su aprobación cuando corresponda.
