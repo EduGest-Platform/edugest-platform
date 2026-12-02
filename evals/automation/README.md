@@ -74,3 +74,15 @@ ES: Un tipo externo fuera de alcance puede aparecer como no elegible para observ
 EN: [Runner contract and commands](../../docs/reports/KAN-199-metric-runner.md). `run_metrics.py` wraps the same evaluator with strict scenario JSON, explicit hypothetical per-task minutes, input hash and deterministic aggregate JSON/CSV. `metric_examples.py` generates two 100-case examples. The examples are not seed exports or evidence that evaluations/reminders completed work. Only `hypothetical_completion` receipts are accepted; every report states that production evidence is unauthenticated and savings are unmeasured. No default/client-approved catalogue is introduced.
 
 ES: [Contrato y comandos del runner](../../docs/reports/KAN-199-metric-runner.md). Ejecuta escenarios JSON hipotéticos con el mismo evaluador, tiempos por tarea explícitos, hash de entrada y JSON/CSV agregados reproducibles. Los ejemplos de cien casos no exportan el seed ni acreditan tareas completadas por evaluaciones/recordatorios. Los informes mantienen evidencia de producción NO autenticada y ahorro NO medido; el catálogo de ejemplo no es aprobado por el cliente.
+
+## Prefilter evidence on 100 synthetic cases / Evidencia del prefiltro con 100 casos sintéticos
+
+Run from `api/` with `GISTAR_TEST_DATABASE_URL` pointed at a **disposable PostgreSQL 16 + pgvector database**. The test suite resets that database. / Ejecutar desde `api/` con `GISTAR_TEST_DATABASE_URL` apuntando a una **base PostgreSQL 16 + pgvector desechable**. La suite reinicia esa base.
+
+```sh
+python -m pytest tests/test_automation_executions.py -k 100_synthetic --durations=2
+```
+
+EN — The test exercises the FastAPI prefilter with 100 seeded applications placed in preselection for the scenario. It expects 50 cases to need human review and 50 to require no action after a staff member records that the required item is met. A missing recommended workshop stays advisory. PostgreSQL retains one evaluation and one audit event per case after retry, while stages and enrollments stay unchanged. The reported duration is for the test scenario. These evaluations support the synthetic case and trace evidence requested in KAN-18 A9. They do not enter the time-saved calculation. The manual baseline, eligible completion evidence and catalogue/unit approval are still needed.
+
+ES — La prueba ejecuta el prefiltro de FastAPI con 100 candidaturas de la semilla situadas en preselección para el escenario. Espera 50 casos que requieren revisión humana y 50 que no requieren acción después de que una persona del equipo registre el requisito como cumplido. La falta de un taller recomendado solo genera una indicación. Tras reintentar, PostgreSQL conserva una evaluación y un evento de auditoría por caso, sin cambios de etapa ni de matrícula. La duración mostrada corresponde al escenario de prueba. Estas evaluaciones aportan la evidencia de casos sintéticos y trazas solicitada en KAN-18 A9. Quedan fuera del cálculo de ahorro de tiempo. Siguen pendientes la referencia manual, la evidencia de tareas elegibles completadas y la aprobación del catálogo y su unidad.
