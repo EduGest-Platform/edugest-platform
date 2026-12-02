@@ -17,15 +17,18 @@ const MARK_QUESTION: Record<MarkKind, string> = {
 }
 
 /** One card opened from the board: moves, labels, observations and votes. It tells the others that it is open. */
-export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
+export function BoardCardPanel({ card, proposed, onClose, onChanged, onOpenDossier }: {
   card: Card
+  /** The move a drag asked for: the panel opens on it and waits for the person to confirm. */
+  proposed?: Move
   onClose: () => void
   /** Reads the board again. The panel waits for it, so the next change starts from what the server has. */
   onChanged: () => Promise<void>
   onOpenDossier: (applicationId: string) => void
 }) {
   const [problem, setProblem] = useState('')
-  const [marking, setMarking] = useState<MarkKind | null>(null)
+  const [marking, setMarking] = useState<MarkKind | null>(proposed?.kind === 'mark' ? proposed.mark : null)
+  const [unmarking, setUnmarking] = useState(proposed?.kind === 'unmark' ? proposed : undefined)
   const [detail, setDetail] = useState('')
   const [observationDirty, setObservationDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -108,6 +111,15 @@ export function BoardCardPanel({ card, onClose, onChanged, onOpenDossier }: {
             <b>{mark.kind === 'tal_vez' ? 'Tal vez' : 'Recomendación'}</b>{mark.detail ? `: ${mark.detail}` : ''}
           </p>
         ))}
+        {unmarking && (
+          <div className="grid gap-2 rounded-xl border border-warning-line bg-warning-surface p-3 text-warning-text">
+            <p>¿Confirmas «{unmarking.label}»?</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy} onClick={() => { const move = unmarking; setUnmarking(undefined); apply(move) }}>Confirmar</Button>
+              <Button size="sm" variant="ghost" onClick={() => setUnmarking(undefined)}>Cancelar</Button>
+            </div>
+          </div>
+        )}
         {movesFor(card).length > 0 && (
           <div className="flex flex-wrap gap-2" aria-label="Mover la tarjeta">
             {movesFor(card).map((move) => (

@@ -91,3 +91,47 @@ export function movesFor(card: Card): Move[] {
   }
   return moves
 }
+
+const PRESELECTION_STAGES = ['enviada', 'requisitos_en_revision']
+const VOTING_STAGES = ['convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'lista_espera']
+const DECISION_COLUMNS: readonly Column[] = ['admitidos', 'lista_espera', 'esta_vez_no']
+
+export type Drop = Move | { kind: 'blocked'; reason: string }
+
+/**
+ * What dropping a card on another column means. Each drop maps to the same human step as the card's buttons: a mark with
+ * its note, inviting to selection or voting in the dossier. Nothing moves backwards: an earlier stage would need a
+ * stage correction that Product has not approved yet. Returns null when the card is dropped where it already is.
+ */
+export function dropMove(card: Card, target: Column): Drop | null {
+  if (target === card.column) return null
+  const blocked = (reason: string): Drop => ({ kind: 'blocked', reason })
+  const noEdit = blocked('Tu perfil no puede mover esta tarjeta.')
+
+  if (target === 'tal_vez') {
+    if (card.column !== 'aspirantes' && card.column !== 'entrevistados') return blocked('Solo pasan a «Tal vez» las tarjetas de Aspirantes o Entrevistados.')
+    return card.can_edit ? { kind: 'mark', mark: 'tal_vez', label: 'Pasar a «Tal vez»' } : noEdit
+  }
+  if (card.column === 'tal_vez' && (target === 'aspirantes' || target === 'entrevistados')) {
+    const back: Column = PRESELECTION_STAGES.includes(card.stage) ? 'aspirantes' : 'entrevistados'
+    if (target !== back) return blocked(`Al quitar «Tal vez», la tarjeta vuelve a «${back === 'aspirantes' ? 'Aspirantes' : 'Entrevistados'}».`)
+    return card.can_edit ? { kind: 'unmark', mark: 'tal_vez', label: 'Quitar de «Tal vez»' } : noEdit
+  }
+  if (target === 'recomendaciones') {
+    if (card.column !== 'esta_vez_no') return blocked('Solo se recomienda otro recurso a quien ya tiene la decisión «Esta vez no».')
+    return card.can_edit ? { kind: 'mark', mark: 'recomendacion', label: 'Recomendar otro recurso' } : noEdit
+  }
+  if (card.column === 'recomendaciones' && target === 'esta_vez_no') {
+    return card.can_edit ? { kind: 'unmark', mark: 'recomendacion', label: 'Quitar la recomendación' } : noEdit
+  }
+
+  const noDossier = blocked('Tu perfil no puede abrir la ficha para decidir.')
+  if (target === 'entrevistados' && PRESELECTION_STAGES.includes(card.stage)) {
+    return card.can_open_dossier ? { kind: 'dossier', label: 'Convocar a selección (en la ficha)' } : noDossier
+  }
+  if (DECISION_COLUMNS.includes(target) && VOTING_STAGES.includes(card.stage)) {
+    if (card.stage === 'lista_espera' && target !== 'admitidos') return blocked('Desde la lista de espera solo se puede votar la admisión.')
+    return card.can_open_dossier ? { kind: 'dossier', label: 'Votar la decisión (en la ficha)' } : noDossier
+  }
+  return blocked('Las tarjetas no vuelven a una etapa anterior ni saltan pasos: cada cambio necesita su decisión registrada.')
+}
