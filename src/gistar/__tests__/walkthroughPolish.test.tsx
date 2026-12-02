@@ -7,7 +7,7 @@ const TARGET = '1e45499b-7c2d-4f6a-9b1e-3a5c8d2f4e60'
 const ACTOR = '9f8e7d6c-5b4a-4321-8fed-cba987654321'
 
 const auditEvent = {
-  id: 'a1b2c3d4-0000-4000-8000-000000000001',
+  id: 215,
   at: '2026-12-02T10:46:00Z',
   action: 'enrollment.documentation_accredited',
   actor_roles: 'admin',
@@ -29,7 +29,7 @@ describe('audit row', () => {
     expect(html).toContain('Ver datos técnicos')
     expect(html).toContain(TARGET)
     expect(html).toContain(ACTOR)
-    expect(html).toContain(auditEvent.id)
+    expect(html).toContain('>215<')
     for (const key of Object.keys(auditEvent.meta)) expect(html).toContain(`&quot;${key}&quot;`)
     expect(html).toContain('&quot;attempts&quot;: 3')
   })
