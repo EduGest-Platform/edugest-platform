@@ -1,4 +1,4 @@
-import { ENGLISH_ATTENDANCE_RULE } from './attendanceCopy'
+import { AttendanceSummaryDetails } from './AttendanceSummaryDetails'
 import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api, errorMessage, type Schemas } from "../../../shared/api/client"
@@ -25,7 +25,7 @@ export function AttendanceTotals({
   const totals = summary.cohort_totals
   return (
     <div className="grid gap-3 text-sm">
-      <p>{t(summary.rule, ENGLISH_ATTENDANCE_RULE)}</p>
+      <AttendanceSummaryDetails rule={summary.rule} dateFrom={summary.date_from} dateTo={summary.date_to} />
       {totals.suppressed ? (
         <Notice>
           {t("Agregado oculto por tamaño mínimo del grupo. No equivale a cero.", "Totals are hidden because the group is too small. This does not mean zero.")}
