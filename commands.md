@@ -96,6 +96,7 @@ pnpm e2e:api        # requires FastAPI + PostgreSQL and synthetic users
 - `GET /health` (API) and `/docs` (FastAPI/OpenAPI): validate with a running server; do not claim available until checked.
 - Before release: local migrations + seed, login and 403 tests, data-source marker, comments isolation, teacher attendance 0.5/1, assistant read-only scope, E2E and backup.
 - Deploy only after PO approval, synthetic data, rotated non-default secrets and a rollback/runbook. 04/12 cutoff, rehearsal 09/12, defence 10/12.
+- G-ENV preflight (KAN-102, read-only; PyYAML needed): `python scripts/ci/genv_preflight.py static` checks `render.yaml`/`render.staging.yaml`; `python scripts/ci/genv_preflight.py probe --web-origin https://<web> --api-origin https://<api>` is run only by an authorised operator against an authorised environment. A PASS never opens G-ENV. See `docs/deploy/KAN-102-genv-preflight.md`. / Preflight G-ENV de solo lectura: `static` en cada PR; `probe` solo por un operador autorizado. Un PASS no abre G-ENV.
 
 ## 5. Owner and safety / Propiedad y seguridad
 

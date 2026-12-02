@@ -53,8 +53,13 @@ jobs:
       - run: python -m unittest discover -s evals/automation -v
       - name: Local smoke credential regression tests (KAN-212)
         run: python -m unittest discover -s infra/tests -v
-      - name: CI evidence regression tests (KAN-219)
+      - name: PyYAML for the blueprint checks (KAN-102)
+        run: pip install pyyaml==6.0.2
+      - name: CI evidence and G-ENV preflight regression tests (KAN-219, KAN-102)
         run: python -m unittest discover -s scripts/ci/tests -v
+      - name: G-ENV static preflight of the Render blueprints (KAN-73, KAN-102)
+        # Read-only: reports PASS/FAIL per control and never opens the gate (manual controls stay pending).
+        run: python scripts/ci/genv_preflight.py static
 
   feedback:
     runs-on: ubuntu-latest

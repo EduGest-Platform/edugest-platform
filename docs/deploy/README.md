@@ -5,6 +5,8 @@
 
 Estudio de límites, viabilidad y condiciones pendientes / Limits, feasibility and pending gates: [KAN-142 (17/11/2026)](KAN-142-render-feasibility.md). No autoriza despliegue / Does not authorize deployment.
 
+Preflight automatizado del gate G-ENV (solo lectura; no lo abre) / Automated, read-only G-ENV preflight (does not open the gate): [KAN-102](KAN-102-genv-preflight.md).
+
 ## ES · Local con Docker Compose
 
 1. `cp infra/.env.example infra/.env` y pon un valor aleatorio largo en `GISTAR_DB_PASSWORD` y otro en `GISTAR_DEMO_PASSWORD` (la contraseña de las cuentas sintéticas; no tiene valor por defecto).
