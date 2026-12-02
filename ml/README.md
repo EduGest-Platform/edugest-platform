@@ -20,6 +20,12 @@ La salida conserva el instante UTC en `cutoff_at` y expone la fecha UTC en `cuto
 
 La revisión de datos y ética de Elizabeth, la aceptación del umbral experimental y la validación funcional de KAN-187 quedan pendientes de sus responsables.
 
+### Scheduled synthetic scoring / Scoring sintético programado
+
+ES — El [workflow de scoring sintético](../.github/workflows/synthetic-dropout-scoring.yml) se ejecuta los lunes a las 05:23 UTC desde la rama por defecto y también admite ejecución manual en GitHub Actions. Genera sus propios fixtures con semilla fija, evalúa y puntúa la partición de prueba. El resumen muestra observaciones puntuadas, abstenciones y señales experimentales por cohorte sintética. Los archivos individuales se quedan en el runner. La importación de alertas sigue siendo un paso separado con mapeo explícito y revisión humana.
+
+EN — The linked workflow runs on Mondays at 05:23 UTC from the default branch and can also be started manually in GitHub Actions. It generates its own fixed-seed fixtures, evaluates and scores the holdout. The summary shows scored observations, abstentions and experimental signals per synthetic cohort. Individual files stay on the runner. Alert import remains a separate step with explicit enrollment mapping and human review.
+
 ## KAN-179 / KAN-198 — evaluation / evaluación
 
 ES: después de entrenar, ejecutar `python -m ml.dropout.evaluate --artifacts ml/artifacts/demo`. Produce `evaluation.json` y `evaluation.csv` con soporte, prevalencia, matriz de confusión, precisión/recall/F1, PR-AUC, Brier y bins de calibración. Cero soporte o métricas indefinidas se registran como null. La regla 3/6 informa cobertura y se abstiene con medias jornadas; su resultado binario no se presenta como probabilidad calibrada. Comparar soportes/cobertura antes de comparar filas. Los agregados describen snapshots correlacionados dentro de persona, no observaciones independientes ni intervalos de confianza.
