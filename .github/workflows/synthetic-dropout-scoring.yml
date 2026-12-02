@@ -1,0 +1,70 @@
+name: Synthetic dropout scoring
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths:
+      - '.github/workflows/synthetic-dropout-scoring.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-dropout-scoring-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r ml/requirements.txt
+      - name: Score the synthetic holdout
+        run: |
+          artifacts="$RUNNER_TEMP/synthetic-dropout"
+          python -m ml.dropout.train --out "$artifacts" --seed 42 --people 300
+          python -m ml.dropout.evaluate --artifacts "$artifacts"
+          python -m ml.dropout.score --artifacts "$artifacts"
+      - name: Report aggregate counts for human review
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from collections import Counter, defaultdict
+          from pathlib import Path
+
+          path = Path(os.environ['RUNNER_TEMP']) / 'synthetic-dropout' / 'scores.json'
+          results = json.loads(path.read_text(encoding='utf-8'))
+          if (results['synthetic_only'] is not True or results['human_review_only'] is not True
+                  or results['validated_for_people'] is not False):
+              raise ValueError('Expected synthetic scores for human review only')
+
+          cohorts = defaultdict(Counter)
+          for row in results['rows']:
+              cohort, status = row['cohort_id'], row['status']
+              if not cohort.startswith('synthetic-') or status not in {'scored', 'abstained'}:
+                  raise ValueError('Unexpected cohort or scoring status')
+              cohorts[cohort][status] += 1
+              if row['experimental_support_signal'] is True:
+                  cohorts[cohort]['signals'] += 1
+          if not cohorts:
+              raise ValueError('No synthetic holdout observations')
+
+          print('## Synthetic dropout scoring')
+          print('\nOffline demonstration for human review. Counts are observations, not unique people.')
+          print(f"\nModel SHA-256 `{results['model_hash']}`\n")
+          print('| Synthetic cohort | Observations | Scored | Abstained | Experimental signals |')
+          print('| --- | ---: | ---: | ---: | ---: |')
+          for cohort, counts in sorted(cohorts.items()):
+              scored, abstained = counts['scored'], counts['abstained']
+              print(f"| {cohort} | {scored + abstained} | {scored} | {abstained} | {counts['signals']} |")
+          PY
