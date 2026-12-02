@@ -1112,6 +1112,84 @@
         "title": "ApplicationReceipt",
         "type": "object"
       },
+      "ApplicationScores": {
+        "properties": {
+          "can_score": {
+            "title": "Can Score",
+            "type": "boolean"
+          },
+          "complete": {
+            "description": "Has puntuado todos los criterios: ya puedes votar y ver las puntuaciones del equipo",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionOut"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "mine": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreOut"
+            },
+            "title": "Mine",
+            "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatorScores"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Media de las medias de cada criterio. Orienta el voto; nunca decide",
+            "title": "Overall"
+          },
+          "revealed": {
+            "description": "Las puntuaciones del equipo solo se muestran después de dar las tuyas",
+            "title": "Revealed",
+            "type": "boolean"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleLevel"
+            },
+            "title": "Scale",
+            "type": "array"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionSummary"
+            },
+            "title": "Summary",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria",
+          "scale",
+          "mine",
+          "complete",
+          "can_score",
+          "revealed",
+          "others",
+          "summary",
+          "overall"
+        ],
+        "title": "ApplicationScores",
+        "type": "object"
+      },
       "ApplicationSelfView": {
         "description": "What an aspirant sees about their own application: no internal notes or CRM history.",
         "properties": {
@@ -3836,6 +3914,168 @@
         "title": "CreatedOut",
         "type": "object"
       },
+      "CriteriaOut": {
+        "properties": {
+          "can_edit": {
+            "description": "Solo administración cambia los criterios de una convocatoria",
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionOut"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleLevel"
+            },
+            "title": "Scale",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria",
+          "scale",
+          "can_edit"
+        ],
+        "title": "CriteriaOut",
+        "type": "object"
+      },
+      "CriteriaWrite": {
+        "properties": {
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionWrite"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria"
+        ],
+        "title": "CriteriaWrite",
+        "type": "object"
+      },
+      "CriterionOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "CriterionOut",
+        "type": "object"
+      },
+      "CriterionSummary": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Media de quienes ya puntuaron este criterio; vacía si nadie lo ha hecho",
+            "title": "Average"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "criterion_id": {
+            "format": "uuid",
+            "title": "Criterion Id",
+            "type": "string"
+          },
+          "highest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest"
+          },
+          "lowest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest"
+          }
+        },
+        "required": [
+          "criterion_id",
+          "average",
+          "lowest",
+          "highest",
+          "count"
+        ],
+        "title": "CriterionSummary",
+        "type": "object"
+      },
+      "CriterionWrite": {
+        "description": "Leave `id` out for a new criterion. A criterion left out of the list is retired.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CriterionWrite",
+        "type": "object"
+      },
       "CrmOwnerOut": {
         "properties": {
           "display_name": {
@@ -4541,6 +4781,33 @@
           "occurred_at"
         ],
         "title": "EnrollmentWithdrawalOut",
+        "type": "object"
+      },
+      "EvaluatorScores": {
+        "properties": {
+          "evaluator": {
+            "title": "Evaluator",
+            "type": "string"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreOut"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evaluator",
+          "scores",
+          "updated_at"
+        ],
+        "title": "EvaluatorScores",
         "type": "object"
       },
       "EventCreate": {
@@ -9173,6 +9440,24 @@
         "title": "RoleGrant",
         "type": "object"
       },
+      "ScaleLevel": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ScaleLevel",
+        "type": "object"
+      },
       "ScopeOption": {
         "properties": {
           "name": {
@@ -9207,6 +9492,88 @@
           "name"
         ],
         "title": "ScopeOption",
+        "type": "object"
+      },
+      "ScoreOut": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "criterion_id": {
+            "format": "uuid",
+            "title": "Criterion Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criterion_id",
+          "value",
+          "comment"
+        ],
+        "title": "ScoreOut",
+        "type": "object"
+      },
+      "ScoreWrite": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "criterion_id": {
+            "format": "uuid",
+            "title": "Criterion Id",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criterion_id",
+          "value"
+        ],
+        "title": "ScoreWrite",
+        "type": "object"
+      },
+      "ScoresWrite": {
+        "properties": {
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreWrite"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "ScoresWrite",
         "type": "object"
       },
       "SeatReusePolicy": {
@@ -13306,6 +13673,122 @@
         ]
       }
     },
+    "/api/v1/applications/{application_id}/selection-scores": {
+      "get": {
+        "operationId": "get_selection_scores_api_v1_applications__application_id__selection_scores_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationScores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tus puntuaciones y, después de darlas, las del equipo con la media por criterio. Orientan el voto; no deciden",
+        "tags": [
+          "selection"
+        ]
+      },
+      "put": {
+        "operationId": "put_selection_scores_api_v1_applications__application_id__selection_scores_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoresWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationScores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Guardar o corregir tus puntuaciones de 1 a 5 por criterio, con comentario opcional",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
     "/api/v1/applications/{application_id}/simulated-reminders": {
       "get": {
         "operationId": "list_simulated_reminders_api_v1_applications__application_id__simulated_reminders_get",
@@ -15475,6 +15958,122 @@
           }
         ],
         "summary": "Cambiar el plazo para ocupar plazas liberadas (captación, selección, coordinación o administración; auditado)",
+        "tags": [
+          "selection"
+        ]
+      }
+    },
+    "/api/v1/calls/{call_id}/selection-criteria": {
+      "get": {
+        "operationId": "get_selection_criteria_api_v1_calls__call_id__selection_criteria_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriteriaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Criterios de evaluación de la convocatoria y escala de 1 a 5",
+        "tags": [
+          "selection"
+        ]
+      },
+      "put": {
+        "operationId": "put_selection_criteria_api_v1_calls__call_id__selection_criteria_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "call_id",
+            "required": true,
+            "schema": {
+              "maxLength": 30,
+              "title": "Call Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriteriaWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriteriaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre el ámbito"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cambiar los criterios de evaluación (solo administración, auditado). Los que se quitan se retiran y conservan sus puntuaciones",
         "tags": [
           "selection"
         ]

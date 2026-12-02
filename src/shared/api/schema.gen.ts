@@ -478,6 +478,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/selection-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tus puntuaciones y, después de darlas, las del equipo con la media por criterio. Orientan el voto; no deciden */
+        get: operations["get_selection_scores_api_v1_applications__application_id__selection_scores_get"];
+        /** Guardar o corregir tus puntuaciones de 1 a 5 por criterio, con comentario opcional */
+        put: operations["put_selection_scores_api_v1_applications__application_id__selection_scores_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{application_id}/simulated-reminders": {
         parameters: {
             query?: never;
@@ -974,6 +992,24 @@ export interface paths {
         get: operations["get_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_get"];
         /** Cambiar el plazo para ocupar plazas liberadas (captación, selección, coordinación o administración; auditado) */
         put: operations["put_seat_reuse_policy_api_v1_calls__call_id__seat_reuse_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/selection-criteria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Criterios de evaluación de la convocatoria y escala de 1 a 5 */
+        get: operations["get_selection_criteria_api_v1_calls__call_id__selection_criteria_get"];
+        /** Cambiar los criterios de evaluación (solo administración, auditado). Los que se quitan se retiran y conservan sus puntuaciones */
+        put: operations["put_selection_criteria_api_v1_calls__call_id__selection_criteria_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2836,6 +2872,36 @@ export interface components {
              */
             stage: "enviada" | "requisitos_en_revision" | "convocada" | "evaluacion_en_curso" | "pendiente_decision_humana" | "admitida" | "lista_espera" | "no_admitida" | "retirada";
         };
+        /** ApplicationScores */
+        ApplicationScores: {
+            /** Can Score */
+            can_score: boolean;
+            /**
+             * Complete
+             * @description Has puntuado todos los criterios: ya puedes votar y ver las puntuaciones del equipo
+             */
+            complete: boolean;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionOut"][];
+            /** Mine */
+            mine: components["schemas"]["ScoreOut"][];
+            /** Others */
+            others: components["schemas"]["EvaluatorScores"][];
+            /**
+             * Overall
+             * @description Media de las medias de cada criterio. Orienta el voto; nunca decide
+             */
+            overall: number | null;
+            /**
+             * Revealed
+             * @description Las puntuaciones del equipo solo se muestran después de dar las tuyas
+             */
+            revealed: boolean;
+            /** Scale */
+            scale: components["schemas"]["ScaleLevel"][];
+            /** Summary */
+            summary: components["schemas"]["CriterionSummary"][];
+        };
         /**
          * ApplicationSelfView
          * @description What an aspirant sees about their own application: no internal notes or CRM history.
@@ -4003,6 +4069,69 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** CriteriaOut */
+        CriteriaOut: {
+            /**
+             * Can Edit
+             * @description Solo administración cambia los criterios de una convocatoria
+             */
+            can_edit: boolean;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionOut"][];
+            /** Scale */
+            scale: components["schemas"]["ScaleLevel"][];
+        };
+        /** CriteriaWrite */
+        CriteriaWrite: {
+            /** Criteria */
+            criteria: components["schemas"]["CriterionWrite"][];
+        };
+        /** CriterionOut */
+        CriterionOut: {
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CriterionSummary */
+        CriterionSummary: {
+            /**
+             * Average
+             * @description Media de quienes ya puntuaron este criterio; vacía si nadie lo ha hecho
+             */
+            average: number | null;
+            /** Count */
+            count: number;
+            /**
+             * Criterion Id
+             * Format: uuid
+             */
+            criterion_id: string;
+            /** Highest */
+            highest: number | null;
+            /** Lowest */
+            lowest: number | null;
+        };
+        /**
+         * CriterionWrite
+         * @description Leave `id` out for a new criterion. A criterion left out of the list is retired.
+         */
+        CriterionWrite: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+        };
         /** CrmOwnerOut */
         CrmOwnerOut: {
             /** Display Name */
@@ -4335,6 +4464,18 @@ export interface components {
             occurred_at: string;
             /** Reason */
             reason: string;
+        };
+        /** EvaluatorScores */
+        EvaluatorScores: {
+            /** Evaluator */
+            evaluator: string;
+            /** Scores */
+            scores: components["schemas"]["ScoreOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** EventCreate */
         EventCreate: {
@@ -6337,6 +6478,13 @@ export interface components {
              */
             scope_type: "global" | "program" | "call" | "cohort";
         };
+        /** ScaleLevel */
+        ScaleLevel: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
         /** ScopeOption */
         ScopeOption: {
             /** Name */
@@ -6348,6 +6496,35 @@ export interface components {
              * @enum {string}
              */
             scope_type: "global" | "program" | "call" | "cohort";
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** Comment */
+            comment: string | null;
+            /**
+             * Criterion Id
+             * Format: uuid
+             */
+            criterion_id: string;
+            /** Value */
+            value: number;
+        };
+        /** ScoreWrite */
+        ScoreWrite: {
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Criterion Id
+             * Format: uuid
+             */
+            criterion_id: string;
+            /** Value */
+            value: number;
+        };
+        /** ScoresWrite */
+        ScoresWrite: {
+            /** Scores */
+            scores: components["schemas"]["ScoreWrite"][];
         };
         /** SeatReusePolicy */
         SeatReusePolicy: {
@@ -8946,6 +9123,100 @@ export interface operations {
             };
         };
     };
+    get_selection_scores_api_v1_applications__application_id__selection_scores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationScores"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_selection_scores_api_v1_applications__application_id__selection_scores_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoresWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationScores"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_simulated_reminders_api_v1_applications__application_id__simulated_reminders_get: {
         parameters: {
             query?: {
@@ -10542,6 +10813,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeatReusePolicy"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_selection_criteria_api_v1_calls__call_id__selection_criteria_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaOut"];
+                };
+            };
+            /** @description Sin permiso sobre el ámbito */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_selection_criteria_api_v1_calls__call_id__selection_criteria_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriteriaWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaOut"];
                 };
             };
             /** @description Sin permiso sobre el ámbito */
