@@ -98,7 +98,7 @@ Esta evaluación mide el asistente. Las otras piezas de IA del proyecto tienen s
 - El borrador de feedback es una **plantilla con la rúbrica, los tests y el estado de la entrega, sin IA generativa**, y **no se publica sin la aprobación del docente**. Nunca usa el contenido entregado ni datos de asistencia.
 - Se puede decir: «el feedback lo aprueba siempre una persona». No se debe decir: «la IA corrige o pone la nota».
 
-**Modelo de abandono y su model card (KAN-180, KAN-189).** Documentación: `ml/README.md`.
+**Modelo de abandono y su model card (KAN-180, KAN-189).** [Ficha bilingüe del modelo sintético](../reports/KAN-210-dropout-model-card.md) · [Pasos de reproducción](../../ml/README.md#kan-180--kan-189--offline-scoring-and-model-card--scoring-offline-y-ficha).
 
 - La model card (ES/EN) se genera con `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, a partir de las métricas y los hashes reales del entrenamiento con datos sintéticos.
 - Es apoyo a la decisión: se abstiene cuando faltan datos, sus señales no son causas y un riesgo bajo no demuestra que no haya riesgo. Nunca decide sobre una persona.
