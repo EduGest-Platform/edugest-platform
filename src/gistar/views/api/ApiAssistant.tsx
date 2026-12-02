@@ -4,6 +4,7 @@ import { AssistantStreamError, streamAssistant, type AssistantSource } from "../
 import type { Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, PageTitle, inputCls } from "../../ui"
+import { AttendanceSummaryDetails } from "./AttendanceSummaryDetails"
 import "./assistantChat.css"
 
 type Answer = Schemas["AskOut"]
@@ -83,6 +84,8 @@ export function DocumentAnswer({ result }: { result: Answer }) {
     return (
       <div className="grid gap-3 text-sm">
         <p className="whitespace-pre-wrap wrap-anywhere">{result.answer}</p>
+        {/* The assistant's attendance tool always queries without date bounds. */}
+        {result.record?.tool === "get_attendance_summary" && <AttendanceSummaryDetails rule={result.record.rule} />}
         {result.record && (
           <p className="text-xs text-muted">
             Registros operativos actuales · {result.record.tool} · fuente:{" "}
