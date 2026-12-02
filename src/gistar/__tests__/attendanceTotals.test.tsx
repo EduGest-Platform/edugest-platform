@@ -25,9 +25,16 @@ const base: Schemas["AttendanceSummary"] = {
 describe("server attendance totals", () => {
   it("keeps suppressed groups distinct from zero attendance", () => {
     const html = renderToStaticMarkup(<AttendanceTotals summary={base} />)
+    expect(html).toContain("Todas las fechas con sesiones celebradas")
     expect(html).toContain("Agregado oculto")
     expect(html).toContain("No equivale a cero")
     expect(html).not.toContain("Asistidos: 0")
+  })
+  it("shows the supplied reporting dates as calendar dates", () => {
+    const summary = { ...base, date_from: "2026-12-01", date_to: "2026-12-05" }
+    const html = renderToStaticMarkup(<AttendanceTotals summary={summary} />)
+    expect(html).toContain("Desde 1 dic 2026 · Hasta 5 dic 2026")
+    expect(html).not.toContain("Todas las fechas")
   })
   it("keeps half days, unrecorded sessions and null rates distinct", () => {
     const html = renderToStaticMarkup(
