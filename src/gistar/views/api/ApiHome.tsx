@@ -39,6 +39,7 @@ const PURPOSE: Partial<Record<View, Bilingual>> = {
   auditoria: ['Quién hizo qué y cuándo.', 'Who did what and when.'],
   programas: ['Programas, convocatorias y cohortes.', 'Programmes, intakes and cohorts.'],
   accesos: ['Quién puede hacer qué.', 'Who can do what.'],
+  documentos: ['Los documentos con los que responde el asistente.', 'The documents the assistant answers from.'],
 }
 
 /** The home of the signed-in account in server mode. */

@@ -460,6 +460,7 @@ Las restricciones completas siguen debajo; que un campo no aparezca aquí no imp
 | feedback_draft | source | ck_feedback_draft_source | `["template", "teacher"]` |
 | feedback_draft | status | ck_feedback_draft_status | `["draft", "approved"]` |
 | intervention | kind | ck_intervention_kind | `["contact", "support", "closure"]` |
+| knowledge_document | origin | ck_knowledge_document_origin | `["corpus", "web"]` |
 | knowledge_document | scope_type | ck_knowledge_document_scope_type | `["program", "call", "cohort"]` |
 | knowledge_document | status | ck_knowledge_document_status | `["vigente", "obsoleto"]` |
 | preselection_decision | decision | ck_preselection_decision_decision | `["convocada", "retirada_expresa", "silencio_confirmado", "silencio_reprogramado"]` |
@@ -1450,8 +1451,11 @@ CHECK constraints preserve the stored state vocabulary. Transition/authorization
 | status | VARCHAR(10) | no | — | application (not evaluated / sin evaluar) |
 | content_hash | VARCHAR(64) | no | — | — |
 | is_synthetic | BOOLEAN | no | — | application (not evaluated / sin evaluar) |
+| origin | VARCHAR(10) | no | — | server: corpus; application (not evaluated / sin evaluar) |
 | created_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
 | updated_at | TIMESTAMP WITH TIME ZONE | no | — | application (not evaluated / sin evaluar) |
+
+- CHECK `ck_knowledge_document_origin`: `origin IN ('corpus', 'web')`
 
 - CHECK `ck_knowledge_document_scope_type`: `scope_type IN ('program', 'call', 'cohort')`
 

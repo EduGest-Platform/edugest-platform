@@ -27,7 +27,7 @@ from app.modules.knowledge.models import KnowledgeChunk, KnowledgeDocument
 from app.modules.knowledge.privacy import find_personal_data
 
 TARGET = "knowledge_document"
-METADATA_FIELDS = ("title", "scope_type", "scope_id", "valid_from", "valid_until", "status", "is_synthetic")
+METADATA_FIELDS = ("title", "scope_type", "scope_id", "valid_from", "valid_until", "status", "is_synthetic", "origin")
 
 
 @dataclass(frozen=True)
@@ -109,11 +109,14 @@ def retire_missing(db: Session, loaded_versions: dict[str, str], protected_keys:
     """Marks as obsolete (never deletes) current documents that left the corpus or were replaced by a new version.
 
     Protected keys are left alone: an unreadable entry, or a new version that was rejected or failed, must never
-    retire the version that is still usable.
+    retire the version that is still usable. Documents uploaded from the web (KAN-63) are never part of the corpus,
+    so they are never retired here.
     """
     results = []
     current = db.scalars(
-        select(KnowledgeDocument).where(KnowledgeDocument.status == "vigente").order_by(KnowledgeDocument.source_key, KnowledgeDocument.version)
+        select(KnowledgeDocument)
+        .where(KnowledgeDocument.status == "vigente", KnowledgeDocument.origin == "corpus")
+        .order_by(KnowledgeDocument.source_key, KnowledgeDocument.version)
     )
     for stored in current:
         if stored.source_key in protected_keys or loaded_versions.get(stored.source_key) == stored.version:

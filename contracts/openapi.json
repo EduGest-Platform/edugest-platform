@@ -5669,6 +5669,134 @@
         "title": "KnowledgeCheckOut",
         "type": "object"
       },
+      "KnowledgeDocumentList": {
+        "properties": {
+          "can_upload": {
+            "description": "La persona puede subir documentos a esta cohorte",
+            "title": "Can Upload",
+            "type": "boolean"
+          },
+          "cohort_id": {
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "items": {
+            "description": "Por clave y de la versión más reciente a la más antigua",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeDocumentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cohort_id",
+          "can_upload",
+          "items"
+        ],
+        "title": "KnowledgeDocumentList",
+        "type": "object"
+      },
+      "KnowledgeDocumentOut": {
+        "description": "One version of one document as the staff of the cohort sees it. Never the text or who uploaded it.",
+        "properties": {
+          "can_delete": {
+            "description": "La persona puede borrarlo ahora (subido desde la web, ya retirado y con permiso)",
+            "title": "Can Delete",
+            "type": "boolean"
+          },
+          "can_retire": {
+            "description": "La persona puede retirarlo ahora (subido desde la web, vigente y con permiso)",
+            "title": "Can Retire",
+            "type": "boolean"
+          },
+          "chunks": {
+            "description": "Fragmentos en los que se ha dividido para buscar",
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "embedded": {
+            "description": "Verdadero si todos sus fragmentos tienen embeddings; si no, se busca solo por palabras",
+            "title": "Embedded",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "description": "corpus = carpeta del repositorio; web = subido por el equipo docente",
+            "enum": [
+              "corpus",
+              "web"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "source_key": {
+            "description": "Clave con la que el asistente cita el documento (A1, WEB3...)",
+            "title": "Source Key",
+            "type": "string"
+          },
+          "status": {
+            "description": "Solo los vigentes se usan para responder",
+            "enum": [
+              "vigente",
+              "obsoleto"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_key",
+          "title",
+          "version",
+          "status",
+          "origin",
+          "valid_from",
+          "valid_until",
+          "chunks",
+          "embedded",
+          "updated_at",
+          "can_retire",
+          "can_delete"
+        ],
+        "title": "KnowledgeDocumentOut",
+        "type": "object"
+      },
       "KnowledgeOption": {
         "properties": {
           "id": {
@@ -5739,6 +5867,122 @@
           "total"
         ],
         "title": "KnowledgeResult",
+        "type": "object"
+      },
+      "KnowledgeUpload": {
+        "additionalProperties": false,
+        "properties": {
+          "content_base64": {
+            "description": "Contenido del archivo en Base64 (máximo 5 MB)",
+            "maxLength": 6990510,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "Nombre del archivo; decide el formato (.pdf, .md o .txt)",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "File Name",
+            "type": "string"
+          },
+          "replaces_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Documento vigente subido desde la web del que esta es una versión nueva; la anterior se retira",
+            "title": "Replaces Document Id"
+          },
+          "synthetic_confirmed": {
+            "const": true,
+            "description": "Confirmación de que el documento solo contiene datos ficticios (proyecto con datos sintéticos)",
+            "title": "Synthetic Confirmed",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "Título con el que el asistente lo citará",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Desde cuándo vale; si falta, desde hoy",
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hasta cuándo vale; nulo si no caduca",
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "file_name",
+          "content_base64",
+          "title",
+          "synthetic_confirmed"
+        ],
+        "title": "KnowledgeUpload",
+        "type": "object"
+      },
+      "KnowledgeUploadOut": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/KnowledgeDocumentOut"
+          },
+          "embedding_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código si no se pudieron calcular los embeddings (el documento se busca solo por palabras); nulo si todo fue bien",
+            "title": "Embedding Error"
+          },
+          "replaced": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnowledgeDocumentOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versión anterior, ahora retirada; nulo si es un documento nuevo"
+          }
+        },
+        "required": [
+          "document",
+          "replaced",
+          "embedding_error"
+        ],
+        "title": "KnowledgeUploadOut",
         "type": "object"
       },
       "LearnerAccountOut": {
@@ -16492,6 +16736,116 @@
         ]
       }
     },
+    "/api/v1/cohorts/{cohort_id}/knowledge-documents": {
+      "get": {
+        "operationId": "get_documents_api_v1_cohorts__cohort_id__knowledge_documents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeDocumentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o documento no encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Documentos del asistente de una cohorte, vigentes y retirados",
+        "tags": [
+          "knowledge"
+        ]
+      },
+      "post": {
+        "operationId": "post_document_api_v1_cohorts__cohort_id__knowledge_documents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o documento no encontrado"
+          },
+          "409": {
+            "description": "Documento del corpus, ya retirado, sin retirar o de otra cohorte"
+          },
+          "422": {
+            "description": "Formato no admitido, archivo ilegible o sin texto, o datos personales en el documento"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Subir un documento (PDF, .md o .txt) o una versión nueva de uno subido desde la web",
+        "tags": [
+          "knowledge"
+        ]
+      }
+    },
     "/api/v1/cohorts/{cohort_id}/progress-overview": {
       "get": {
         "operationId": "get_progress_overview_api_v1_cohorts__cohort_id__progress_overview_get",
@@ -18381,6 +18735,113 @@
         "summary": "Aprobar y publicar un borrador (solo el equipo docente de la cohorte)",
         "tags": [
           "feedback"
+        ]
+      }
+    },
+    "/api/v1/knowledge-documents/{document_id}": {
+      "delete": {
+        "operationId": "delete_document_api_v1_knowledge_documents__document_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o documento no encontrado"
+          },
+          "409": {
+            "description": "Documento del corpus, ya retirado, sin retirar o de otra cohorte"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Borrar un documento ya retirado, con sus fragmentos (queda constancia en la auditoría)",
+        "tags": [
+          "knowledge"
+        ]
+      }
+    },
+    "/api/v1/knowledge-documents/{document_id}/retire": {
+      "post": {
+        "operationId": "post_retire_api_v1_knowledge_documents__document_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "Cohorte o documento no encontrado"
+          },
+          "409": {
+            "description": "Documento del corpus, ya retirado, sin retirar o de otra cohorte"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retirar un documento: el asistente deja de usarlo al momento",
+        "tags": [
+          "knowledge"
         ]
       }
     },
