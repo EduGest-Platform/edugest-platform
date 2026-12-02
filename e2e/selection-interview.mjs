@@ -16,6 +16,7 @@ if (!process.env.GISTAR_DEMO_PASSWORD || !process.argv[2]) {
 
 const fixture = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const panel = 'document.querySelector(\'section[aria-label="Citaciones de selección"]\')'
+const crm = 'document.querySelector(\'section[aria-labelledby="crm-history-heading"]\')'
 const path = '/api/v1/applications/' + fixture.id
 const selector = 'seleccion.ia@gistar.example'
 
@@ -57,10 +58,25 @@ try {
   await openDossier(page)
   requireCheck('The past individual interview is available for a result',
     await page.waitText('Entrevista individual · Programada') && await page.click('Registrar resultado', panel))
+  requireCheck('A scheduled interview does not offer an absence follow-up', !(await page.waitText('Ir al registro de contacto', 200)))
   requireCheck('An absence hides assessment fields and is saved',
     await page.set('#selection-appointment-outcome', 'no_show') &&
     await page.ev("!document.querySelector('#selection-appointment-assessment')") &&
     await page.click('Guardar resultado', panel) && await page.waitText('Ausencia registrada'))
+  const eventSummary = '[aria-label="Resumen del evento"]'
+  const eventType = '[aria-label="Tipo de evento"]'
+  const contactSummary = 'Contacto sintético tras ausencia a la entrevista.'
+  requireCheck('The absence follow-up opens the existing contact editor',
+    await page.set(eventType, 'nota') && await page.click('Ir al registro de contacto', panel) &&
+    await page.ev(`document.activeElement?.matches(${JSON.stringify(eventSummary)}) &&
+      document.querySelector(${JSON.stringify(eventType)})?.value === 'contacto'`))
+  requireCheck('Reopening the contact editor preserves the draft',
+    await page.set(eventSummary, contactSummary) && await page.click('Ir al registro de contacto', panel) &&
+    await page.ev(`document.activeElement?.value === ${JSON.stringify(contactSummary)}`))
+  requireCheck('The contact is recorded only after explicit submission',
+    await page.ev(`!${crm}?.querySelector('ol')?.textContent.includes(${JSON.stringify(contactSummary)})`) &&
+    await page.click('Registrar en el historial', crm) &&
+    await waitFor(page, `${crm}?.querySelector('ol')?.textContent.includes(${JSON.stringify(contactSummary)})`))
   requireCheck('The second opportunity is an individual interview',
     await page.click('Agendar segunda oportunidad', panel) && await page.waitText('Nueva fecha para la cita') &&
     await page.ev(`${panel}.querySelector('fieldset').textContent.includes('Entrevista individual') &&
@@ -74,6 +90,7 @@ try {
   await openDossier(another)
   requireCheck('The second browser sees both persisted interview records',
     await another.waitText('Ausencia registrada') && await another.waitText('Entrevista individual · Programada'))
+  requireCheck('The second browser sees the recorded contact in CRM', await another.waitText(contactSummary))
   requireCheck('The reopened interview history offers no duplicate second opportunity',
     await another.ev(`(() => {
       const history = ${panel}

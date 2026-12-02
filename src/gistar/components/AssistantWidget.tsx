@@ -125,8 +125,9 @@ export function AssistantWidget({ role }: { role: Role }) {
     <>
       <button ref={launcher} type="button" aria-label="Abrir asistente EduGest" aria-haspopup="dialog"
         onClick={() => { dialog.current?.showModal(); input.current?.focus() }}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-navy px-4 py-3 font-semibold text-white shadow-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1">
-        <MessageSquareText className="size-5 text-gold" aria-hidden /> Asistente
+        className="fixed bottom-4 right-4 z-40 flex size-12 items-center justify-center gap-2 rounded-full bg-navy font-semibold text-white shadow-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1 sm:bottom-5 sm:right-5 sm:size-auto sm:px-4 sm:py-3">
+        {/* On phones only the icon shows, so the button covers less of the page; its name stays in aria-label. */}
+        <MessageSquareText className="size-5 text-gold" aria-hidden /> <span className="hidden sm:inline">Asistente</span>
       </button>
       <dialog ref={dialog} aria-labelledby="floating-assistant-title" onCancel={stop} onClose={() => {
         // A close event can be delivered after the same dialog has reopened.

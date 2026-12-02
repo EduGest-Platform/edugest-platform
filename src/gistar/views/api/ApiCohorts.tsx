@@ -40,7 +40,7 @@ export function useAcademicCohorts() {
 
 export function CohortDetails({ cohort }: { cohort: AcademicCohort }) {
   return (
-    <dl className="grid gap-2 text-sm">
+    <dl className="mt-3 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2 rounded-lg bg-mist/60 p-3 text-sm [&_dt]:font-medium [&_dt]:text-muted">
       <dt>Programa</dt>
       <dd>{cohort.program_id}</dd>
       <dt>Fechas</dt>
