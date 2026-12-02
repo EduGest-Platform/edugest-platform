@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
+import { PublicBrand } from './PublicBrand'
 import { PublicAccessNavigation, type PublicAccessView } from './PublicAccessNavigation'
 import { goToPublicAccess } from './publicAccessLocation'
 
@@ -18,14 +19,7 @@ export function StandalonePageHeader({ appearance, navLabel, publicView, childre
     <header className="border-b border-line bg-white" lang={appearance.language}>
       <div className="mx-auto grid max-w-4xl gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="flex items-center gap-2.5 font-semibold text-ink">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-navy text-gold">
-              <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
-                <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" />
-              </svg>
-            </span>
-            EduGest
-          </span>
+          <PublicBrand language={appearance.language} />
           <div className="flex flex-wrap items-center gap-2">
             <AppearanceControls {...appearance} />
             {children && <nav aria-label={navLabel} className="flex flex-wrap gap-2">{children}</nav>}

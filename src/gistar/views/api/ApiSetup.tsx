@@ -76,7 +76,7 @@ export function CallItem({ call, programName, canDefineRequirements, canPublish,
       ) : (
         <ul className="grid gap-1" aria-label="Lo que le falta">
           {warnings.map((warning) => (
-            <li key={warning} className="rounded-lg bg-[#fff0cc] px-2 py-1 text-xs text-[#6d5014]">{warning}</li>
+            <li key={warning} className="rounded-lg border border-warning-line bg-warning-surface text-warning-text px-2 py-1 text-xs">{warning}</li>
           ))}
         </ul>
       )}
