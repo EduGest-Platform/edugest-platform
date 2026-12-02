@@ -150,9 +150,15 @@ try {
         rows[0].textContent.includes('Presente') && rows[0].textContent.includes('Docente inicial') &&
         rows[1].textContent.includes('Justificada') && rows[1].textContent.includes('Docente revisor') &&
         rows[1].textContent.includes('Corrección sintética registrada') &&
-        rows[1].querySelector('time')?.textContent.includes('0:30') &&
         document.querySelector('#attendance-reason').value === 'Borrador sintético'
     })()`))
+  requireCheck('Revision timestamps keep the correct cohort date across midnight', await page.ev(`(() => {
+    const history = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'Historial de asistencia')
+    const times = history?.querySelectorAll('tbody time')
+    return times?.length === 2 &&
+      times[0].textContent === '1/12/26, 23:30' &&
+      times[1].textContent === '2/12/26, 0:30'
+  })()`))
   requireCheck('Selecting an unrecorded enrollment hides the previous history', await page.set('#attendance-enrollment', 'synthetic-unrecorded') &&
     await page.waitFor(`(() => {
       const reason = document.querySelector('#attendance-reason')
