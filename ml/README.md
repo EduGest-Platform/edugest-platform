@@ -8,6 +8,16 @@ EN: tracking/registry URIs are explicitly local SQLite; artifact/model sources u
 
 ## KAN-180 / KAN-189 — offline scoring and model card / scoring offline y ficha
 
+[Model card for the synthetic baseline / Ficha del modelo sintético](../docs/reports/KAN-210-dropout-model-card.md). Snapshot generated on 2 December 2026 from `dev@49407e4`, with Python 3.12 and the pinned dependencies in `ml/requirements.txt`. / Ficha generada el 2 de diciembre de 2026 desde `dev@49407e4`, con Python 3.12 y las dependencias fijadas en `ml/requirements.txt`.
+
+From the repository root, with those dependencies installed / Desde la raíz del repositorio, con esas dependencias instaladas:
+
+```sh
+python -m ml.dropout.train --out ml/artifacts/demo --seed 42 --people 300
+python -m ml.dropout.evaluate --artifacts ml/artifacts/demo
+python -m ml.dropout.model_card --artifacts ml/artifacts/demo
+```
+
 ES: tras train/evaluate, ejecutar `python -m ml.dropout.score --artifacts ml/artifacts/demo` y `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`. Genera scores sintéticos con abstención y ficha ES/EN desde los hashes/métricas reales del ensayo. La población activa es metadata conocida al corte, no una feature ni una lectura del estado final. Se abstiene con contexto desconocido/inactivo, menos de 3 días equivalentes, asistencia desconocida >.5 o sin umbral de validación. Son límites técnicos propuestos, no una política PO aceptada. Las señales son valores observados, no atribuciones causales; un score bajo no demuestra ausencia de riesgo.
 
 EN: commands above write local `scores.json` and `model-card.md`, bound to dataset/model/evaluation hashes. Only synthetic test-period fixtures are scored. The optional KAN-66 import below maps those results to synthetic demo enrollments; there is no real learner scoring. All outputs retain synthetic-only/human-review/not-validated flags. No server, role grant, automatic intervention or model promotion. The JSON prototype is not a production model. The generated card records seed, environment, target proposal, observed results/coverage, missingness location and responsible reviewers; no approval is fabricated.
