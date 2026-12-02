@@ -30,6 +30,14 @@ await page.initScript(`(() => {
       id:'synthetic-session', session_date:'2026-12-01', shift:'completa', duration_fraction:1, held:true,
       records:[{id:'synthetic-record',enrollment_id:'synthetic-enrollment',status:'ausente',justification:'justificada',version:2}],
     }]})
+    if (path.endsWith('/attendance-agenda')) {
+      const query = new URL(request.url).searchParams
+      fixture.agendaWindow = [query.get('date_from'), query.get('date_to')]
+      return json([
+        {id:'synthetic-session', session_date:'2026-12-01', shift:'completa', held:true},
+        {id:'scheduled-session', session_date:'2026-12-03', shift:'manana', held:false},
+      ].filter(slot => fixture.agendaWindow[0] <= slot.session_date && slot.session_date <= fixture.agendaWindow[1]))
+    }
     if (path === '/api/v1/attendance-records/synthetic-record/revisions' && method === 'GET') {
       fixture.historyReads++
       if (!fixture.historyAvailable) throw new TypeError('Synthetic history connection failure')
@@ -122,6 +130,30 @@ try {
   await page.click('Recuperar el resultado')
   requireCheck('Retry displays the existing departure receipt', await page.waitText('Salida confirmada: Baja voluntaria.') && await page.ev("academicFixture.withdrawals === 2 && academicFixture.departure.reason === 'Salida voluntaria sintética'"))
 
+  requireCheck('Teacher opens the server calendar', await page.nav('Calendario') &&
+    await page.waitFor("!!document.querySelector('#calendar-date')") && await page.set('#calendar-date', '2026-12-01') && await page.waitText('Programada'))
+  requireCheck('Week view fetches only the visible Monday-to-Sunday window',
+    await page.ev("academicFixture.agendaWindow.join('/') === '2026-11-30/2026-12-06'"))
+  requireCheck('Calendar offers recording only for the completed session',
+    await page.ev("[...document.querySelectorAll('button')].filter(button => button.textContent === 'Registrar asistencia').length === 1"))
+  requireCheck('Month view requests the 42-day grid', await page.click('Mes') &&
+    await page.waitFor("academicFixture.agendaWindow.join('/') === '2026-11-30/2027-01-10'"))
+  requireCheck('Calendar opens the requested date in day view', await page.click('Día') &&
+    await page.waitFor("academicFixture.agendaWindow.join('/') === '2026-12-01/2026-12-01'") && await page.waitText('Registrar asistencia'))
+  requireCheck('Calendar opens the completed session with the learner selector in focus',
+    await page.click('Registrar asistencia') && await page.waitFor(
+      "document.querySelector('#attendance-session')?.value === 'synthetic-session' && document.activeElement?.id === 'attendance-enrollment'",
+    ))
+  requireCheck('The learner name is shown and disabled Zoom is absent', await page.waitFor(
+    "document.querySelector('#attendance-enrollment').textContent.includes('Persona sintética') && !document.body.innerText.includes('Gestionar reunión Zoom')",
+  ))
+  requireCheck('Attendance can return to the calendar', await page.click('Abrir calendario') &&
+    await page.waitFor("!!document.querySelector('#calendar-date')"))
+  requireCheck('Calendar offers a new session on a day without a scheduled slot',
+    await page.set('#calendar-date', '2026-12-02') && await page.click('Día') && await page.waitText('Nueva sesión'))
+  requireCheck('Calendar can prefill the date for a new session', await page.click('Nueva sesión') && await page.waitFor(
+      "document.querySelector('#attendance-date')?.value === '2026-12-02' && document.activeElement?.id === 'attendance-date'",
+    ))
   requireCheck('Teacher opens the attendance editor', await page.nav('Asistencia') && await page.waitFor(
     "!!document.querySelector('#attendance-session option[value=synthetic-session]')",
   ))

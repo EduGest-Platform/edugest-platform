@@ -10,6 +10,7 @@ from app.core.deps import DB, CurrentPrincipal
 from app.core.errors import UserFacingError
 from app.modules.attendance.models import AttendanceRecord, AttendanceRecordRevision, AttendanceSession
 from app.modules.attendance.schemas import (
+    AttendanceSlot,
     AttendanceSummary,
     RecordOut,
     RecordWrite,
@@ -74,6 +75,21 @@ def list_sessions(p: CurrentPrincipal, db: DB, cohort_id: str = CohortId,
     for r in records:
         by_session[r.session_id].append(r)
     return SessionList(cohort_id=cohort_id, items=[_session_out(s, by_session[s.id], cohort.timezone) for s in sessions])
+
+
+@router.get("/cohorts/{cohort_id}/attendance-agenda", response_model=list[AttendanceSlot], responses=_ERRORS,
+            summary="Sesiones del calendario de una cohorte, sin registros por matrícula")
+def list_agenda(p: CurrentPrincipal, db: DB, date_from: date, date_to: date, cohort_id: str = CohortId) -> list[AttendanceSlot]:
+    cohort = load_cohort(db, cohort_id)
+    scope = cohort_scope(cohort)
+    if not p.can("attendance.read", scope):
+        p.require(ATTENDANCE_AGGREGATE_PERMISSION, scope)
+    if (date_to - date_from).days > 41:
+        raise UserFacingError(422, "calendar_window_too_large", "Selecciona un intervalo de hasta 42 días.")
+    return [
+        AttendanceSlot(id=session.id, session_date=session.session_date, shift=session.shift, held=is_held(session, cohort.timezone))
+        for session in _sessions_in(db, cohort_id, date_from, date_to)
+    ]
 
 
 @router.put("/attendance-sessions/{session_id}/records/{enrollment_id}", response_model=RecordOut,

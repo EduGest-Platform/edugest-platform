@@ -52,7 +52,7 @@ const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
   // KAN-63 (T60): documents the assistant answers from. Teachers manage them; coordination only reads (Melissa Q16).
   docente: ['documentos'],
   // KAN-275 (PO 27/11/2026): administration registers applications from the screen too.
-  admin: ['candidaturas', 'cohortes', 'tablero', 'accesos', 'documentos'],
+  admin: ['candidaturas', 'cohortes', 'tablero', 'accesos', 'documentos', 'asistencia'],
   fundacion: ['tablero'],
   seleccion: ['tablero'],
   // PO 30/11/2026: coordination follows the shared board of candidatures.

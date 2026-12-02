@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.db import utcnow
 from app.modules.identity.models import RoleAssignment, User
 from tests.conftest import ADMIN, CAPT_IA, CODER, COORD, DOCENTE, login
@@ -25,7 +26,8 @@ def test_teacher_directory_excludes_other_program_and_has_no_roster(client, db):
     rows = response.json()
     assert rows and {c['id'] for c in rows} == {'COH-IA'}
     assert all(c['can_record_attendance'] for c in rows)
-    assert set(rows[0]) == {'id', 'program_id', 'nombre', 'inicio', 'fin', 'timezone', 'can_record_attendance'}
+    assert all(not c['can_manage_zoom'] for c in rows)
+    assert set(rows[0]) == {'id', 'program_id', 'nombre', 'inicio', 'fin', 'timezone', 'can_record_attendance', 'can_manage_zoom'}
 
 
 def test_teacher_directory_retains_all_authorized_cohorts(client):
@@ -39,6 +41,14 @@ def test_teacher_directory_retains_all_authorized_cohorts(client):
 def test_coordination_directory_does_not_offer_recording(client):
     rows = client.get('/api/v1/cohorts', headers=login(client, COORD)).json()
     assert rows and all(not c['can_record_attendance'] for c in rows)
+
+
+def test_zoom_is_only_offered_to_attendance_editors_when_enabled(client, monkeypatch):
+    monkeypatch.setattr(settings, "zoom_enabled", True)
+    teachers = client.get('/api/v1/cohorts', headers=login(client, DOCENTE)).json()
+    coordination = client.get('/api/v1/cohorts', headers=login(client, COORD)).json()
+    assert teachers and all(row['can_manage_zoom'] for row in teachers)
+    assert coordination and all(not row['can_manage_zoom'] for row in coordination)
 
 
 def test_unprivileged_roles_do_not_discover_cohorts(client):
