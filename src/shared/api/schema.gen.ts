@@ -2708,6 +2708,8 @@ export interface components {
             id: string;
             /** Legacy Ref */
             legacy_ref: string | null;
+            /** @description KAN-49: matrícula creada al aceptar la plaza, con su documentación */
+            matricula?: components["schemas"]["EnrollmentSummary"] | null;
             /** Motivacion */
             motivacion: string;
             /** @description Próxima acción vigente: la del contacto más reciente que registró una. */
@@ -4236,6 +4238,28 @@ export interface components {
              * @default Plazo en la hora local de la cohorte. Entregada antes del plazo = a tiempo; después = tarde. Sin entrega y plazo abierto = pendiente; sin entrega y plazo vencido = vencida. Se puede reentregar hasta la revisión docente; se conserva la primera fecha.
              */
             rule: string;
+        };
+        /**
+         * EnrollmentSummary
+         * @description KAN-49: the enrollment behind an accepted place. «Formalizada» = place accepted AND documentation accredited.
+         */
+        EnrollmentSummary: {
+            /**
+             * Documentacion
+             * @enum {string}
+             */
+            documentacion: "pending" | "accredited";
+            /** Documentacion Version */
+            documentacion_version: number;
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Estado */
+            estado: string;
+            /** Formalizada */
+            formalizada: boolean;
         };
         /**
          * EnrollmentWithdrawalOut
