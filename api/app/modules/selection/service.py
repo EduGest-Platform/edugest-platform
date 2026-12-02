@@ -18,6 +18,7 @@ from app.modules.preselection.service import SELECTION_STAGES, STAGE_LABELS
 from app.modules.requirements.service import require_access
 from app.modules.selection.models import AdmissionWithdrawal, SelectionApproval, SelectionDecision
 from app.modules.selection.places import check_free_place, occupied_places, take_place
+from app.modules.selection.scoring import require_complete_scores
 from app.modules.selection.withdrawal_service import vacancy_notices
 from app.modules.selection.authority import signature_authority
 from app.modules.selection.external_message import external_communication
@@ -250,6 +251,8 @@ def decide(db: Session, actor: Principal, application_id: uuid.UUID, body: Selec
     application, call = row
     require_selection_access(db, actor, "selection.decide", call)
     _check_stage(application, body.decision)
+    # KAN-48: the voter scores every criterion first, so the vote rests on the same indicators for everybody.
+    require_complete_scores(db, actor, application)
     if body.decision == "admitida":
         _check_identity(db, application)
     # Checked on every vote, so a wrong cohort or a full call is caught before anyone waits for a second person.

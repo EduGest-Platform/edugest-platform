@@ -6,6 +6,7 @@ import {
 } from '../../selectionRules'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { adminChange } from './adminRequest'
+import { SelectionCriteriaEditor } from './SelectionCriteriaEditor'
 
 /** Shows a call's selection rules; administration can change them. Changes only affect new offers. */
 export function SelectionRulesPanel({ callId, canChange }: { callId: string; canChange: boolean }) {
@@ -32,6 +33,7 @@ export function SelectionRulesPanel({ callId, canChange }: { callId: string; can
       {rules && <p>{describeRules(rules)}</p>}
       {rules && canChange && <RulesForm callId={callId} rules={rules} onSaved={setRules} />}
       {rules && !canChange && <p className="text-xs text-muted">Las cambia Administración.</p>}
+      <SelectionCriteriaEditor callId={callId} />
     </section>
   )
 }
