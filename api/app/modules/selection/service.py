@@ -236,6 +236,21 @@ def _agreeing(approvals: list[SelectionApproval], body: SelectionDecisionWrite) 
     return [a for a in approvals if a.decision == body.decision and a.cohort_id == (body.cohort_id if body.decision == "admitida" else None)]
 
 
+def lock_application_for_selection(db: Session, application_id: uuid.UUID) -> tuple[Application, Call]:
+    """Lock the application and its call in the same order for votes and score writes."""
+    row = db.execute(
+        select(Application, Call)
+        .join(Call, Call.id == Application.call_id)
+        .where(Application.id == application_id)
+        .with_for_update(of=(Application, Call))
+        .execution_options(populate_existing=True)
+    ).first()
+    if not row:
+        raise UserFacingError(status.HTTP_404_NOT_FOUND, "application_not_found", "No encontramos esta candidatura. Vuelve a la lista y ábrela de nuevo.")
+    application, call = row
+    return application, call
+
+
 def decide(db: Session, actor: Principal, application_id: uuid.UUID, body: SelectionDecisionWrite) -> SelectionDecision | list[SelectionApproval]:
     """Records one person's vote and, when `call.selection_quorum` different people agree, applies the decision with its
     enrollment (when admitting), CRM entry and audit event, in one transaction.
@@ -243,12 +258,7 @@ def decide(db: Session, actor: Principal, application_id: uuid.UUID, body: Selec
     Returns the SelectionDecision when it was applied, or the pending votes when more people still have to agree.
     The application and its call are locked together, so two people admitting at the same time cannot exceed the places of the call.
     """
-    row = db.execute(
-        select(Application, Call).join(Call, Call.id == Application.call_id).where(Application.id == application_id).with_for_update(of=(Application, Call))
-    ).first()
-    if not row:
-        raise UserFacingError(status.HTTP_404_NOT_FOUND, "application_not_found", "No encontramos esta candidatura. Vuelve a la lista y ábrela de nuevo.")
-    application, call = row
+    application, call = lock_application_for_selection(db, application_id)
     require_selection_access(db, actor, "selection.decide", call)
     _check_stage(application, body.decision)
     # KAN-48: the voter scores every criterion first, so the vote rests on the same indicators for everybody.

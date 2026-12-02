@@ -19,7 +19,7 @@ from app.modules.selection.scoring_schemas import (
     CriteriaWrite,
     ScoresWrite,
 )
-from app.modules.selection.service import DECIDABLE_STAGES, require_selection_access
+from app.modules.selection.service import DECIDABLE_STAGES, lock_application_for_selection, require_selection_access
 
 router = APIRouter(tags=["selection"])
 
@@ -68,7 +68,10 @@ def get_selection_scores(application_id: uuid.UUID, p: CurrentPrincipal, db: DB)
 @router.put("/applications/{application_id}/selection-scores", response_model=ApplicationScores, responses=_ERRORS,
             summary="Guardar o corregir tus puntuaciones de 1 a 5 por criterio, con comentario opcional")
 def put_selection_scores(application_id: uuid.UUID, body: ScoresWrite, p: CurrentPrincipal, db: DB) -> ApplicationScores:
-    application, call = _application(db, application_id)
+    # Check scope before taking a lock, then validate the fresh stage and rubric under the same lock as votes.
+    _, call = _application(db, application_id)
+    require_selection_access(db, p, "selection.decide", call)
+    application, call = lock_application_for_selection(db, application_id)
     require_selection_access(db, p, "selection.decide", call)
     if application.stage not in DECIDABLE_STAGES:
         raise UserFacingError(status.HTTP_409_CONFLICT, "scoring_closed",
