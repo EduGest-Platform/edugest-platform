@@ -3,6 +3,7 @@ import { LoadingSkeleton } from '../../components/LoadingSkeleton'
 import { useCallback } from 'react'
 import { api } from '../../../shared/api/client'
 import { Card, Empty, PageTitle } from '../../ui'
+import { AttendanceSummaryDetails } from './AttendanceSummaryDetails'
 import { LearnerReadProblem, OwnEnrollmentPicker, requireLearnerResponse, useLearnerRead } from './OwnEnrollmentPicker'
 import { deliveryStateLabel } from './learnerDeliveryStates'
 
@@ -42,6 +43,7 @@ function LatestProgress({ enrollmentId }: { enrollmentId: string }) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
       <Card title="Asistencia">
+        <AttendanceSummaryDetails rule={attendance.rule} dateFrom={attendance.date_from} dateTo={attendance.date_to} />
         {totals.held_days === 0 ? <Empty>Aún no hay sesiones celebradas.</Empty> : (
           <dl className="divide-y divide-line text-sm">
             {attendanceRows.map(([label, days]) => (

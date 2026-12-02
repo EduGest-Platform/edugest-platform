@@ -5,7 +5,7 @@ const web = new URL(process.env.WEB_URL ?? 'http://localhost:8898/')
 if (web.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(web.hostname)) throw new Error('Local synthetic frontend required')
 const page = await newBrowser()
 function requireCheck(label, ok) { check(label, !!ok); if (!ok) throw new Error(label) }
-await page.initScript(`(() => {
+const installFixture = (browser, role) => browser.initScript(`(() => {
   window.academicUiErrors = []
   window.addEventListener('error', event => window.academicUiErrors.push(event.message))
   window.addEventListener('unhandledrejection', event => window.academicUiErrors.push(String(event.reason)))
@@ -13,16 +13,34 @@ await page.initScript(`(() => {
   window.confirm = () => true
   const original = window.fetch.bind(window)
   const fixture = window.academicFixture = { assignments: [], creates: 0, reviews: [], withdrawals: 0, departure: null, reviewed: false, historyReads: 0 }
+  const isLearner = ${JSON.stringify(role)} === 'learner'
+  const enrollment = {enrollment_id:'synthetic-enrollment',cohort_id:'COH-IA',cohort_name:'Cohorte sintética',status:'activa'}
+  const rule = 'Día completo = 1, mañana o tarde = 0,5. Una sesión celebrada sin registro es «sin dato», nunca ausencia.'
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   window.fetch = async (input, init) => {
     const request = new Request(input, init)
     const path = new URL(request.url).pathname
     if (!path.startsWith('/api/v1/')) return original(request)
     const method = request.method
-    if (path === '/api/v1/auth/me') return json({ id:'synthetic-teacher', display_name:'Docente sintético', email:'teacher@example.test', person_id:null,
-      roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[] })
+    if (path === '/api/v1/auth/me') return json(isLearner
+      ? {id:'synthetic-learner',display_name:'Coder sintético',email:'learner@example.test',person_id:'synthetic-person',roles:[],enrollments:[enrollment],application_ids:[]}
+      : {id:'synthetic-teacher',display_name:'Docente sintético',email:'teacher@example.test',person_id:null,roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[]})
+    if (path === '/api/v1/me/enrollments') return json({items:[enrollment]})
+    if (path === '/api/v1/me/enrollments/synthetic-enrollment/attendance') return json({
+      cohort_id:'COH-IA',timezone:'Europe/Madrid',date_from:null,date_to:null,rule,
+      totals:{held_days:1,attended_in_person_days:0,attended_online_days:0,justified_absence_days:0,unjustified_absence_days:0.5,unrecorded_days:0.5},
+    })
+    if (path === '/api/v1/me/enrollments/synthetic-enrollment/competencies') return json({current:[]})
+    if (path === '/api/v1/me/enrollments/synthetic-enrollment/portfolio') return json({url:null})
+    if (path === '/api/v1/enrollments/synthetic-enrollment/submissions') return json({items:[]})
+    if (path === '/api/v1/assistant/ask/stream') {
+      const answer = {status:'answered',mode:'template',retrieval:null,answer:'Consulta de asistencia sintética.',as_of:'2026-12-02',
+        citations:[],scope_cohorts:['COH-IA'],source_kind:'records',record:{tool:'get_attendance_summary',source:'attendance_session, attendance_record',
+        rule,generated_at:'2026-12-02T10:00:00Z',aggregate_only:false}}
+      return new Response('event: answer\\n' + 'data: ' + JSON.stringify(answer) + '\\n\\n', {headers:{'Content-Type':'text/event-stream'}})
+    }
     if (path === '/api/v1/cohorts') return json([{id:'COH-IA',nombre:'Cohorte sintética',program_id:'IA',inicio:'2026-11-01',fin:'2027-07-01',timezone:'Europe/Madrid',can_record_attendance:true}])
-    if (path.endsWith('/attendance-summary')) return json({rule:'Asistencia por jornada',cohort_totals:{suppressed:true},items:[
+    if (path.endsWith('/attendance-summary')) return json({date_from:null,date_to:null,rule,cohort_totals:{suppressed:true},items:[
       {enrollment_id:'synthetic-enrollment',attended_days:0,late_days:0,justified_absence_days:1,unjustified_absence_days:0,unrecorded_days:0,attendance_rate:0},
       {enrollment_id:'synthetic-unrecorded',attended_days:0,late_days:0,justified_absence_days:0,unjustified_absence_days:0,unrecorded_days:1,attendance_rate:null},
     ]})
@@ -68,6 +86,7 @@ await page.initScript(`(() => {
 })()`)
 
 try {
+  await installFixture(page, 'teacher')
   await page.goto(web.href)
   requireCheck('Teacher session is available', await page.waitText('Docente sintético', 30000))
   requireCheck('Teacher opens server deliveries', await page.nav('Entregas') && await page.waitText('Nueva actividad'))
@@ -125,6 +144,8 @@ try {
   requireCheck('Teacher opens the attendance editor', await page.nav('Asistencia') && await page.waitFor(
     "!!document.querySelector('#attendance-session option[value=synthetic-session]')",
   ))
+  requireCheck('Teacher sees the attendance period and half-day rule', await page.waitText('Todas las fechas con sesiones celebradas') &&
+    await page.waitText('mañana o tarde = 0,5'))
   requireCheck('Attendance history requires an existing record selection', await page.ev(
     "![...document.querySelectorAll('summary')].some(item => item.textContent === 'Historial de asistencia') && academicFixture.historyReads === 0",
   ))
@@ -166,6 +187,29 @@ try {
         ![...document.querySelectorAll('summary')].some(item => item.textContent === 'Historial de asistencia') &&
         !document.body.innerText.includes('Corrección sintética registrada')
     })()`))
+
+  await page.ev(`document.querySelector('button[title="English"]').click()`)
+  requireCheck('Teacher sees the reporting details in English', await page.waitText('All dates with completed sessions') &&
+    await page.waitText('A full day counts as 1 and a half day as 0.5.'))
+  await page.ev(`document.querySelector('button[title="Español"]').click()`)
+  requireCheck('Teacher asks the assistant about attendance', await page.nav('Asistente') &&
+    await page.set('#assistant-question', '¿Cuántas faltas hay registradas?') && await page.click('Enviar'))
+  requireCheck('Assistant shows the period and applied rule with the answer', await page.waitText('Consulta de asistencia sintética.') &&
+    await page.waitText('Todas las fechas con sesiones celebradas') && await page.waitText('nunca ausencia'))
+  await page.ev(`document.querySelector('button[title="English"]').click()`)
+  requireCheck('Assistant translates attendance details on language change', await page.waitText('All dates with completed sessions') &&
+    await page.waitText('An unrecorded session is not an absence.'))
+
+  const learner = await newBrowser()
+  await installFixture(learner, 'learner')
+  await learner.goto(web.href)
+  requireCheck('Learner opens their own progress', await learner.waitText('Coder sintético') && await learner.nav('Mi progreso'))
+  requireCheck('Learner sees the period and rule alongside separate absence and unrecorded totals',
+    await learner.waitText('Todas las fechas con sesiones celebradas') && await learner.waitText('mañana o tarde = 0,5') &&
+    await learner.waitText('Ausencia sin justificar') && await learner.waitText('Sin registrar'))
+  await learner.ev(`document.querySelector('button[title="English"]').click()`)
+  requireCheck('Learner sees the reporting details in English', await learner.waitText('All dates with completed sessions') &&
+    await learner.waitText('A full day counts as 1 and a half day as 0.5.'))
 } catch (error) {
   check('Academic operations journey',false,error.message)
   console.log((await page.text())?.slice(0, 1000))
