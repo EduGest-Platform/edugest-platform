@@ -24,6 +24,7 @@ class KnowledgeDocument(Base):
     __table_args__ = (
         CheckConstraint("scope_type IN ('program', 'call', 'cohort')", name="ck_knowledge_document_scope_type"),
         CheckConstraint("status IN ('vigente', 'obsoleto')", name="ck_knowledge_document_status"),
+        CheckConstraint("origin IN ('corpus', 'web')", name="ck_knowledge_document_origin"),
         CheckConstraint("valid_until IS NULL OR valid_until >= valid_from", name="ck_knowledge_document_validity"),
         UniqueConstraint("source_key", "version", name="uq_knowledge_document_source_version"),
     )
@@ -38,6 +39,9 @@ class KnowledgeDocument(Base):
     status: Mapped[str] = mapped_column(String(10), default="vigente")
     content_hash: Mapped[str] = mapped_column(String(64))  # sha256 hex: skip re-embedding unchanged content
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=True)
+    # KAN-63 (T60): 'corpus' comes from the repository folder; 'web' was uploaded by the teaching team. The corpus
+    # ingest only retires corpus documents, so a run never touches what was uploaded from the web.
+    origin: Mapped[str] = mapped_column(String(10), default="corpus", server_default="corpus")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

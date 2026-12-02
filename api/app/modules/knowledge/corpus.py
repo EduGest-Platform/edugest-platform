@@ -30,6 +30,8 @@ REQUIRED_FIELDS = ("id", "file", "title", "cohort", "version", "valid_from", "st
 SAFE_KEY = re.compile(r"^[A-Za-z]{1,4}[0-9]{1,3}$")  # A1, B12, DOC7
 SAFE_VERSION = re.compile(r"^v[0-9]{1,3}$")  # v1, v2, v10
 MAX_TITLE = 200
+# KAN-63: keys of documents uploaded from the web (WEB1, WEB2...). The corpus may not use them.
+WEB_KEY_PREFIX = "WEB"
 
 
 class CorpusError(ValueError):
@@ -51,6 +53,7 @@ class SourceDocument:
     maintained_by: str
     is_synthetic: bool
     text: str
+    origin: str = "corpus"  # KAN-63: "web" for documents uploaded by the teaching team
 
 
 @dataclass(frozen=True)
@@ -104,6 +107,8 @@ def _to_document(root: Path, entry: dict) -> SourceDocument:
         raise CorpusError(f"missing fields: {', '.join(missing)}")
     if not _is_safe(SAFE_KEY, entry["id"]):
         raise CorpusError("id must be 1-4 letters followed by 1-3 digits (for example A1)")
+    if str(entry["id"]).upper().startswith(WEB_KEY_PREFIX):
+        raise CorpusError(f"ids starting with {WEB_KEY_PREFIX} are reserved for documents uploaded from the web")
     if not _is_safe(SAFE_VERSION, entry["version"]):
         raise CorpusError("version must be v followed by 1-3 digits (for example v2)")
     if entry["synthetic"] is not True:

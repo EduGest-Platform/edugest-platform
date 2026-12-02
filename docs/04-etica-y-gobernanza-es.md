@@ -67,7 +67,7 @@ El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a:
 ## 4. Linaje del dato: de dónde sale cada cosa
 
 - **Datos de la demo:** generados por el equipo con semillas fijas (`docs/datos/seed-v2-es.md`), marcados como sintéticos en la base de datos.
-- **Documentos del asistente:** solo los comparte el equipo docente (Melissa, ronda 3, Q16). Cada documento guarda versión, vigencia y una huella del contenido; la búsqueda solo usa los vigentes y cada respuesta cita el documento y su versión.
+- **Documentos del asistente:** solo los comparte el equipo docente (Melissa, ronda 3, Q16), desde el repositorio o desde la pantalla «Documentos del asistente», que solo el perfil docente de la cohorte puede usar para subir, retirar o borrar. Cada documento guarda versión, vigencia y una huella del contenido; la búsqueda solo usa los vigentes y cada respuesta cita el documento y su versión.
 - **Modelo de abandono:** datos generados con una semilla fija; las personas y las cohortes no se mezclan entre entrenamiento y prueba; cada artefacto guarda los hashes de datos, modelo y evaluación (`ml/README.md`).
 - **Decisiones y accesos:** quedan en la auditoría con quién, qué y cuándo. Del asistente no se guarda ni la pregunta ni la respuesta, solo el modo, el modelo y los documentos usados.
 
