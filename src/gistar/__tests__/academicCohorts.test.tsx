@@ -10,6 +10,7 @@ const cohort: AcademicCohort = {
   fin: "2026-12-01",
   timezone: "Europe/Madrid",
   can_record_attendance: false,
+  can_manage_zoom: false,
 }
 describe("authorized cohort details", () => {
   it("shows dates and timezone without offering recording to aggregate readers", () => {

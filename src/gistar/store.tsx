@@ -27,12 +27,15 @@ function load(): { data: GistarData; migrated: boolean } {
   return { data: buildSeed(), migrated: false }
 }
 
+export type AttendanceTarget = { cohortId: string; sessionId?: string; date?: string }
+
 interface Store {
   data: GistarData
   role: Role
   view: View
   setRole: (r: Role) => void
-  navigate: (v: View) => void
+  navigate: (v: View, attendance?: AttendanceTarget) => void
+  attendanceTarget: AttendanceTarget | undefined
   canLeave: () => boolean
   registerLeaveGuard: (guard: () => boolean) => () => void
   /** Mutates a draft copy, records the action in the audit log, persists and notifies. */
@@ -55,6 +58,7 @@ export function GistarProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<GistarData>(initial.data)
   const [role, setRoleState] = useState<Role>('docente')
   const [view, setView] = useState<View>('dashboard')
+  const [attendanceTarget, setAttendanceTarget] = useState<AttendanceTarget>()
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [focusStudent, setFocusStudent] = useState('E-001')
   const [focusComp, setFocusComp] = useState<string | null>(null)
@@ -85,13 +89,15 @@ export function GistarProvider({ children }: { children: ReactNode }) {
   const setRole = useCallback((r: Role) => {
     if (!canLeave()) return
     setRoleState(r)
+    setAttendanceTarget(undefined)
     setView('dashboard')
   }, [canLeave])
 
   const navigate = useCallback(
-    (v: View) => {
+    (v: View, attendance?: AttendanceTarget) => {
       if (!canOpen(role, v, API_MODE)) return toast('Acceso no permitido para este rol')
       if (!canLeave()) return
+      setAttendanceTarget(v === 'asistencia' ? attendance : undefined)
       setView(v)
       window.scrollTo({ top: 0 })
     },
@@ -124,14 +130,15 @@ export function GistarProvider({ children }: { children: ReactNode }) {
     const seed = buildSeed()
     setData(seed)
     setRoleState('docente')
+    setAttendanceTarget(undefined)
     setView('dashboard')
     setTeacherCohort(nominalCohorts(seed, 'docente')[0]?.id ?? 'COH-IA')
     toast('Demo restablecida')
   }, [toast])
 
   const value = useMemo(
-    () => ({ data, role, view, setRole, navigate, canLeave, registerLeaveGuard, update, reset, toast, toastMsg, focusStudent, setFocusStudent, focusComp, setFocusComp, teacherCohort, setTeacherCohort }),
-    [data, role, view, setRole, navigate, canLeave, registerLeaveGuard, update, reset, toast, toastMsg, focusStudent, focusComp, teacherCohort],
+    () => ({ data, role, view, setRole, navigate, attendanceTarget, canLeave, registerLeaveGuard, update, reset, toast, toastMsg, focusStudent, setFocusStudent, focusComp, setFocusComp, teacherCohort, setTeacherCohort }),
+    [data, role, view, setRole, navigate, attendanceTarget, canLeave, registerLeaveGuard, update, reset, toast, toastMsg, focusStudent, focusComp, teacherCohort],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
