@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage, type Schemas } from '../../../shared/api/client'
 import { useLeaveGuard } from '../../useLeaveGuard'
 import { Button, Card, Field, Notice, inputCls } from '../../ui'
@@ -177,10 +177,8 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       setBusy(false)
     }
   }
-  if (emailOff) return <Card title="Notificación académica">
-    <Notice>El envío de avisos por correo no está activado en esta instalación. Cuando se active, podrás enviarlos desde aquí.</Notice>
-  </Card>
   return <Card title="Notificación académica">
+    <NotificationSections emailOff={emailOff} send={<>
     <p className="text-sm text-muted">Solo matrículas del ámbito autorizado. El servidor verifica que estén activas y que tengas permiso de envío. No introduzcas datos sensibles.</p>
     {loading && <Notice live="polite">Cargando matrículas…</Notice>}
     {error && <Notice tone="warning" live="assertive">{error}</Notice>}
@@ -229,7 +227,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
       <Button disabled={busy || !reviewedRecipient} onClick={() => void submit()}>{uncertain ? 'Reintentar con la misma referencia' : 'Confirmar solicitud de envío'}</Button>
       <Button variant="ghost" disabled={busy || uncertain} onClick={() => { setDraft(null); setError('') }}>Descartar revisión</Button>
     </>}
-    <section className="mt-6 grid gap-3">
+    </>} history={<section className="mt-6 grid gap-3">
       <h3 className="font-semibold">Mis comunicaciones recientes</h3>
       <form className="grid gap-2" onSubmit={event => { event.preventDefault(); void recover() }}>
         <Field label="Referencia de la solicitud" htmlFor="email-recovery-reference">
@@ -255,11 +253,24 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
         <span className="break-all text-xs">{item.message_id}</span>
         {item.status === 'pending' && <Button variant="ghost" disabled={busy} onClick={() => void cancel(item.message_id)}>Cancelar notificación</Button>}
       </div>)}
-    </section>
+    </section>} />
   </Card>
 }
 
+/**
+ * With email off only new sends stop. History and recovery of earlier notices are authorised by the server on their
+ * own, so they always stay available.
+ */
+export function NotificationSections({ emailOff, send, history }: { emailOff: boolean; send: ReactNode; history: ReactNode }) {
+  return <>
+    {emailOff ? <Notice>{EMAIL_OFF_TEXT}</Notice> : send}
+    {history}
+  </>
+}
+
+export const EMAIL_OFF_TEXT = 'El envío de avisos por correo no está activado en esta instalación. Puedes consultar el historial y las referencias de avisos anteriores.'
+
 /** The server answers «email_disabled» when the email integration is switched off: a setting, not a failure. */
-function isEmailOff(error: unknown): boolean {
+export function isEmailOff(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'email_disabled'
 }
