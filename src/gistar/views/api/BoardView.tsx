@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Eye, MessageSquare } from 'lucide-react'
 import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
-import { COLUMNS, LABEL_TEXT, NO_FILTERS, filterCards, type BoardFilters, type Card, type Column, type Label } from '../../board'
+import { COLUMNS, LABEL_TEXT, NO_FILTERS, dropMove, filterCards, type BoardFilters, type Card, type Column, type Label, type Move } from '../../board'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { BoardCardPanel } from './BoardCardPanel'
 import { usePolling } from './usePolling'
@@ -15,6 +15,8 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
   const [problem, setProblem] = useState('')
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [proposed, setProposed] = useState<Move>()
+  const [dropNotice, setDropNotice] = useState('')
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -32,9 +34,23 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
   usePolling(refresh, REFRESH_MS)
 
   const open = cards?.find((card) => card.application_id === openId)
+
+  /** A drop never changes anything by itself: it opens the same step as the card's buttons, for a person to confirm. */
+  function dropped(applicationId: string, target: Column) {
+    const card = cards?.find((item) => item.application_id === applicationId)
+    if (!card) return
+    const move = dropMove(card, target)
+    setDropNotice('')
+    if (!move) return
+    if (move.kind === 'blocked') return setDropNotice(`${card.name}: ${move.reason}`)
+    if (move.kind === 'dossier') return onOpenDossier(card.application_id)
+    setProposed(move)
+    setOpenId(card.application_id)
+  }
   return (
     <div className="grid gap-4">
       {problem && <Notice tone="warning" live="polite">{problem}</Notice>}
+      {dropNotice && <Notice tone="warning" live="polite">{dropNotice}</Notice>}
       <BoardFiltersBar cards={cards ?? []} filters={filters} onChange={setFilters} />
       {!cards && !problem && <p role="status">Cargando el tablero…</p>}
       {cards && (
@@ -43,11 +59,13 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
             {filterCards(cards, filters).length} de {cards.length} tarjetas · se actualiza solo cada {REFRESH_MS / 1000} segundos
             {updatedAt && ` · última vez ${new Date(updatedAt).toLocaleTimeString('es-ES')}`}
           </p>
-          <BoardColumns cards={filterCards(cards, filters)} onlyColumn={filters.column} onOpen={setOpenId} />
+          <BoardColumns cards={filterCards(cards, filters)} onlyColumn={filters.column} onOpen={(id) => { setProposed(undefined); setOpenId(id) }}
+            onDrop={dropped} />
         </>
       )}
       {open && (
-        <BoardCardPanel key={open.application_id} card={open} onClose={() => setOpenId(null)} onChanged={() => refresh()}
+        <BoardCardPanel key={open.application_id} card={open} proposed={proposed}
+          onClose={() => { setOpenId(null); setProposed(undefined) }} onChanged={() => refresh()}
           onOpenDossier={(id) => { setOpenId(null); onOpenDossier(id) }} />
       )}
     </div>
@@ -110,18 +128,30 @@ export function BoardFiltersBar({ cards, filters, onChange }: {
   )
 }
 
-export function BoardColumns({ cards, onlyColumn, onOpen }: {
+export function BoardColumns({ cards, onlyColumn, onOpen, onDrop }: {
   cards: readonly Card[]
   onlyColumn: Column | ''
   onOpen: (applicationId: string) => void
+  /** Without it the board is read-only: cards cannot be dragged. */
+  onDrop?: (applicationId: string, target: Column) => void
 }) {
+  const [over, setOver] = useState<Column | null>(null)
   const shown = onlyColumn ? COLUMNS.filter((column) => column.id === onlyColumn) : COLUMNS
   return (
     <div className="flex gap-3 overflow-x-auto pb-3">
       {shown.map((column) => {
         const own = cards.filter((card) => card.column === column.id)
         return (
-          <section key={column.id} aria-label={column.title} className="flex w-72 shrink-0 flex-col gap-2 rounded-2xl bg-mist/70 p-3">
+          <section key={column.id} aria-label={column.title}
+            className={`flex w-72 shrink-0 flex-col gap-2 rounded-2xl bg-mist/70 p-3 ${over === column.id ? 'ring-2 ring-action-primary' : ''}`}
+            onDragOver={onDrop ? (event) => { event.preventDefault(); setOver(column.id) } : undefined}
+            onDragLeave={onDrop ? () => setOver((current) => (current === column.id ? null : current)) : undefined}
+            onDrop={onDrop ? (event) => {
+              event.preventDefault()
+              setOver(null)
+              const id = event.dataTransfer.getData('application/x-edugest-card')
+              if (id) onDrop(id, column.id)
+            } : undefined}>
             <header>
               <h3 className="flex items-center justify-between gap-2 text-sm font-bold">
                 {column.title}<span className="rounded-full bg-white px-2 py-0.5 text-xs">{own.length}</span>
@@ -129,7 +159,7 @@ export function BoardColumns({ cards, onlyColumn, onOpen }: {
               <p className="text-xs text-muted">{column.hint}</p>
             </header>
             <ul className="grid max-h-[60vh] content-start gap-2 overflow-y-auto">
-              {own.map((card) => <li key={card.application_id}><BoardCard card={card} onOpen={onOpen} /></li>)}
+              {own.map((card) => <li key={card.application_id}><BoardCard card={card} onOpen={onOpen} draggable={!!onDrop} /></li>)}
             </ul>
             {own.length === 0 && <p className="text-xs text-muted">Sin tarjetas.</p>}
           </section>
@@ -139,10 +169,20 @@ export function BoardColumns({ cards, onlyColumn, onOpen }: {
   )
 }
 
-export function BoardCard({ card, onOpen }: { card: Card; onOpen: (applicationId: string) => void }) {
+export function BoardCard({ card, onOpen, draggable = false }: {
+  card: Card
+  onOpen: (applicationId: string) => void
+  draggable?: boolean
+}) {
+  // Keyboard and screen-reader users move cards with the buttons in the card panel; dragging is a shortcut.
+  const canDrag = draggable && (card.can_edit || card.can_open_dossier)
   return (
-    <button type="button" onClick={() => onOpen(card.application_id)}
-      className="grid w-full cursor-pointer gap-1.5 rounded-xl border border-line bg-white p-3 text-left text-sm hover:border-action-primary">
+    <button type="button" onClick={() => onOpen(card.application_id)} draggable={canDrag}
+      onDragStart={canDrag ? (event) => {
+        event.dataTransfer.setData('application/x-edugest-card', card.application_id)
+        event.dataTransfer.effectAllowed = 'move'
+      } : undefined}
+      className={`grid w-full gap-1.5 rounded-xl border border-line bg-white p-3 text-left text-sm hover:border-action-primary ${canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}>
       <span className="font-semibold">{card.name}</span>
       <span className="text-xs text-muted">{card.codigo} · {card.call_name}</span>
       {(card.labels.length > 0 || card.marks.length > 0) && (
