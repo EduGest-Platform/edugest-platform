@@ -63,7 +63,21 @@ export function callWarnings(call: CallSetup): string[] {
   return warnings
 }
 
-export function buildStaffInvitation(created: Schemas['PersonCreated'], webUrl: string): WelcomeDraft {
+/** One line per role the server saved, in plain words, so the invited person knows what they can do and where. */
+export function accessLines(roles: readonly Schemas['StaffRoleOut'][]): string[] {
+  if (!roles.length) return ['Todavía no tienes ningún rol: el equipo de administración te lo dará.']
+  return [
+    'Te damos acceso como:',
+    ...roles.map((assignment) =>
+      `- ${ROLE_NAMES[assignment.role]} · ${assignment.scope_name}: ${ROLE_HELP[assignment.role]}`),
+  ]
+}
+
+export function buildStaffInvitation(
+  created: Schemas['PersonCreated'],
+  roles: readonly Schemas['StaffRoleOut'][],
+  webUrl: string,
+): WelcomeDraft {
   const name = created.display_name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()
   return {
     to: created.email,
@@ -72,6 +86,8 @@ export function buildStaffInvitation(created: Schemas['PersonCreated'], webUrl: 
       `Hola, ${name}:`,
       '',
       'Te hemos creado una cuenta en EduGest.',
+      '',
+      ...accessLines(roles),
       '',
       `Dirección: ${webUrl}`,
       'En «Cuenta de demostración», elige «Otra cuenta sintética…».',
