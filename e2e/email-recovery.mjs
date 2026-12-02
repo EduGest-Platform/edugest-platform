@@ -11,9 +11,21 @@ const page = await newBrowser()
 await page.initScript(`(() => {
   const fetch = window.fetch.bind(window)
   window.emailWrites = []
+  window.cancelAttempts = 0
+  if (sessionStorage.getItem('test-email-disabled')) window.confirm = () => true
   window.fetch = async (input, init) => {
     const path = new URL(input.url ?? input, location.href).pathname
-    if ((init?.method ?? input.method) !== 'POST' || !path.endsWith('/email/notifications')) return fetch(input, init)
+    const method = init?.method ?? input.method
+    if (sessionStorage.getItem('test-email-disabled')) {
+      if (path.endsWith('/email/recipients') || path.endsWith('/email/topics')) {
+        return Response.json({ code: 'email_disabled', detail: 'Integración no disponible.' }, { status: 404 })
+      }
+      if (method === 'POST' && /\\/email\\/notifications\\/[^/]+\\/cancel$/.test(path)) {
+        window.cancelAttempts++
+        return Response.json({ detail: 'El aviso ya no se puede cancelar.' }, { status: 409 })
+      }
+    }
+    if (method !== 'POST' || !path.endsWith('/email/notifications')) return fetch(input, init)
     const request = new Request(input, init)
     const payload = await request.clone().json()
     const response = await fetch(request)
@@ -94,6 +106,21 @@ try {
   requireCheck('A cohort change and return restores the reference', await page.set('#academic-cohort', other) &&
     await page.waitText('Matrícula destinataria') && await page.set('#academic-cohort', cohort) &&
     await page.waitText('Reintentar con la misma referencia'))
+  await page.ev("sessionStorage.setItem('test-email-disabled', '1')")
+  await page.goto(web.href)
+  requireCheck('Disabled email prefills the saved request reference without offering a new send',
+    await page.nav('Cohortes') && await page.waitText('El envío de avisos por correo no está activado') &&
+    await page.set('#academic-cohort', cohort) && await page.waitFor(`
+      document.querySelector('#email-recovery-reference')?.value === ${JSON.stringify(committed.payload.idempotency_key)}
+        && !document.querySelector('#email-recipient')
+    `))
+  requireCheck('Consulting the saved reference reads the original request',
+    await page.click('Consultar referencia') && await page.waitText(`ID del aviso: ${committed.message_id}`) &&
+    await page.ev('window.emailWrites.length === 0'))
+  requireCheck('A cancellation conflict is visible when sending is disabled',
+    await page.click('Cancelar notificación') && await page.waitText('El aviso ya no se puede cancelar.') &&
+    await page.ev('window.cancelAttempts === 1 && window.emailWrites.length === 0'))
+  await page.ev("sessionStorage.removeItem('test-email-disabled')")
   await page.goto(web.href)
   requireCheck('A full reload restores the exact request', await page.nav('Cohortes') && await page.waitText('Matrícula destinataria') &&
     await page.set('#academic-cohort', cohort) && await page.waitText(topicLabel ?? topic) &&

@@ -7,6 +7,7 @@ import { ApiCompetencies, ApiRubrics } from './views/api/ApiCompetencies'
 import { ApiCohorts } from './views/api/ApiCohorts'
 import { ApiCohortOverview } from './views/api/ApiCohortOverview'
 import { ApiAttendance } from './views/api/ApiAttendance'
+import { ApiCalendar } from './views/api/ApiCalendar'
 import { ApiAssistant } from './views/api/ApiAssistant'
 import { ApiAssistantDocuments } from './views/api/ApiAssistantDocuments'
 import { ApiAccess } from './views/api/ApiAccess'
@@ -26,6 +27,7 @@ export const API_SCREENS: Partial<Record<View, () => ReactElement>> = {
   rubricas: ApiRubrics,
   analitica: ApiCohortOverview,
   asistencia: ApiAttendance,
+  calendario: ApiCalendar,
   alertas: ApiRiskAlerts,
   asistente: ApiAssistant,
   progreso: ApiLearnerProgress,

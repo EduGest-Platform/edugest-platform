@@ -115,10 +115,10 @@ export function ApiCoordinationDashboard() {
   return (
     <div lang={language} className="space-y-5">
       <PageTitle title={t('Seguimiento de convocatorias', 'Admissions dashboard')} sub={t('Plazas e indicadores agregados de admisión del servidor.', 'Capacity and aggregate admissions metrics from the server.')} />
-      <Card title={t('Eventos', 'Events')} action={<CalendarDays className="size-5 text-blue" aria-hidden />}>
-        <p className="mb-3 text-sm text-muted">{t('Consulta la agenda de demostración. Los eventos del servidor estarán disponibles en un próximo incremento.', 'Browse the demo calendar. Server events will be available in a future update.')}</p>
-        <Button variant="ghost" onClick={() => navigate('eventos')}>
-          {t('Ver eventos', 'View events')} <ArrowRight className="size-4" aria-hidden />
+      <Card title={t('Calendario', 'Calendar')} action={<CalendarDays className="size-5 text-blue" aria-hidden />}>
+        <p className="mb-3 text-sm text-muted">{t('Consulta las sesiones de tus cohortes.', 'Browse the sessions for your cohorts.')}</p>
+        <Button variant="ghost" onClick={() => navigate('calendario')}>
+          {t('Abrir calendario', 'Open calendar')} <ArrowRight className="size-4" aria-hidden />
         </Button>
       </Card>
 

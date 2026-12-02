@@ -1102,6 +1102,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cohorts/{cohort_id}/attendance-agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sesiones del calendario de una cohorte, sin registros por matrícula */
+        get: operations["list_agenda_api_v1_cohorts__cohort_id__attendance_agenda_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cohorts/{cohort_id}/attendance-sessions": {
         parameters: {
             query?: never;
@@ -2399,6 +2416,11 @@ export interface components {
     schemas: {
         /** AcademicCohortOut */
         AcademicCohortOut: {
+            /**
+             * Can Manage Zoom
+             * @default false
+             */
+            can_manage_zoom: boolean;
             /** Can Record Attendance */
             can_record_attendance: boolean;
             /**
@@ -3206,6 +3228,26 @@ export interface components {
             status: "draft" | "published";
             /** Title */
             title: string;
+        };
+        /** AttendanceSlot */
+        AttendanceSlot: {
+            /** Held */
+            held: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /**
+             * Shift
+             * @enum {string}
+             */
+            shift: "manana" | "tarde" | "completa";
         };
         /**
          * AttendanceSummary
@@ -10876,6 +10918,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignmentOut"];
+                };
+            };
+            /** @description Sin permiso sobre la cohorte */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agenda_api_v1_cohorts__cohort_id__attendance_agenda_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceSlot"][];
                 };
             };
             /** @description Sin permiso sobre la cohorte */
