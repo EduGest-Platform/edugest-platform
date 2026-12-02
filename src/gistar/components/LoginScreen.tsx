@@ -89,7 +89,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
             {notice}
           </Notice>
         )}
-        {apiDown && <Notice tone="warning" live="assertive">No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.</Notice>}
+        {apiDown && <Notice tone="warning" live="assertive">{en
+          ? 'Unable to connect to the server. Try again in a few minutes.'
+          : 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'}</Notice>}
         <div className="mb-4">
           <PublicAccessNavigation language={language} view={tab} onNavigate={(view) => navigateAccess({ view })} />
         </div>
