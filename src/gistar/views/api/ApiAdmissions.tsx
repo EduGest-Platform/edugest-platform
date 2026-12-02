@@ -306,27 +306,49 @@ export function ApiApplications() {
         ) : res && !res.items.length ? (
           <Empty>No hay expedientes con estos filtros en tu ámbito.</Empty>
         ) : (
-          <Table head={['Código', 'Persona', 'Convocatoria', 'Etapa', 'Recibida', '']}>
-            {(res?.items ?? []).map((a) => (
-              <tr key={a.id}>
-                <td className="pl-2 font-mono text-xs">{a.codigo}</td>
-                <td>
-                  <p className="font-medium">{a.person.display_name}</p>
-                  <p className="text-xs text-muted">{a.person.email}</p>
-                </td>
-                <td className="text-xs text-muted">{a.call_id}</td>
-                <td>
-                  <Status s={a.stage} />
-                </td>
-                <td className="whitespace-nowrap text-xs text-muted">{fmt(a.created_at)}</td>
-                <td className="text-right">
-                  <Button size="sm" variant="ghost" onClick={() => dossier.open(a.id)}>
+          <>
+            {/* Phones: one card per application, so the code, person and stage fit without sideways scrolling. */}
+            <ul className="grid gap-2 md:hidden" aria-label="Expedientes">
+              {(res?.items ?? []).map((a) => (
+                <li key={a.id} className="grid gap-1 rounded-xl border border-line bg-white p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium">{a.person.display_name}</p>
+                    <Status s={a.stage} />
+                  </div>
+                  <p className="break-all text-xs text-muted">{a.person.email}</p>
+                  <p className="text-xs text-muted">
+                    <span className="font-mono">{a.codigo}</span> · {a.call_id} · {fmt(a.created_at)}
+                  </p>
+                  <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => dossier.open(a.id)}>
                     Abrir ficha
                   </Button>
-                </td>
-              </tr>
-            ))}
-          </Table>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
+            <Table head={['Código', 'Persona', 'Convocatoria', 'Etapa', 'Recibida', '']}>
+              {(res?.items ?? []).map((a) => (
+                <tr key={a.id}>
+                  <td className="pl-2 font-mono text-xs">{a.codigo}</td>
+                  <td>
+                    <p className="font-medium">{a.person.display_name}</p>
+                    <p className="text-xs text-muted">{a.person.email}</p>
+                  </td>
+                  <td className="text-xs text-muted">{a.call_id}</td>
+                  <td>
+                    <Status s={a.stage} />
+                  </td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmt(a.created_at)}</td>
+                  <td className="text-right">
+                    <Button size="sm" variant="ghost" onClick={() => dossier.open(a.id)}>
+                      Abrir ficha
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            </div>
+          </>
         )}
       </Card>
       {role === 'fundacion' && <RecruitmentInbox onOpen={dossier.open} revision={inboxRevision} />}
