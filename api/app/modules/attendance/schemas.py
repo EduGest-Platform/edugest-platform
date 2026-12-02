@@ -62,6 +62,13 @@ class SessionOut(BaseModel):
     records: list[RecordOut]
 
 
+class AttendanceSlot(BaseModel):
+    id: uuid.UUID
+    session_date: date
+    shift: Shift
+    held: bool
+
+
 class SessionList(BaseModel):
     cohort_id: str
     items: list[SessionOut]

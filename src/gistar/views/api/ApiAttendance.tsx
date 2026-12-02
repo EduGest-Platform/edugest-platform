@@ -15,6 +15,7 @@ import { useAcademicCohorts, type AcademicCohort } from "./ApiCohorts"
 import { ZoomMeeting } from "./ZoomMeeting"
 import { AttendanceHistory } from "./AttendanceHistory"
 import { attendanceDraft } from './attendanceDraft'
+import { useGistar, type AttendanceTarget } from '../../store'
 
 export function AttendanceTotals({
   summary,
@@ -68,12 +69,13 @@ export function AttendanceTotals({
   )
 }
 
-function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
+function CohortAttendance({ cohort, target }: { cohort: AcademicCohort; target?: AttendanceTarget }) {
   const t = useTranslation()
   const [summary, setSummary] = useState<Schemas["AttendanceSummary"] | null>(
     null,
   )
   const [sessions, setSessions] = useState<Schemas["SessionOut"][]>([])
+  const [roster, setRoster] = useState<Schemas["CompetencyLearner"][]>([])
   const [attempt, setAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -83,7 +85,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
   const duration = new Intl.NumberFormat(t('es-ES', 'en-GB'))
   const lock = useRef(false)
   const alive = useRef(true)
-  const [sessionId, setSessionId] = useState("")
+  const [sessionId, setSessionId] = useState(target?.sessionId ?? "")
   const [enrollmentId, setEnrollmentId] = useState("")
   const [status, setStatus] =
     useState<Schemas["RecordWrite"]["status"]>("presente")
@@ -93,7 +95,26 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
   const [justification, setJustification] =
     useState<"justificada" | "no_justificada">("no_justificada")
   const [reason, setReason] = useState("")
-  const [date, setDate] = useState("")
+  const [date, setDate] = useState(target?.date ?? "")
+  const focusDate = useRef<HTMLInputElement>(null)
+  const focusLearner = useRef<HTMLSelectElement>(null)
+  const initialFocus = useRef(!!target)
+  useEffect(() => {
+    if (loading || error || !initialFocus.current) return
+    initialFocus.current = false
+    const input = target?.sessionId ? focusLearner.current : focusDate.current
+    input?.focus()
+  }, [loading, error, target])
+  useEffect(() => {
+    if (!cohort.can_record_attendance) return
+    const controller = new AbortController()
+    void api.GET("/api/v1/cohorts/{cohort_id}/competency-roster", {
+      params: { path: { cohort_id: cohort.id } }, signal: controller.signal,
+    }).then(result => {
+      if (!controller.signal.aborted && result.data) setRoster(result.data.items)
+    }).catch(() => { /* Keep the enrolment ID available if names cannot be loaded. */ })
+    return () => controller.abort()
+  }, [cohort.id, cohort.can_record_attendance])
   const [shift, setShift] =
     useState<Schemas["SessionWrite"]["shift"]>("completa")
   useEffect(() => {
@@ -148,6 +169,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
     return () => controller.abort()
   }, [cohort.id, cohort.can_record_attendance, attempt])
   const selectedSession = sessions.find((s) => s.id === sessionId)
+  const learnerNames = new Map(roster.map(item => [item.enrollment_id, item.display_name]))
   const selectedRecord = selectedSession?.records.find(
     (r) => r.enrollment_id === enrollmentId,
   )
@@ -230,10 +252,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
         </Button>
       }
     >
-      <p className="text-xs">
-        {t(`Zona horaria de la cohorte: ${cohort.timezone}. Matrículas identificadas por su UUID del servidor.`,
-          `Cohort time zone: ${cohort.timezone}. Enrolments are identified by their server UUID.`)}
-      </p>
+      <p className="text-xs">{t("Zona horaria de la cohorte", "Cohort time zone")}: {cohort.timezone}</p>
       {loading && <Notice live="polite">{t("Cargando asistencia…", "Loading attendance…")}</Notice>}
       {error && (
         <Notice tone="warning" live="assertive">
@@ -249,6 +268,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
             <Field label={t("Fecha local de la cohorte", "Date in the cohort’s time zone")} htmlFor="attendance-date">
               <input
                 id="attendance-date"
+                ref={focusDate}
                 type="date"
                 className={inputCls}
                 value={date}
@@ -276,7 +296,6 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
               {t("Crear sesión", "Create session")}
             </Button>
           </form>
-          <ZoomMeeting sessions={sessions} />
           <form onSubmit={(e) => void save(e, false)} className="grid gap-3">
             <h3 className="font-semibold">{t("Registrar o corregir asistencia", "Record or correct attendance")}</h3>
             <Field label={t("Sesión celebrada", "Completed session")} htmlFor="attendance-session">
@@ -304,6 +323,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
             <Field label={t("Matrícula", "Enrolment")} htmlFor="attendance-enrollment">
               <select
                 id="attendance-enrollment"
+                ref={focusLearner}
                 className={inputCls}
                 value={enrollmentId}
                 required
@@ -316,7 +336,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 <option value="">{t("Selecciona una matrícula", "Select an enrolment")}</option>
                 {summary.items.map((i) => (
                   <option key={i.enrollment_id} value={i.enrollment_id}>
-                    {i.enrollment_id}
+                    {learnerNames.get(i.enrollment_id) ? `${learnerNames.get(i.enrollment_id)} · ${i.enrollment_id.slice(0, 8)}` : i.enrollment_id}
                   </option>
                 ))}
               </select>
@@ -400,6 +420,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
             <AttendanceHistory key={`${selectedRecord.id}:${selectedRecord.version}`}
               recordId={selectedRecord.id} timezone={cohort.timezone} />
           )}
+          {cohort.can_manage_zoom && sessions.length > 0 && <ZoomMeeting sessions={sessions} />}
         </div>
       )}
     </Card>
@@ -409,8 +430,9 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
 export function ApiAttendance() {
   const t = useTranslation()
   const language = useLanguage()
+  const { attendanceTarget, navigate } = useGistar()
   const { cohorts, loading, error, retry } = useAcademicCohorts()
-  const [selected, setSelected] = useState("")
+  const [selected, setSelected] = useState(attendanceTarget?.cohortId ?? "")
   const cohort = cohorts.find((c) => c.id === selected) ?? cohorts[0]
   return (
     <div lang={language}>
@@ -418,6 +440,7 @@ export function ApiAttendance() {
         title={t("Asistencia", "Attendance")}
         sub={t("Registros del servidor: jornada completa 1; media jornada 0,5. Sin dato no significa ausencia.", "Server records: full day 1 and half day 0.5. Missing records do not count as absences.")}
       />
+      <Button variant="ghost" onClick={() => navigate("calendario")}>{t("Abrir calendario", "Open calendar")}</Button>
       {loading && <Notice live="polite">{t("Cargando cohortes…", "Loading cohorts…")}</Notice>}
       {error && (
         <Notice tone="warning" live="assertive">
@@ -444,7 +467,7 @@ export function ApiAttendance() {
               ))}
             </select>
           </Field>
-          <CohortAttendance key={cohort.id} cohort={cohort} />
+          <CohortAttendance key={cohort.id} cohort={cohort} target={attendanceTarget?.cohortId === cohort.id ? attendanceTarget : undefined} />
         </>
       )}
     </div>
