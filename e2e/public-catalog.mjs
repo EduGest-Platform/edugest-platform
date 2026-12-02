@@ -81,7 +81,9 @@ try {
     button?.click(); return !!button
   })()`))
   requireCheck('Offer detail loads from the server', await page.waitText('Plazas ofertadas'))
-  requireCheck('Detail heading receives focus', await page.ev(`document.activeElement?.id === 'public-course-title'`))
+  requireCheck('Detail heading receives focus without an outline', await page.ev(`
+    document.activeElement?.id === 'public-course-title' && getComputedStyle(document.activeElement).outlineStyle === 'none'
+  `))
   requireCheck('Human application CTA is available', await page.click('Solicitar plaza'))
   requireCheck('Chosen call stays pinned', await waitFor(page, `document.querySelector('#ins-call')?.value === ${JSON.stringify(offer.id)} && document.querySelector('#ins-call')?.disabled`))
   requireCheck('Application name receives focus', await page.ev(`document.activeElement?.id === 'ins-name'`))
@@ -98,12 +100,19 @@ try {
   await page.set('#ins-email', `catalog.${fixture.toLowerCase()}@example.test`)
   await page.set('#ins-mot', 'Solicitud sintética desde la ficha de formación publicada para verificar el recorrido.')
   requireCheck('Extended application fields completed', await completeExtendedForm(page))
-  requireCheck('Submit uses the existing registration form', await page.click('Enviar candidatura'))
+  requireCheck('Keyboard can focus the application submit button', await page.ev(`(() => {
+    const submit = [...document.querySelectorAll('button[type="submit"]')].find(button => button.textContent.trim() === 'Enviar candidatura')
+    submit?.focus()
+    return !!submit && document.activeElement === submit
+  })()`))
+  await page.enter()
   requireCheck('Server returns a registration result', await waitFor(page, `document.body.innerText.includes('Candidatura recibida') || document.body.innerText.includes('Ya existe una candidatura')`))
   requireCheck(expected === 'created' ? 'First execution requires a receipt' : 'Repeat execution requires duplicate rejection',
     matchesApplicationOutcome(expected, await page.text()))
-  requireCheck('Focus moves to the application result', await waitFor(page,
-    'document.activeElement?.hasAttribute("data-application-feedback")'))
+  requireCheck('Focus moves to the application result and keeps a visible outline', await waitFor(page,
+    `document.activeElement?.hasAttribute('data-application-feedback')
+      && getComputedStyle(document.activeElement).outlineStyle !== 'none'
+      && parseFloat(getComputedStyle(document.activeElement).outlineWidth) > 0`))
   requireCheck('No uncaught browser exceptions', errors.length === 0)
 } catch (error) {
   check('Public catalogue journey completes', false, error instanceof Error ? error.message : 'Unknown error')
