@@ -2,6 +2,8 @@
 
 KAN-53 / KAN-69; owner Yohanna; review Elizabeth (metric/contract), David (rules).
 
+[Client validation worksheet (KAN-139) / Ficha de validación con la Fundación](../../docs/reports/KAN-139-metric-validation.md).
+
 ```sh
 python -m unittest discover -s evals/automation -v
 ```
