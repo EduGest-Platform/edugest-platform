@@ -23,7 +23,7 @@ from app.modules.admissions.intake_details import knowledge_result
 from app.modules.admissions.models import Application, ApplicationStatusLink
 from app.modules.admissions.schemas import ApplicationStatusOut, StatusLinkRequest, StatusLinkRequested, StatusStep
 from app.modules.catalog.models import Call
-from app.modules.selection.acceptance import place_state
+from app.modules.selection.acceptance import accepted_enrollment, is_formalised, place_state
 from app.modules.selection.external_message import external_communication
 from app.modules.identity.models import Person
 
@@ -52,7 +52,10 @@ MESSAGES = {
 # KAN-49: an admitted person confirms the place before the enrollment exists.
 PENDING_ACCEPTANCE = ("Tu candidatura ha sido admitida. Confirma tu plaza con el equipo de admisión de la Fundación; "
                       "después te darán los siguientes pasos de la matrícula.")
-PLACE_ACCEPTED = "Plaza aceptada. La Fundación te dará los siguientes pasos de la matrícula."
+PLACE_ACCEPTED = ("Plaza aceptada. Falta acreditar tu documentación: el equipo de admisión te dirá qué necesitas para "
+                  "formalizar la matrícula.")
+# KAN-49: formalised = place accepted AND documentation accredited.
+ENROLLMENT_FORMALISED = "Tu matrícula está formalizada: plaza aceptada y documentación acreditada."
 
 # In memory, like the login throttle: the demo runs one API process (see api/README.md for several instances).
 _requests: dict[str, deque[float]] = defaultdict(deque)
@@ -149,7 +152,7 @@ def status_view(db: Session, application: Application) -> ApplicationStatusOut:
     if place == "pendiente_aceptacion":
         message = PENDING_ACCEPTANCE
     elif place == "aceptada":
-        message = PLACE_ACCEPTED
+        message = ENROLLMENT_FORMALISED if is_formalised(accepted_enrollment(db, application)) else PLACE_ACCEPTED
     else:
         message = communication.message if communication else MESSAGES[application.stage]
     return ApplicationStatusOut(

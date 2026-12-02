@@ -258,3 +258,75 @@ def test_an_existing_enrollment_counts_as_accepted_with_unknown_actor_and_date(c
     assert detail(client, application_id)["plaza"] == "aceptada"
     replay = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA), expected=200)
     assert replay["accepted_at"] is None  # unknown, never invented
+
+
+# ---------- formalisation: place accepted AND documentation accredited (KAN-49, PO 01/12/2026) ----------
+
+def documentation(client, enrollment_id, action, version, actor, expected=200):
+    response = client.post(f"/api/v1/enrollments/{enrollment_id}/documentation/{action}", headers=actor,
+                           json={"expected_version": version})
+    assert response.status_code == expected, response.text
+    return response.json()
+
+
+def test_accepted_with_documentation_pending_is_not_formalised(client, db):
+    from app.modules.admissions.models import Application
+    from app.modules.admissions.status_view import PLACE_ACCEPTED, status_view
+
+    application_id = admitted(client)
+    accepted = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA))
+    summary = detail(client, application_id)["matricula"]
+    assert summary == {"enrollment_id": accepted["enrollment_id"], "estado": "activa", "documentacion": "pending",
+                       "documentacion_version": 1, "formalizada": False}
+    assert status_view(db, db.get(Application, application_id)).mensaje == PLACE_ACCEPTED
+    post(client, f"/applications/{application_id}/learner-account", login(client, ADMIN), expected=200)  # option A
+
+
+def test_accepted_with_documentation_accredited_is_formalised_and_revoking_undoes_it(client, db):
+    from app.modules.admissions.models import Application
+    from app.modules.admissions.status_view import ENROLLMENT_FORMALISED, PLACE_ACCEPTED, status_view
+
+    application_id = admitted(client)
+    enrollment_id = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA))["enrollment_id"]
+    documentation(client, enrollment_id, "accredit", 1, login(client, ADMIN))
+    summary = detail(client, application_id)["matricula"]
+    assert summary["documentacion"] == "accredited" and summary["formalizada"] is True
+    db.expire_all()
+    assert status_view(db, db.get(Application, application_id)).mensaje == ENROLLMENT_FORMALISED
+
+    documentation(client, enrollment_id, "revoke", 2, login(client, ADMIN))
+    assert detail(client, application_id)["matricula"]["formalizada"] is False
+    db.expire_all()
+    assert status_view(db, db.get(Application, application_id)).mensaje == PLACE_ACCEPTED
+
+
+def test_a_stale_version_or_another_role_cannot_change_the_documentation(client):
+    application_id = admitted(client)
+    enrollment_id = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA))["enrollment_id"]
+    documentation(client, enrollment_id, "accredit", 1, login(client, SEL_IA), expected=403)
+    documentation(client, enrollment_id, "accredit", 1, login(client, ADMIN))
+    stale = documentation(client, enrollment_id, "accredit", 1, login(client, ADMIN), expected=409)
+    assert stale["code"] == "documentation_version_conflict"
+    assert detail(client, application_id)["matricula"]["documentacion_version"] == 2
+
+
+def test_no_enrollment_summary_before_the_place_is_accepted(client):
+    application_id = admitted(client)
+    assert detail(client, application_id)["matricula"] is None
+
+
+def test_a_formalised_enrollment_that_leaves_is_a_baja_and_frees_the_place_once(client, db):
+    application_id = admitted(client)
+    call_id = new_application()["call_id"]
+    enrollment_id = post(client, f"/applications/{application_id}/place-acceptance", login(client, SEL_IA))["enrollment_id"]
+    documentation(client, enrollment_id, "accredit", 1, login(client, ADMIN))
+    before = occupied_places(db, call_id)
+    left = post(client, f"/applications/{application_id}/admission-withdrawals", login(client, SEL_IA), {"reason": "Deja el curso"})
+    assert left["kind"] == "baja"
+    again = client.post(f"/api/v1/applications/{application_id}/admission-withdrawals", headers=login(client, SEL_IA),
+                        json={"reason": "Deja el curso"})
+    assert again.status_code in (200, 409)
+    db.expire_all()
+    assert occupied_places(db, call_id) == before - 1
+    summary = detail(client, application_id)["matricula"]
+    assert summary is None or summary["formalizada"] is False
