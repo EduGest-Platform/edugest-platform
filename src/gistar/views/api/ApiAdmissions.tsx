@@ -37,6 +37,7 @@ import { ServerPreselectionInvite } from './ServerPreselectionInvite'
 import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
 import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
 import { Button, Card, Empty, Field, Notice, PageTitle, Status, Table, inputCls } from '../../ui'
+import { actionText, detailsText, targetId, targetText } from '../../auditText'
 
 type Call = Schemas['CallOut']
 type Stage = Schemas['ApplicationSummary']['stage']
@@ -144,6 +145,14 @@ const VIEW_KEY = 'edugest-applications-view'
 /** Profiles that read dossiers and therefore have the list. Everyone else on the staff works from the board. */
 const LIST_ROLES = new Set(['admin', 'captacion', 'seleccion'])
 
+/**
+ * Profiles with only the board (teaching, coordination) are not allowed the list, so it is never requested for them
+ * (it would only get a 403). Until the session says who is signed in, wait instead of guessing.
+ */
+export function mayRequestApplicationList(me: { roles: readonly { role: string }[] } | null | undefined): boolean {
+  return !!me && me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
+}
+
 function readViewMode(): 'lista' | 'tablero' {
   try {
     return localStorage.getItem(VIEW_KEY) === 'tablero' ? 'tablero' : 'lista'
@@ -156,6 +165,7 @@ export function ApiApplications() {
   const { role } = useGistar()
   const { me } = useApiSession()
   const hasList = !me || me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
+  const listAllowed = mayRequestApplicationList(me)
   const [chosenView, setChosenView] = useState(readViewMode)
   const showBoard = !hasList || chosenView === 'tablero'
   function chooseView(next: 'lista' | 'tablero') {
@@ -182,6 +192,7 @@ export function ApiApplications() {
   const activeRequest = useRef<AbortController | null>(null)
 
   const load = useCallback(async () => {
+    if (!listAllowed) return
     activeRequest.current?.abort()
     const controller = new AbortController()
     activeRequest.current = controller
@@ -205,7 +216,7 @@ export function ApiApplications() {
         setLoadError('No se pudo conectar con el servidor. Usa Actualizar para volver a intentar.')
       }
     }
-  }, [callId, stage, q, registrations])
+  }, [callId, stage, q, registrations, listAllowed])
 
   useEffect(() => {
     const timer = setTimeout(load, 250)
@@ -632,6 +643,42 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   )
 }
 
+/** One audit entry: a readable summary, and the full record as the API returned it for whoever audits. */
+export function AuditRow({ event }: { event: Schemas['AuditEventOut'] }) {
+  return (
+    <tr>
+      <td className="whitespace-nowrap text-xs tabular-nums text-muted">{fmt(event.at)}</td>
+      <td className="text-xs">{event.actor_roles || (event.actor_user_id ? 'persona' : 'anónimo')}</td>
+      <td className="text-xs">
+        {actionText(event.action)}
+        <span className="block font-mono text-[11px] text-muted">{event.action}</span>
+      </td>
+      <td className="text-xs">
+        {targetText(event.target_type)}
+        {event.target_id && <span className="ml-1 font-mono text-muted">{targetId(event.target_id)}</span>}
+      </td>
+      <td className="max-w-96 text-xs text-muted">
+        {detailsText(event.meta)}
+        <details className="mt-1">
+          <summary className="cursor-pointer text-ink">Ver datos técnicos</summary>
+          <dl className="mt-1 grid gap-1 font-mono text-[11px] text-ink">
+            <dt className="font-sans text-muted">Identificador del evento</dt>
+            <dd className="break-all">{event.id}</dd>
+            <dt className="font-sans text-muted">Objeto</dt>
+            <dd className="break-all">{event.target_type}{event.target_id ? ` · ${event.target_id}` : ''}</dd>
+            {event.actor_user_id && <>
+              <dt className="font-sans text-muted">Cuenta que actuó</dt>
+              <dd className="break-all">{event.actor_user_id}</dd>
+            </>}
+            <dt className="font-sans text-muted">Metadatos completos</dt>
+            <dd><pre className="whitespace-pre-wrap break-all">{JSON.stringify(event.meta, null, 2)}</pre></dd>
+          </dl>
+        </details>
+      </td>
+    </tr>
+  )
+}
+
 export function ApiAudit() {
   const [rows, setRows] = useState<Schemas['AuditEventOut'][] | null>(null)
   const [denied, setDenied] = useState(false)
@@ -660,19 +707,8 @@ export function ApiAudit() {
             </div>
           }
         >
-          <Table head={['Fecha', 'Roles del actor', 'Acción', 'Objeto', 'Metadatos']}>
-            {(rows ?? []).map((r) => (
-              <tr key={r.id}>
-                <td className="whitespace-nowrap text-xs tabular-nums text-muted">{fmt(r.at)}</td>
-                <td className="text-xs">{r.actor_roles || (r.actor_user_id ? 'persona' : 'anónimo')}</td>
-                <td className="font-mono text-xs">{r.action}</td>
-                <td className="text-xs">
-                  {r.target_type}
-                  {r.target_id && <span className="ml-1 font-mono text-muted">{r.target_id.slice(0, 8)}</span>}
-                </td>
-                <td className="max-w-72 truncate font-mono text-[11px] text-muted">{JSON.stringify(r.meta)}</td>
-              </tr>
-            ))}
+          <Table head={['Fecha', 'Quién (rol)', 'Qué pasó', 'Sobre qué', 'Detalles']}>
+            {(rows ?? []).map((r) => <AuditRow key={r.id} event={r} />)}
           </Table>
         </Card>
       )}

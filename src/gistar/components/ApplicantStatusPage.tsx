@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { LogOut } from 'lucide-react'
+import { CalendarUnavailable } from '../views/api/ApiCalendar'
 import { OwnApplications, PrivateLinkStatus } from '../views/api/ApplicantStatusSections'
 import { Button } from '../ui'
 import type { AppearancePreferences } from './AppearanceControls'
 import { StandalonePageHeader } from './StandalonePageHeader'
 
 /**
- * KAN-42: the applicant's only page after applying. Read-only, outside the dashboard, with no dashboard menu.
+ * KAN-42: the applicant's read-only status page, outside the dashboard.
  * Signed-in applicants see their own applications; anyone else opens one with a private link (code + email).
  */
 export function ApplicantStatusPage({ appearance, signedIn, displayName, onApply, onSignOut }: {
@@ -51,7 +52,13 @@ export function ApplicantStatusPage({ appearance, signedIn, displayName, onApply
               'Here you can see which step your application is at. This page is read-only: you do not need to do anything else.')}
           </p>
         </div>
-        {signedIn ? <OwnApplications onApply={onApply} /> : <PrivateLinkStatus />}
+        {signedIn ? <>
+          <details className="rounded-xl border border-line bg-white p-3">
+            <summary className="cursor-pointer rounded font-semibold">{t('Calendario', 'Calendar')}</summary>
+            <div className="mt-3"><CalendarUnavailable /></div>
+          </details>
+          <OwnApplications onApply={onApply} />
+        </> : <PrivateLinkStatus />}
       </main>
     </div>
   )

@@ -11,10 +11,10 @@ const event = (id: string, overrides: Partial<CalItem> = {}): CalItem => ({
 } as CalItem)
 
 describe('Eventos', () => {
-  it('is reachable for every role in both modes', () => {
+  it('is reachable for every role locally, and left out with the server until the API lists events', () => {
     for (const role of Object.keys(MENUS) as Role[]) {
       expect(canOpen(role, 'eventos')).toBe(true)
-      expect(canOpen(role, 'eventos', true)).toBe(true)
+      expect(canOpen(role, 'eventos', true)).toBe(false)
     }
   })
   it('excludes cancelled events and deliveries even without upcoming filter', () => {
