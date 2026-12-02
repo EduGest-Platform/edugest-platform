@@ -15,7 +15,7 @@ Este documento reúne en un solo sitio cómo se usa la IA en EduGest, dónde dec
 La mayor parte de EduGest es **software convencional**: reglas, cálculos y flujos definidos por personas (inscripción, requisitos, prefiltro, ranking orientativo, asistencia, competencias, corrector por tests, borradores de feedback por plantilla). Según el Reglamento de IA de la UE (artículo 3.1 y considerando 12), la definición de sistema de IA no incluye los sistemas basados en reglas definidas únicamente por personas físicas para ejecutar operaciones de forma automática. Solo hay **dos componentes de IA**:
 
 1. **El asistente documental**, que usa Gemini para interpretar preguntas, buscar por significado y redactar respuestas sobre los documentos del curso.
-2. **El modelo experimental de predicción de abandono**, una regresión logística entrenada con datos sintéticos, que hoy no está conectada a la plataforma.
+2. **El modelo experimental de predicción de abandono**, una regresión logística entrenada con datos sintéticos. No está conectada de forma automática a la plataforma: sus puntuaciones solo llegan como alertas pendientes de revisión mediante una importación manual, con mapeo explícito y solo para personas sintéticas (KAN-66).
 
 ### 1.2 Encaje de cada componente
 
@@ -24,7 +24,7 @@ El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a:
 | Componente | Finalidad prevista | Encaje preliminar |
 |---|---|---|
 | Asistente documental | Responder dudas sobre calendario, normas, criterios y proyectos, con cita | No admite, no evalúa resultados de aprendizaje, no asigna nivel y no vigila exámenes: no encaja en los supuestos a) a d). Sí le aplica la obligación de transparencia del artículo 50: la persona sabe que habla con una IA, y la web lo indica en cada respuesta |
-| Modelo de abandono (experimento) | Señalar a un tutor coders que podrían necesitar apoyo, para que una persona lo revise | **Dudoso.** No admite ni evalúa resultados de aprendizaje, pero sus señales usan asistencia y niveles de competencias y podrían orientar el proceso de aprendizaje (supuesto b). Hoy solo usa datos sintéticos, así que no trata datos personales ni elabora perfiles. Si se usara con datos reales de coders, puntuar a cada persona a partir de su asistencia y sus competencias sí sería elaborar perfiles, y no podría acogerse a la excepción del artículo 6.3. Por prudencia, lo tratamos **como si fuera de alto riesgo**: solo orientativo, con abstención y revisión humana, y sin conectarlo a la plataforma sin una evaluación previa documentada |
+| Modelo de abandono (experimento) | Señalar a un tutor coders que podrían necesitar apoyo, para que una persona lo revise | **Dudoso.** No admite ni evalúa resultados de aprendizaje, pero sus señales usan asistencia y niveles de competencias y podrían orientar el proceso de aprendizaje (supuesto b). Hoy solo usa datos sintéticos, así que no trata datos personales ni elabora perfiles. Si se usara con datos reales de coders, puntuar a cada persona a partir de su asistencia y sus competencias sí sería elaborar perfiles, y no podría acogerse a la excepción del artículo 6.3. Por prudencia, lo tratamos **como si fuera de alto riesgo**: solo orientativo, con abstención y revisión humana, y sin conectarlo de forma automática a la plataforma sin una evaluación previa documentada. Hoy solo existe una importación manual de puntuaciones sintéticas como alertas que revisa una persona (KAN-66) |
 | Componentes convencionales que intervienen en la admisión (prefiltro, ranking, quórum) | Ayudar a revisar candidaturas | No son IA, pero afectan a decisiones sobre personas: aplicamos la misma supervisión humana y trazabilidad |
 
 ### 1.3 Principios que aplicamos a todo
@@ -46,7 +46,7 @@ El anexo III, punto 3, considera de alto riesgo los sistemas de IA destinados a:
 | Borrador de feedback | No: plantilla | Rúbrica y tests bastan; un texto generado podría inventar | No se publica sin la aprobación del docente |
 | Asistente: saludos, ayuda, cifras del personal | No: reglas y herramientas de solo lectura | Una regla o una consulta exacta es más fiable | El LLM nunca ejecuta SQL ni elige su ámbito (C.6) |
 | Asistente: preguntas sobre documentos | **Sí:** Gemini interpreta y redacta | Hace falta entender preguntas formuladas de muchas maneras | Solo usa fragmentos de su ámbito; el servidor comprueba las citas y descarta lo no respaldado |
-| Modelo de abandono | **Sí:** regresión logística (experimento) | Detectar señales de riesgo a tiempo | Solo orientativo; se abstiene si faltan datos; no está conectado a la plataforma; toda alerta la revisa una persona |
+| Modelo de abandono | **Sí:** regresión logística (experimento) | Detectar señales de riesgo a tiempo | Solo orientativo; se abstiene si faltan datos; sin conexión automática (sus puntuaciones solo entran por una importación manual de datos sintéticos, KAN-66); toda alerta la revisa una persona |
 
 **Criterio general:** la IA solo se usa donde hace falta criterio (entender lenguaje o detectar patrones). Lo que tiene una respuesta exacta se resuelve con reglas, tests o consultas, que son más fiables y fáciles de auditar.
 
