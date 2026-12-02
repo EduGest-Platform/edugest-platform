@@ -28,9 +28,9 @@ Comprobar luego:
 bash infra/smoke-test.sh
 ```
 
-El smoke comprueba health de API/BD, docs, web, ruta SPA, MLflow y login sintético. Las URLs locales son web `http://localhost:8443`, API `http://localhost:8000/docs`, MLflow `http://localhost:5000`. Los puertos publicados en el Compose inspeccionado están ligados a loopback.
+El smoke comprueba health de API/BD, docs, web, ruta SPA, MLflow y el ciclo de una sesión sintética. `/auth/me` debe rechazar una petición anónima, aceptar la sesión recién iniciada y rechazar la misma sesión después de `/auth/logout`. Las URLs locales son web `http://localhost:8443`, API `http://localhost:8000/docs`, MLflow `http://localhost:5000`. Los puertos publicados en el Compose inspeccionado están ligados a loopback.
 
-El smoke usa `python3` para serializar el login correctamente. Si el ejecutable se llama `python` (por ejemplo, Git Bash en Windows): `PYTHON_BIN=python bash infra/smoke-test.sh`. El cuerpo JSON va por stdin de curl, sin contraseña en sus argumentos. Las respuestas de login se suprimen en la comprobación y no se guardan tokens.
+El smoke usa `python3` para serializar el login correctamente. Si el ejecutable se llama `python` (por ejemplo, Git Bash en Windows): `PYTHON_BIN=python bash infra/smoke-test.sh`. El cuerpo JSON y la cabecera de autorización van por stdin de curl. La contraseña y el token quedan fuera de los argumentos, la salida y los archivos.
 
 Si se proporciona `DEMO_PASSWORD`, debe ser el valor efectivo exacto y no una representación entrecomillada de dotenv. La lectura heredada de `infra/.env` sigue siendo simple: no interpreta interpolación ni toda la gramática dotenv. Para valores con esa sintaxis, suministrar el valor efectivo mediante el entorno del proceso, sin imprimirlo. Este cambio no implementa un parser dotenv completo.
 
@@ -51,9 +51,9 @@ Registrar fecha, SHA, plataforma, checks PASS/FAIL y limitaciones sin valores se
 
 This uses the existing local synthetic Compose stack, not a remote database restore or PostgreSQL backup. Prerequisites are a local Docker daemon/Compose, free published ports, Bash, curl and Python 3. Prepare ignored `infra/.env` from its template with local secrets; first build may require network. Validate with `config --quiet`, then use the single `up -d --build --wait` command above.
 
-API startup applies pending migrations and reconciles the synthetic seed. Do not target a remote Docker context or treat restart as schema rollback. Preserve volumes when investigating migration failures. Run the smoke separately: it checks API/database health, docs, web/SPA, MLflow and synthetic login. Source-published ports bind loopback; that is not proof services were started here.
+API startup applies pending migrations and reconciles the synthetic seed. Do not target a remote Docker context or treat restart as schema rollback. Preserve volumes when investigating migration failures. Run the smoke separately. It checks API/database health, docs, web/SPA, MLflow and the synthetic session lifecycle. `/auth/me` must reject anonymous access, accept a fresh session and reject the same session after `/auth/logout`. Source-published ports bind loopback; that is not proof services were started here.
 
-The login JSON is serialized by Python and piped to curl stdin, without a password argument; check output suppresses login bodies/tokens. `PYTHON_BIN=python` supports hosts without a `python3` executable. The inherited dotenv reader is not a full parser: for quoted/interpolated dotenv syntax, supply the exact resolved password in the process environment without printing it. No broad dotenv compatibility is claimed.
+The login JSON and authorization header are piped to curl stdin. Passwords and tokens stay out of arguments, output and files. `PYTHON_BIN=python` supports hosts without a `python3` executable. The inherited dotenv reader is not a full parser: for quoted/interpolated dotenv syntax, supply the exact resolved password in the process environment without printing it. No broad dotenv compatibility is claimed.
 
 On failure, inspect local status and prerequisites without posting raw logs/config/passwords. Distinguish frontend demo data from server persistence. `compose stop` preserves volumes; deleting volumes is not recovery. Record date, commit, platform and individual PASS/FAIL results. Product flows and deployment/backup acceptance remain separate.
 
