@@ -82,10 +82,10 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
 
 function TeacherDeliveryFeedback() {
   const { cohorts, loading, error, retry } = useAcademicCohorts()
-  const [selected, setSelected] = useState('')
+  const { teacherCohort, setTeacherCohort } = useGistar()
   const [blocked, setBlocked] = useState(false)
   const [assignmentBlocked, setAssignmentBlocked] = useState(false)
-  const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
+  const cohort = cohorts.find(item => item.id === teacherCohort) ?? cohorts[0]
   return (
     <div className="grid gap-4">
       <PageTitle title="Entregas y feedback" sub="Genera, revisa y publica feedback de las entregas de tu cohorte." />
@@ -95,7 +95,7 @@ function TeacherDeliveryFeedback() {
       {cohort && <>
         <Card>
           <Field label="Cohorte" htmlFor="feedback-cohort">
-            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked || assignmentBlocked} onChange={event => setSelected(event.target.value)}>
+            <select id="feedback-cohort" className={inputCls} value={cohort.id} disabled={blocked || assignmentBlocked} onChange={event => setTeacherCohort(event.target.value)}>
               {cohorts.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
             </select>
           </Field>
