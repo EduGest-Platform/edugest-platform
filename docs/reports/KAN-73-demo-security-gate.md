@@ -20,6 +20,12 @@
 - Exportaciones/backups: deshabilitar exportaciones externas innecesarias; inventariar copias y permisos, aplicar fecha de retirada equivalente o excepción documentada. La eliminación de una copia no demuestra eliminación de todas.
 - Si se detectan datos reales, bloquear demo y escalar a PO/SM; no usar este plan para datos personales reales.
 
+### Preflight automatizado / Automated preflight (KAN-102)
+
+**ES** — `python scripts/ci/genv_preflight.py static` comprueba en cada PR los controles de blueprint de esta matriz y `probe` repite la tabla de cabeceras de abajo con TLS verificado. No abre el gate: los controles de operador siguen `MANUAL_PENDING`. Ver [KAN-102-genv-preflight.md](../deploy/KAN-102-genv-preflight.md).
+
+**EN** — `python scripts/ci/genv_preflight.py static` checks this matrix's blueprint controls on every PR and `probe` repeats the header table below with verified TLS. It does not open the gate: operator controls stay `MANUAL_PENDING`. See [KAN-102-genv-preflight.md](../deploy/KAN-102-genv-preflight.md).
+
 ### Checklist operativa reproducible (entorno autorizado)
 1. Registrar fecha, entorno, SHA desplegado, propietario y revisora; verificar que el SHA corresponde al CI aprobado y sin checks obligatorios omitidos. No desplegar por este documento.
 2. Confirmar configuración en panel por operador: entorno staging/production, secretos no default y distintos, CORS exacto, proxy hops, BD privada, cuentas sintéticas y mínimo privilegio. Registrar solo PASS/FAIL, no valores.
