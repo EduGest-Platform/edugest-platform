@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import { dataSourceFor } from '../../shared/api/config'
 import { LanguageContext } from '../components/AppearanceControls'
 import { canOpen, HONEST_WITHOUT_SERVER, menuFor, ROLES } from '../config'
 import type { Role } from '../types'
+import { ApplicantStatusPage } from '../components/ApplicantStatusPage'
 import { PersonalHome } from '../views/api/ApiHome'
 import { PendingVotes } from '../views/api/ObservationsPanel'
 
@@ -20,10 +21,22 @@ describe('a signed-in person only sees what is theirs', () => {
     }
   })
 
+  it('leaves «Eventos» out of every server menu until the API lists events, and keeps it locally', () => {
+    for (const role of roles) expect(menuFor(role, true), role).not.toContain('eventos')
+    expect(menuFor('docente', false)).toContain('eventos')
+  })
+
   it('does not let a local demo view be opened by drill-down either', () => {
     expect(canOpen('docente', 'ficha', true)).toBe(false)
     expect(canOpen('docente', 'ficha', false)).toBe(true)
-    expect(canOpen('coder', 'calendario', true)).toBe(false)
+  })
+
+  it('routes Calendar to the server screen for every authenticated role', () => {
+    for (const role of roles) {
+      expect(canOpen(role, 'calendario', true), role).toBe(true)
+      expect(dataSourceFor('calendario', true, role), role).toBe('api')
+      expect(dataSourceFor('calendario', false, role), role).toBe('local')
+    }
   })
 
   it('greets the account on screen and shows none of the local demo figures', () => {
@@ -38,6 +51,24 @@ describe('a signed-in person only sees what is theirs', () => {
     expect(html).toContain('Mi progreso')
     expect(html).not.toContain('Alma Vega')
     expect(html).not.toContain('Asistencia registrada')
+  })
+})
+
+describe('applicant calendar', () => {
+  const appearance = { language: 'es', theme: 'light', setLanguage: () => {}, setTheme: () => {} } as const
+  const render = (signedIn: boolean) => renderToStaticMarkup(
+    <ApplicantStatusPage appearance={appearance} signedIn={signedIn} onApply={() => {}} onSignOut={() => {}} />,
+  )
+
+  it('offers the unavailable calendar in the signed-in status page only', () => {
+    expect(render(true)).toContain('>Calendario</summary>')
+    expect(render(true)).toContain('El calendario aún no está disponible para tu perfil.')
+    vi.stubGlobal('window', { location: { hash: '' } })
+    try {
+      expect(render(false)).not.toContain('Calendario')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

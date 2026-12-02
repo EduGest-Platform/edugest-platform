@@ -3,6 +3,11 @@
     "schemas": {
       "AcademicCohortOut": {
         "properties": {
+          "can_manage_zoom": {
+            "default": false,
+            "title": "Can Manage Zoom",
+            "type": "boolean"
+          },
           "can_record_attendance": {
             "title": "Can Record Attendance",
             "type": "boolean"
@@ -2003,6 +2008,41 @@
           "due_at"
         ],
         "title": "AssignmentWrite",
+        "type": "object"
+      },
+      "AttendanceSlot": {
+        "properties": {
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "session_date": {
+            "format": "date",
+            "title": "Session Date",
+            "type": "string"
+          },
+          "shift": {
+            "enum": [
+              "manana",
+              "tarde",
+              "completa"
+            ],
+            "title": "Shift",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_date",
+          "shift",
+          "held"
+        ],
+        "title": "AttendanceSlot",
         "type": "object"
       },
       "AttendanceSummary": {
@@ -15941,6 +15981,84 @@
         "summary": "Crear una actividad con plazo en una cohorte",
         "tags": [
           "submissions"
+        ]
+      }
+    },
+    "/api/v1/cohorts/{cohort_id}/attendance-agenda": {
+      "get": {
+        "operationId": "list_agenda_api_v1_cohorts__cohort_id__attendance_agenda_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttendanceSlot"
+                  },
+                  "title": "Response List Agenda Api V1 Cohorts  Cohort Id  Attendance Agenda Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sin permiso sobre la cohorte"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sesiones del calendario de una cohorte, sin registros por matrícula",
+        "tags": [
+          "attendance"
         ]
       }
     },
