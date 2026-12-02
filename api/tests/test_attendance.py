@@ -69,6 +69,29 @@ def summary(client, headers, enrollment_id, cohort=COHORT):
 # ---------- Sessions ----------
 
 
+def test_agenda_returns_bounded_slots_without_learner_records(client, teacher, db):
+    slot = new_session(client, teacher, offset=-2, shift="manana")
+    assert put(client, teacher, slot["id"], enrollment_of(db), PRESENT).status_code == 200
+    new_session(client, teacher, offset=-3)
+    path = f"/api/v1/cohorts/{COHORT}/attendance-agenda"
+    params = {"date_from": day(-2), "date_to": day(-2)}
+    expected = [{key: slot[key] for key in ("id", "session_date", "shift", "held")}]
+    for headers in (teacher, login(client, COORD)):
+        response = client.get(path, headers=headers, params=params)
+        assert response.status_code == 200 and response.json() == expected
+    assert client.get(path, params=params).status_code == 401
+    assert client.get(path, headers=login(client, CODER), params=params).status_code == 403
+    assert client.get(path, headers=teacher, params={"date_from": day(-43), "date_to": day(0)}).status_code == 422
+    assert client.get(path, headers=teacher, params={"date_from": day(-1), "date_to": day(-2)}).status_code == 422
+
+    teacher_id = db.scalar(select(User.id).where(User.email == DOCENTE))
+    for assignment in db.scalars(select(RoleAssignment).where(RoleAssignment.user_id == teacher_id)):
+        if assignment.scope_id != COHORT:
+            assignment.revoked_at = utcnow()
+    db.commit()
+    assert client.get(f"/api/v1/cohorts/{OTHER}/attendance-agenda", headers=teacher, params=params).status_code == 403
+
+
 def test_shift_sets_the_weight_full_day_1_half_day_half(client, teacher):
     assert new_session(client, teacher, shift="completa")["duration_fraction"] == 1
     assert new_session(client, teacher, offset=-2, shift="manana")["duration_fraction"] == 0.5
