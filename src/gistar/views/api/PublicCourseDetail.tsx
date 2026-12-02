@@ -30,7 +30,7 @@ export function PublicCourseDetail({ state, onBack, onRetry, onApply }: {
       </dl>
       <p className="my-4 text-sm">{state.data.admission_state === 'abierta' ? t('Inscripción abierta. Enviar una solicitud no garantiza una plaza.', 'Applications are open. Applying does not guarantee a place.') : t('Inscripción cerrada. Puedes consultar otras formaciones en el catálogo.', 'Applications are closed. Browse the catalogue for other courses.')}</p>
       {state.data.admission_state === 'abierta' && <Button onClick={() => onApply(state.data)}>{t('Solicitar plaza', 'Apply for a place')}</Button>}
-      <p className="mt-4 text-xs text-muted">{t('Datos sintéticos del servidor. Requisitos y contenidos adicionales pendientes de publicación; no se deducen de esta ficha.', 'Synthetic server data. Course requirements and additional content have yet to be published.')}</p>
+      <p className="mt-4 text-xs text-muted">{t('Los requisitos y el temario detallado se publicarán más adelante.', 'Requirements and the detailed syllabus will be published later.')}</p>
     </Card>}
   </section>
 }

@@ -2,12 +2,13 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Info, TriangleAlert } from 'lucide-react'
 import { humanize } from './config'
 
-export function PageTitle({ title, sub, eyebrow }: { title: string; sub: string; eyebrow?: string }) {
+/** Page heading. Leave `sub` out when the title already says what the page is for. */
+export function PageTitle({ title, sub, eyebrow }: { title: string; sub?: string; eyebrow?: string }) {
   return (
     <header className="mb-7">
       {eyebrow && <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-positive">{eyebrow}</p>}
       <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{title}</h1>
-      <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{sub}</p>
+      {sub && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{sub}</p>}
     </header>
   )
 }

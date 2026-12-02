@@ -163,7 +163,7 @@ export function ServerSelection({
       setNotice(
         result.response.status === 202
           ? "Voto registrado; la decisión sigue pendiente de acuerdo humano."
-          : "Decisión aplicada por el servidor.",
+          : "Decisión registrada.",
       )
       setReason("")
       setConfirmed(false)

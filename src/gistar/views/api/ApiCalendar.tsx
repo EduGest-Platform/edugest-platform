@@ -111,7 +111,7 @@ function AttendanceCalendar() {
   const [selected, setSelected] = useState('')
   const cohort = cohorts.find(item => item.id === selected) ?? cohorts[0]
   return <div className="grid gap-4">
-    <PageTitle title={t('Calendario', 'Calendar')} sub={t('Sesiones de asistencia de tus cohortes.', 'Attendance sessions for your cohorts.')} />
+    <PageTitle title={t('Calendario', 'Calendar')} />
     {loading && <Notice live="polite">{t('Cargando cohortes…', 'Loading cohorts…')}</Notice>}
     {error && <Notice tone="warning" live="assertive">{error} <Button size="sm" onClick={retry}>{t('Reintentar', 'Retry')}</Button></Notice>}
     {!loading && !error && !cohort && <Notice>{t('No hay cohortes académicas autorizadas.', 'You do not have access to any academic cohorts.')}</Notice>}

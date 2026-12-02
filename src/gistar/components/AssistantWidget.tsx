@@ -147,7 +147,7 @@ export function AssistantWidget({ role }: { role: Role }) {
             </button>
           </header>
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs">
-            <span>Tu ámbito autorizado</span>
+            <span>Tus cohortes</span>
             <button type="button" onClick={() => clear(true)} className="font-semibold text-blue hover:underline">Limpiar conversación</button>
           </div>
           <div className="shrink-0 border-b border-line px-4 py-2">
@@ -159,7 +159,7 @@ export function AssistantWidget({ role }: { role: Role }) {
               {cohorts.map(item => <option key={item.id} value={item.id}>{item.nombre} · {item.id}</option>)}
             </select>
             {cohortStatus === 'loading' && <p role="status" className="mt-1 text-xs text-muted">Cargando cohortes…</p>}
-            {cohortStatus === 'error' && <p role="status" className="mt-1 text-xs text-muted">No se pudo cargar la lista. Puedes consultar tu ámbito autorizado. <button type="button" disabled={!!waiting} onClick={() => setCohortAttempt(n => n + 1)} className="font-semibold text-blue underline disabled:opacity-40">Reintentar carga</button></p>}
+            {cohortStatus === 'error' && <p role="status" className="mt-1 text-xs text-muted">No se pudo cargar la lista de cohortes. Puedes preguntar igualmente. <button type="button" disabled={!!waiting} onClick={() => setCohortAttempt(n => n + 1)} className="font-semibold text-blue underline disabled:opacity-40">Reintentar carga</button></p>}
           </div>
           <div role="log" aria-label="Conversación del asistente" aria-live="polite" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-canvas p-4">
             <p className="mr-6 rounded-2xl rounded-tl-sm border border-line bg-white p-3 text-sm">¡Hola! Pregúntame lo que necesites sobre los documentos de tu formación. Te responderé con mis palabras y siempre con la fuente.</p>

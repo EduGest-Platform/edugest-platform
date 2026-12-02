@@ -41,7 +41,7 @@ export function TeacherDepartures({ cohortId, onBlockedChange }: {
     </Field>}
     {person && <AdmissionDeparture key={person.enrollment_id} enrollmentId={person.enrollment_id}
       label={`${person.display_name} · ${cohortId}`} onBlockedChange={setBlocked} onRecorded={() => {
-        setNotice('Salida confirmada. La plaza y el historial se gestionan en el servidor; nadie de la lista de espera se promueve automáticamente.')
+        setNotice('Salida confirmada. La plaza queda libre y nadie de la lista de espera entra automáticamente.')
       }} />}
   </Card>
 }

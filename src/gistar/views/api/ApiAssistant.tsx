@@ -244,7 +244,7 @@ export function ApiAssistant() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <PageTitle title="Asistente EduGest" sub="Consulta la documentación del curso y los registros de tu ámbito." />
+      <PageTitle title="Asistente EduGest" sub="Responde con citas a la documentación del curso." />
       <section aria-label="Chat de EduGest" className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
           <h2 className="font-semibold text-heading">Conversación</h2>
