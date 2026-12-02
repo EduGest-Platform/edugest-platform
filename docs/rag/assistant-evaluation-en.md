@@ -98,7 +98,7 @@ This evaluation measures the assistant. The project's other AI pieces have their
 - The feedback draft is a **template built from the rubric, the tests and the submission state, with no generative AI**, and it is **never published without the teacher's approval**. It never uses the submitted content or attendance data.
 - Can be said: "a person always approves the feedback". Must not be said: "the AI grades the work".
 
-**Dropout model and its model card (KAN-180, KAN-189).** Documentation: `ml/README.md`.
+**Dropout model and its model card (KAN-180, KAN-189).** [Bilingual model card for the synthetic baseline](../reports/KAN-210-dropout-model-card.md) · [Reproduction steps](../../ml/README.md#kan-180--kan-189--offline-scoring-and-model-card--scoring-offline-y-ficha).
 
 - The model card (ES/EN) is generated with `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, from the real metrics and hashes of the training run on synthetic data.
 - It is decision support: it abstains when data is missing, its signals are not causes, and a low risk does not prove there is no risk. It never decides about a person.
