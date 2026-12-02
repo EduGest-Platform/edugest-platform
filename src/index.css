@@ -82,6 +82,15 @@
     outline: 3px solid #4f38e0;
     outline-offset: 2px;
   }
+  /*
+   * Headings get focus from code when a screen opens (tabindex="-1"), so screen readers announce it.
+   * They cannot be reached with Tab, so the ring only looked like a broken box (Safari draws it on mobile).
+   * Other elements keep their focus indicator, including form feedback focused from code.
+   */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus,
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
   /* The sidebar is navy: the blue ring is only 1.99:1 there, so use lilac (9.1:1). */
   aside :focus-visible {
     outline-color: #d2caff;
