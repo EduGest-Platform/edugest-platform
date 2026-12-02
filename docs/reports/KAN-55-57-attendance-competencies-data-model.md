@@ -2,6 +2,8 @@
 
 **EN summary:** PostgreSQL tables, API and tests for attendance (KAN-55, PF2-EDU-02) and versioned competency trees with level 1–3 assessments (KAN-57, PF2-EDU-04). Backend only; the UI wiring is PF2-EDU-02-T03 / PF2-EDU-04-T03 (Anas). Synthetic data only.
 
+El recorrido docente del historial y su evidencia de navegador se documentan en el incremento F3. / The F3 increment documents the teacher history flow and its browser coverage. [Historial de asistencia / Attendance revision history](../incrementos/F3-attendance-revision-history.md)
+
 ## Fuentes revisadas antes de diseñar
 
 | Fuente | Qué fija |

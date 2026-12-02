@@ -1,4 +1,4 @@
-/** KAN-284 UI transport regression with synthetic browser responses, NOT a database/RBAC certification. */
+/** KAN-284 / KAN-55 UI transport regressions with synthetic browser responses. */
 import { check, finish, newBrowser } from './cdp.mjs'
 
 const web = new URL(process.env.WEB_URL ?? 'http://localhost:8898/')
@@ -12,7 +12,7 @@ await page.initScript(`(() => {
   sessionStorage.setItem('gistar-api-token', 'synthetic-ui-fixture')
   window.confirm = () => true
   const original = window.fetch.bind(window)
-  const fixture = window.academicFixture = { assignments: [], creates: 0, reviews: [], withdrawals: 0, departure: null, reviewed: false }
+  const fixture = window.academicFixture = { assignments: [], creates: 0, reviews: [], withdrawals: 0, departure: null, reviewed: false, historyReads: 0 }
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   window.fetch = async (input, init) => {
     const request = new Request(input, init)
@@ -22,6 +22,22 @@ await page.initScript(`(() => {
     if (path === '/api/v1/auth/me') return json({ id:'synthetic-teacher', display_name:'Docente sintético', email:'teacher@example.test', person_id:null,
       roles:[{role:'docente',scope_type:'cohort',scope_id:'COH-IA'}],enrollments:[],application_ids:[] })
     if (path === '/api/v1/cohorts') return json([{id:'COH-IA',nombre:'Cohorte sintética',program_id:'IA',inicio:'2026-11-01',fin:'2027-07-01',timezone:'Europe/Madrid',can_record_attendance:true}])
+    if (path.endsWith('/attendance-summary')) return json({rule:'Asistencia por jornada',cohort_totals:{suppressed:true},items:[
+      {enrollment_id:'synthetic-enrollment',attended_days:0,late_days:0,justified_absence_days:1,unjustified_absence_days:0,unrecorded_days:0,attendance_rate:0},
+      {enrollment_id:'synthetic-unrecorded',attended_days:0,late_days:0,justified_absence_days:0,unjustified_absence_days:0,unrecorded_days:1,attendance_rate:null},
+    ]})
+    if (path.endsWith('/attendance-sessions')) return json({items:[{
+      id:'synthetic-session', session_date:'2026-12-01', shift:'completa', duration_fraction:1, held:true,
+      records:[{id:'synthetic-record',enrollment_id:'synthetic-enrollment',status:'ausente',justification:'justificada',version:2}],
+    }]})
+    if (path === '/api/v1/attendance-records/synthetic-record/revisions' && method === 'GET') {
+      fixture.historyReads++
+      if (!fixture.historyAvailable) throw new TypeError('Synthetic history connection failure')
+      return json({record_id:'synthetic-record',items:[
+        {version:1,status:'presente',modality:'online',changed_at:'2026-12-01T22:30:00Z',changed_by:'Docente inicial'},
+        {version:2,status:'ausente',justification:'justificada',changed_at:'2026-12-01T23:30:00Z',changed_by:'Docente revisor',reason:'Corrección sintética registrada'},
+      ]})
+    }
     if (path.endsWith('/competency-roster')) {
       fixture.rosterPending ??= new Promise(resolve => { fixture.releaseRoster = resolve })
       await fixture.rosterPending
@@ -105,6 +121,51 @@ try {
   requireCheck('Lost departure response keeps the original reason locked', await page.waitText('No se confirmó el resultado.') && await page.ev("document.querySelector('#departure-reason').disabled"))
   await page.click('Recuperar el resultado')
   requireCheck('Retry displays the existing departure receipt', await page.waitText('Salida confirmada: Baja voluntaria.') && await page.ev("academicFixture.withdrawals === 2 && academicFixture.departure.reason === 'Salida voluntaria sintética'"))
+
+  requireCheck('Teacher opens the attendance editor', await page.nav('Asistencia') && await page.waitFor(
+    "!!document.querySelector('#attendance-session option[value=synthetic-session]')",
+  ))
+  requireCheck('Attendance history requires an existing record selection', await page.ev(
+    "![...document.querySelectorAll('summary')].some(item => item.textContent === 'Historial de asistencia') && academicFixture.historyReads === 0",
+  ))
+  requireCheck('Teacher selects an attendance record', await page.set('#attendance-session', 'synthetic-session') &&
+    await page.set('#attendance-enrollment', 'synthetic-enrollment') &&
+    await page.waitText('Historial de asistencia') &&
+    await page.waitFor("document.querySelector('#attendance-reason')?.required"))
+  requireCheck('History stays idle while collapsed', await page.ev('academicFixture.historyReads === 0'))
+  requireCheck('Teacher can enter a correction draft', await page.set('#attendance-reason', 'Borrador sintético'))
+  requireCheck('Teacher opens the history disclosure', await page.ev(`(() => {
+    const summary = [...document.querySelectorAll('summary')].find(item => item.textContent === 'Historial de asistencia')
+    summary?.click()
+    return summary?.parentElement.open === true
+  })()`))
+  requireCheck('History failure offers a retry without clearing the draft', await page.waitText('Reintentar historial') &&
+    await page.ev("academicFixture.historyReads > 0 && document.querySelector('#attendance-reason').value === 'Borrador sintético'"))
+  await page.ev('academicFixture.historyReadsBeforeRetry = academicFixture.historyReads; academicFixture.historyAvailable = true')
+  requireCheck('Retry loads the initial version and the correction in cohort time', await page.click('Reintentar historial') &&
+    await page.waitFor(`(() => {
+      const history = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'Historial de asistencia')
+      const rows = history?.querySelectorAll('tbody tr')
+      return academicFixture.historyReads > academicFixture.historyReadsBeforeRetry && rows?.length === 2 &&
+        rows[0].textContent.includes('Presente') && rows[0].textContent.includes('Docente inicial') &&
+        rows[1].textContent.includes('Justificada') && rows[1].textContent.includes('Docente revisor') &&
+        rows[1].textContent.includes('Corrección sintética registrada') &&
+        document.querySelector('#attendance-reason').value === 'Borrador sintético'
+    })()`))
+  requireCheck('Revision timestamps keep the correct cohort date across midnight', await page.ev(`(() => {
+    const history = [...document.querySelectorAll('details')].find(item => item.querySelector('summary')?.textContent === 'Historial de asistencia')
+    const times = history?.querySelectorAll('tbody time')
+    return times?.length === 2 &&
+      times[0].textContent === '1/12/26, 23:30' &&
+      times[1].textContent === '2/12/26, 0:30'
+  })()`))
+  requireCheck('Selecting an unrecorded enrollment hides the previous history', await page.set('#attendance-enrollment', 'synthetic-unrecorded') &&
+    await page.waitFor(`(() => {
+      const reason = document.querySelector('#attendance-reason')
+      return reason?.required === false && reason.value === '' &&
+        ![...document.querySelectorAll('summary')].some(item => item.textContent === 'Historial de asistencia') &&
+        !document.body.innerText.includes('Corrección sintética registrada')
+    })()`))
 } catch (error) {
   check('Academic operations journey',false,error.message)
   console.log((await page.text())?.slice(0, 1000))
