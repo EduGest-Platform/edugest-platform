@@ -16,15 +16,15 @@ export function PublicAccessNavigation({ view, onNavigate, language = 'es' }: {
   onNavigate: (view: PublicAccessView) => void
 }) {
   return (
-    <nav lang={language} aria-label={language === 'en' ? 'Public access' : 'Acceso público'} className="flex flex-wrap gap-2">
+    <nav lang={language} aria-label={language === 'en' ? 'Public access' : 'Acceso público'} className="flex flex-wrap gap-1">
       {accessViews.map(({ id, es, en }) => (
         <button
           key={id}
           type="button"
           aria-current={view === id ? 'page' : undefined}
           onClick={() => onNavigate(id)}
-          className={`min-h-10 rounded-lg border px-3 text-sm font-semibold transition-colors ${
-            view === id ? 'border-blue bg-action-primary text-action-solid-text' : 'border-control-line bg-white text-heading hover:bg-mist'
+          className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors ${
+            view === id ? 'bg-action-primary text-action-solid-text' : 'text-heading hover:bg-mist'
           }`}
         >
           {language === 'en' ? en : es}

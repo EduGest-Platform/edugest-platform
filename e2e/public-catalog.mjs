@@ -39,6 +39,10 @@ try {
   await page.goto(web)
   requireCheck('API login entry remains available', await page.waitText('Iniciar sesión'))
   requireCheck('Public welcome introduces the catalogue', await page.waitText('Encuentra tu próxima formación'))
+  // The navigation bar reads left to right: public menu, then language and night mode.
+  for (let step = 0; step < 8 && !(await page.ev(`document.activeElement?.textContent.trim() === 'Iniciar sesión'`)); step++) {
+    await page.tab()
+  }
   for (const label of ['ES', 'EN', 'Modo noche']) {
     await page.tab()
     requireCheck(`Keyboard reaches the ${label} appearance control`, await page.ev(`(() => {
@@ -47,7 +51,7 @@ try {
         && (control.getAttribute('aria-label') ?? control.textContent.trim()) === ${JSON.stringify(label)} && control.matches(':focus-visible')
     })()`))
   }
-  // The public menu sits in the header, before the landing page's main action: tab through it.
+  // After the navigation bar comes the landing page's main action.
   let reachedCatalogue = false
   for (let step = 0; step < 8 && !reachedCatalogue; step++) {
     await page.tab()
