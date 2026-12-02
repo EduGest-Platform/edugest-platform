@@ -158,7 +158,7 @@ flowchart TD
 
 | Fuente / Reference | Contenido / Contents |
 | --- | --- |
-| [Manual de usuario](public/user-manual.html) · [Recorrido de usuario / User journey](public/user-journey.html) | Guías visuales de la aplicación / Visual application guides |
+| [Manual de usuario](public/user-manual.html) | Guía pública de la aplicación / Public application guide |
 | [Manuales operativos por rol / Role manuals](docs/manuals/KAN-220-roles.md) | Tareas y permisos por perfil / Tasks and permissions by role |
 | [Instalación local / Local setup](docs/deploy/local-installation.md) · [Respaldo local / Local fallback](docs/deploy/KAN-212-local-fallback.md) · [Despliegue / Deployment](docs/deploy/README.md) | Preparación del entorno, recuperación local y plan de despliegue / Environment setup, local recovery and deployment plan |
 | [Diagnóstico / Assessment](docs/00-diagnostico.md) · [Análisis GAP / Gap analysis](docs/01-gap-to-be.md) · [Pruebas y riesgos / Testing and risks](docs/03-plan-equipo-pruebas-riesgos.md) | Estado inicial, brechas y criterios de calidad / Baseline, gaps and quality criteria |

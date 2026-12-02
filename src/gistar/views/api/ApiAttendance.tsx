@@ -11,6 +11,7 @@ import {
 } from "../../ui"
 import { useAcademicCohorts, type AcademicCohort } from "./ApiCohorts"
 import { ZoomMeeting } from "./ZoomMeeting"
+import { AttendanceHistory } from "./AttendanceHistory"
 import { attendanceDraft } from './attendanceDraft'
 
 export function AttendanceTotals({
@@ -392,6 +393,10 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
               Guardar asistencia
             </Button>
           </form>
+          {selectedRecord && (
+            <AttendanceHistory key={`${selectedRecord.id}:${selectedRecord.version}`}
+              recordId={selectedRecord.id} timezone={cohort.timezone} />
+          )}
         </div>
       )}
     </Card>

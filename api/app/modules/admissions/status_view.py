@@ -24,6 +24,7 @@ from app.modules.admissions.models import Application, ApplicationStatusLink
 from app.modules.admissions.schemas import ApplicationStatusOut, StatusLinkRequest, StatusLinkRequested, StatusStep
 from app.modules.catalog.models import Call
 from app.modules.selection.acceptance import place_state
+from app.modules.selection.external_message import external_communication
 from app.modules.identity.models import Person
 
 LINK_HOURS = 24
@@ -39,24 +40,19 @@ STEPS = (
     ("decision", "Decisión del equipo", ("admitida", "lista_espera", "no_admitida", "retirada")),
 )
 
-# Fixed public wording per stage. The three outcomes repeat the KAN-175 catalogue; once #346 is merged this module
-# should read them from selection/external_message.py instead of keeping a copy.
+# Non-outcome stages have their own status wording. Applied outcomes use the selection catalogue.
 MESSAGES = {
     "enviada": "Hemos recibido tu solicitud. El equipo revisará tus datos y los requisitos del curso.",
     "requisitos_en_revision": "El equipo está revisando los requisitos del curso. Si necesitamos algo, te escribiremos.",
     "convocada": "Te hemos convocado a la jornada de selección. Revisa tu correo para ver la fecha.",
     "evaluacion_en_curso": "El equipo está valorando tu jornada y tu entrevista.",
     "pendiente_decision_humana": "Tu solicitud está pendiente de la decisión del equipo de selección.",
-    "admitida": "Tu candidatura ha sido admitida. La Fundación te dará los siguientes pasos de la matrícula.",
-    "lista_espera": "Tu candidatura está en lista de espera. Una persona del equipo decidirá si se libera una plaza; no hay adjudicación automática.",
-    "no_admitida": "Tu candidatura no continúa en esta convocatoria. La decisión la ha tomado de forma conjunta el equipo humano de selección.",
     "retirada": "Esta solicitud ya no está activa.",
 }
 # KAN-49: an admitted person confirms the place before the enrollment exists.
 PENDING_ACCEPTANCE = ("Tu candidatura ha sido admitida. Confirma tu plaza con el equipo de admisión de la Fundación; "
                       "después te darán los siguientes pasos de la matrícula.")
 PLACE_ACCEPTED = "Plaza aceptada. La Fundación te dará los siguientes pasos de la matrícula."
-SUPPORT = "Si quieres orientación sobre otras opciones de formación o sobre tu situación, escribe al equipo de admisión de la Fundación."
 
 # In memory, like the login throttle: the demo runs one API process (see api/README.md for several instances).
 _requests: dict[str, deque[float]] = defaultdict(deque)
@@ -146,19 +142,19 @@ def steps_for(stage: str) -> list[StatusStep]:
     ]
 
 
-def public_message(db: Session, application: Application) -> str:
-    place = place_state(db, application)
-    if place == "pendiente_aceptacion":
-        return PENDING_ACCEPTANCE
-    if place == "aceptada":
-        return PLACE_ACCEPTED
-    return MESSAGES[application.stage]
-
-
 def status_view(db: Session, application: Application) -> ApplicationStatusOut:
     call = db.get(Call, application.call_id)
+    communication = external_communication(application.stage)
+    place = place_state(db, application)
+    if place == "pendiente_aceptacion":
+        message = PENDING_ACCEPTANCE
+    elif place == "aceptada":
+        message = PLACE_ACCEPTED
+    else:
+        message = communication.message if communication else MESSAGES[application.stage]
     return ApplicationStatusOut(
         codigo=application.codigo, curso=call.nombre, enviada_at=application.created_at, actualizada_at=application.updated_at,
-        etapa=application.stage, pasos=steps_for(application.stage), mensaje=public_message(db, application),
-        apoyo=SUPPORT if application.stage == "no_admitida" else None, prueba_nivel=knowledge_result(db, application.id),
+        etapa=application.stage, pasos=steps_for(application.stage), mensaje=message,
+        apoyo=communication.support_recommendation if communication else None,
+        prueba_nivel=knowledge_result(db, application.id),
     )

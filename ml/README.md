@@ -10,7 +10,15 @@ EN: tracking/registry URIs are explicitly local SQLite; artifact/model sources u
 
 ES: tras train/evaluate, ejecutar `python -m ml.dropout.score --artifacts ml/artifacts/demo` y `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`. Genera scores sintéticos con abstención y ficha ES/EN desde los hashes/métricas reales del ensayo. La población activa es metadata conocida al corte, no una feature ni una lectura del estado final. Se abstiene con contexto desconocido/inactivo, menos de 3 días equivalentes, asistencia desconocida >.5 o sin umbral de validación. Son límites técnicos propuestos, no una política PO aceptada. Las señales son valores observados, no atribuciones causales; un score bajo no demuestra ausencia de riesgo.
 
-EN: commands above write local `scores.json` and `model-card.md`, bound to dataset/model/evaluation hashes. Only synthetic test-period fixtures are scored; no API, risk-alert table, cohort authorization adapter or real learner scoring is implemented. The UI/backend integration part of KAN-180 is blocked on EDU-02 and risk contracts. All outputs retain synthetic-only/human-review/not-validated flags. No server, role grant, automatic intervention or model promotion. The JSON prototype is not a production model. The generated card records seed, environment, target proposal, observed results/coverage, missingness location and responsible reviewers; no approval is fabricated.
+EN: commands above write local `scores.json` and `model-card.md`, bound to dataset/model/evaluation hashes. Only synthetic test-period fixtures are scored. The optional KAN-66 import below maps those results to synthetic demo enrollments; there is no real learner scoring. All outputs retain synthetic-only/human-review/not-validated flags. No server, role grant, automatic intervention or model promotion. The JSON prototype is not a production model. The generated card records seed, environment, target proposal, observed results/coverage, missingness location and responsible reviewers; no approval is fabricated.
+
+## KAN-65 — señales de entregas en el modelo sintético
+
+El modelo sintético v2 incorpora dos fracciones sobre actividades publicadas con plazo vencido en los últimos 14 días: primer envío conocido después del plazo y ausencia de un envío conocido al corte. Las publicaciones futuras y los envíos registrados después del corte quedan fuera. Sin actividades elegibles, ambas fracciones quedan sin dato. Regenera los artefactos para comparar v2 con otros ensayos.
+
+La salida conserva el instante UTC en `cutoff_at` y expone la fecha UTC en `cutoff` para el importador de [#369](https://github.com/EduGest-Platform/edugest-platform/pull/369). En la demo, prepara un lote con las observaciones que quieras revisar y asigna explícitamente sus identificadores sintéticos a matrículas sintéticas activas. La visibilidad y el acceso a la revisión desde Analítica del grupo corresponden a [#371](https://github.com/EduGest-Platform/edugest-platform/pull/371).
+
+La revisión de datos y ética de Elizabeth, la aceptación del umbral experimental y la validación funcional de KAN-187 quedan pendientes de sus responsables.
 
 ## KAN-179 / KAN-198 — evaluation / evaluación
 

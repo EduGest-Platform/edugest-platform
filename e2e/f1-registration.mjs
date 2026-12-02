@@ -82,6 +82,10 @@ try {
   await checkTabOrder(staff, '#application-call', '#application-stage')
 
   await applicant.goto(web)
+  requireCheck('Public registration navigation is ready', await waitFor(applicant, `
+    [...document.querySelectorAll('nav[aria-label="Acceso público"] button')]
+      .some(button => button.textContent.trim() === 'Quiero inscribirme' && !button.disabled)
+  `))
   await applicant.blockUrls(['*/api/v1/calls*'])
   requireCheck('Public registration available', await applicant.click('Quiero inscribirme'))
   requireCheck('Call catalogue reports a connection failure', await applicant.waitText('No se pudo conectar con el servidor.'))
