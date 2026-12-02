@@ -105,13 +105,14 @@ def check_blueprint(label: str, blueprint: dict, expected_environment: str) -> l
                          and str(database.get("postgresMajorVersion")) == "16",
                          "database needs ipAllowList: [] (internal network only) and PostgreSQL 16"))
     database_urls = [entry for entry in api.get("envVars", []) if entry["key"] == "DATABASE_URL"]
+    # The entrypoint converts DATABASE_URL only when GISTAR_DATABASE_URL is unset or empty.
     checks.append(_check(
         f"{label}.database-binding",
-        len(database_urls) == 1 and database_urls[0] == {
+        "GISTAR_DATABASE_URL" not in api_env and len(database_urls) == 1 and database_urls[0] == {
             "key": "DATABASE_URL",
             "fromDatabase": {"name": database["name"], "property": "connectionString"},
         },
-        "API DATABASE_URL must use the connection string of this blueprint's own database",
+        "API DATABASE_URL must use this blueprint's own database without a GISTAR_DATABASE_URL override",
     ))
 
     headers = {h["name"]: h["value"] for h in web.get("headers", []) if h.get("path") == "/*"}

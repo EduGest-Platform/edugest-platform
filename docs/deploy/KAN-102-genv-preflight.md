@@ -19,7 +19,7 @@ python scripts/ci/genv_preflight.py probe \
 
 El informe solo contiene identificadores de control, `PASS`/`FAIL` y un motivo corto: nunca valores de variables, secretos, cuerpos ni cookies. Salida: `0` sin fallos, `1` con algún `FAIL`, `2` si la entrada no se puede leer.
 
-La comprobación de secretos revisa las variables declaradas en cada servicio. La API debe enlazar `DATABASE_URL` con la cadena de conexión de la base declarada en su propio blueprint. El sondeo exige un único `max-age` numérico y positivo en la cabecera HSTS.
+La comprobación de secretos revisa las variables declaradas en cada servicio. La API debe enlazar `DATABASE_URL` con la cadena de conexión de la base declarada en su propio blueprint. El blueprint debe omitir `GISTAR_DATABASE_URL`, que tiene prioridad en el arranque. El sondeo exige un único `max-age` numérico y positivo en la cabecera HSTS.
 
 **Límites explícitos.** Un resultado `PASS` automatizado **no abre G-ENV**: el informe siempre declara `overall_status: G_ENV_NOT_OPENED` y lista como `MANUAL_PENDING` los controles que solo puede acreditar una persona (secretos distintos y rotados, CORS exacto, datos sintéticos, smoke RBAC 401/403/404 y aceptación de retención por Producto). La comprobación estática lee el repositorio, no la configuración efectiva del panel de Render. El sondeo no sustituye la revisión de la CSP efectiva del proveedor ni las pruebas con cuentas sintéticas. No se ha ejecutado ningún sondeo contra staging ni producción al crear este incremento.
 
@@ -41,7 +41,7 @@ La comprobación de secretos revisa las variables declaradas en cada servicio. L
 
 The report holds only control ids, `PASS`/`FAIL` and a short reason: never variable values, secrets, bodies or cookies. Exit codes: `0` no failures, `1` at least one `FAIL`, `2` unreadable input.
 
-The secret check covers variables declared in every service. The API must bind `DATABASE_URL` to the connection string of its own blueprint database. The probe requires exactly one positive numeric `max-age` in the HSTS header.
+The secret check covers variables declared in every service. The API must bind `DATABASE_URL` to the connection string of its own blueprint database. The blueprint must omit `GISTAR_DATABASE_URL`, which takes precedence at startup. The probe requires exactly one positive numeric `max-age` in the HSTS header.
 
 **Explicit limits.** An automated `PASS` **does not open G-ENV**: the report always states `overall_status: G_ENV_NOT_OPENED` and lists as `MANUAL_PENDING` the controls only a person can attest (distinct rotated secrets, exact CORS, synthetic data, 401/403/404 RBAC smoke, Product's retention acceptance). The static mode reads the repository, not the effective Render dashboard configuration. The probe does not replace inspecting the provider's effective CSP or synthetic-account tests. No probe was run against staging or production when this increment was created.
 

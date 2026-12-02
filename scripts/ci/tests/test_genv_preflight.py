@@ -99,6 +99,17 @@ class StaticChecks(unittest.TestCase):
         ))
         self.assertIn("production.database-binding", failures)
 
+    def test_api_database_override_is_rejected_even_with_a_valid_render_binding(self):
+        for override in (
+            {"fromDatabase": {"name": PRODUCTION["databases"][0]["name"], "property": "connectionString"}},
+            {"sync": False},
+        ):
+            with self.subTest(override=override):
+                failures = self.mutate_staging(lambda b: MODULE._api_service(b)["envVars"].append(
+                    {"key": "GISTAR_DATABASE_URL", **override}
+                ))
+                self.assertIn("staging.database-binding", failures)
+
     def test_missing_web_header_is_rejected(self):
         def change(blueprint):
             web = MODULE._web_service(blueprint)
