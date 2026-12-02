@@ -2,7 +2,7 @@
 
 `POST /api/v1/assistant/ask` (and its live version, `/ask/stream`) answers questions about the course documents. With the AI on, Gemini **writes** the answer **only from the retrieved passages** and cites every fact; without AI, it returns the **literal passage** with its citation. When there is no source, it says so explicitly and who to ask. It is designed not to make things up: the model only receives those passages and the server discards badly cited answers. This is a safeguard, not a guarantee: the evaluation on synthetic data recorded one wrong answer in the held-out bank (h05). Synthetic data only (ADR-0005).
 
-Evaluation, attacks and measured limits: `docs/rag/assistant-evaluation-en.md`.
+[Evaluation, adversarial cases and measured limits](assistant-evaluation-en.md). The [synthetic dropout baseline model card](../reports/KAN-210-dropout-model-card.md) documents the separate offline experiment.
 
 ## Contract
 

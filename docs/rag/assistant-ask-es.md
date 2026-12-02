@@ -2,7 +2,7 @@
 
 `POST /api/v1/assistant/ask` (y su versión en directo, `/ask/stream`) responde preguntas sobre la documentación del curso. Con la IA activada, Gemini **redacta** la respuesta **solo con los fragmentos recuperados** y cita cada dato; sin IA, devuelve el **fragmento literal** con su cita. Si no hay fuente, dice explícitamente que **no consta** y a quién preguntar. Está diseñado para no inventar: el modelo solo recibe esos fragmentos y el servidor descarta las respuestas mal citadas. Es una protección, no una garantía: la evaluación con datos sintéticos registró una respuesta equivocada en el banco de reserva (h05). Solo datos sintéticos (ADR-0005).
 
-Evaluación, ataques y límites medidos: `docs/rag/assistant-evaluation-es.md`.
+[Evaluación, casos adversariales y límites medidos](assistant-evaluation-es.md). La [ficha del modelo sintético de abandono](../reports/KAN-210-dropout-model-card.md) documenta el experimento offline independiente.
 
 ## Contrato
 
