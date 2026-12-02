@@ -209,7 +209,12 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                   <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>{en ? 'Staff' : 'Personal'}</Button>
                 )}
                 {allowedRoles && (
-                  <Button variant="ghost" onClick={() => { if (canLeave()) void session.logout() }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
+                  <Button variant="ghost" onClick={() => {
+                    if (!canLeave()) return
+                    // Back to the sign-in, not the landing: whoever signs out is most likely signing in again.
+                    void session.logout()
+                    goToPublicAccess({ view: 'login' })
+                  }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
                     <LogOut className="size-4" aria-hidden />
                     <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
                   </Button>

@@ -1,8 +1,11 @@
+// Public area: a landing page, then one entry per need, so applying, following an application and signing in are
+// separate paths. «Iniciar sesión» asks first whether you are on the team or a student.
 const accessViews = [
-  { id: 'login', es: 'Iniciar sesión', en: 'Sign in' },
-  { id: 'inscripcion', es: 'Quiero inscribirme', en: 'Apply for a course' },
+  { id: 'inicio', es: 'Inicio', en: 'Home' },
   { id: 'catalogo', es: 'Ver formaciones', en: 'Browse courses' },
+  { id: 'inscripcion', es: 'Quiero inscribirme', en: 'Apply for a course' },
   { id: 'estado', es: 'Consultar mi solicitud', en: 'Check my application' },
+  { id: 'login', es: 'Iniciar sesión', en: 'Sign in' },
 ] as const
 
 export type PublicAccessView = (typeof accessViews)[number]['id']

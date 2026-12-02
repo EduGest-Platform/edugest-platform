@@ -47,11 +47,15 @@ try {
         && (control.getAttribute('aria-label') ?? control.textContent.trim()) === ${JSON.stringify(label)} && control.matches(':focus-visible')
     })()`))
   }
-  await page.tab()
-  requireCheck('Keyboard reaches the catalogue action with a visible focus outline', await page.ev(`(() => {
+  // The public menu sits in the header, before the landing page's main action: tab through it.
+  let reachedCatalogue = false
+  for (let step = 0; step < 8 && !reachedCatalogue; step++) {
+    await page.tab()
+    reachedCatalogue = await page.ev(`document.activeElement?.textContent.trim() === 'Explorar el catálogo'`)
+  }
+  requireCheck('Keyboard reaches the catalogue action with a visible focus outline', reachedCatalogue && await page.ev(`(() => {
     const action = document.activeElement;
-    return action?.textContent.trim() === 'Explorar el catálogo'
-      && action.matches(':focus-visible') && getComputedStyle(action).outlineStyle !== 'none'
+    return action.matches(':focus-visible') && getComputedStyle(action).outlineStyle !== 'none'
   })()`))
   await page.blockUrls(['*/api/v1/public/courses*'])
   requireCheck('Public catalogue entry is available without login', await page.click('Explorar el catálogo'))

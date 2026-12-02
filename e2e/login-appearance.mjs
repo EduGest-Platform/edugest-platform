@@ -63,7 +63,8 @@ async function checkSignOutDuringDemoSwitch() {
 try {
   await page.emulateMotion(360, 844, false)
   await page.emulateColorScheme('dark')
-  await page.goto(web.href)
+  // Sign-in is its own view of the public area; the bare address opens the landing page.
+  await page.goto(new URL('?vista=acceso', web).href)
   requireCheck('The public login exposes appearance preferences', await page.waitText('Iniciar sesión') &&
     await page.click('EN') && await page.waitText('Demo account') && await page.waitText('Password'))
   requireCheck('Public sign-in starts light even with the OS in dark mode',
