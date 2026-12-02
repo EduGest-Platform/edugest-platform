@@ -1,3 +1,5 @@
+import { ENGLISH_ATTENDANCE_RULE } from './attendanceCopy'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import {
@@ -19,32 +21,30 @@ export function AttendanceTotals({
 }: {
   summary: Schemas["AttendanceSummary"]
 }) {
+  const t = useTranslation()
   const totals = summary.cohort_totals
   return (
     <div className="grid gap-3 text-sm">
-      <p>{summary.rule}</p>
+      <p>{t(summary.rule, ENGLISH_ATTENDANCE_RULE)}</p>
       {totals.suppressed ? (
         <Notice>
-          Agregado oculto por tamaño mínimo del grupo. No equivale a cero.
+          {t("Agregado oculto por tamaño mínimo del grupo. No equivale a cero.", "Totals are hidden because the group is too small. This does not mean zero.")}
         </Notice>
       ) : (
         <p>
-          Asistidos: {totals.attended_days ?? "Sin dato"} · Ausencia
-          justificada: {totals.justified_absence_days ?? "Sin dato"} · No
-          justificada: {totals.unjustified_absence_days ?? "Sin dato"} · Sin
-          registrar: {totals.unrecorded_days ?? "Sin dato"}
+          {t("Asistidos", "Attended")}: {totals.attended_days ?? t("Sin dato", "No data")} · {t('Ausencia justificada', 'Excused absence')}: {totals.justified_absence_days ?? t("Sin dato", "No data")} · {t("No justificada", "Unexcused")}: {totals.unjustified_absence_days ?? t("Sin dato", "No data")} · {t('Sin registrar', 'Unrecorded')}: {totals.unrecorded_days ?? t("Sin dato", "No data")}
         </p>
       )}
       {!!summary.items.length && (
         <Table
           head={[
-            "Matrícula",
-            "Asistidos",
-            "Retraso",
-            "Justificada",
-            "No justificada",
-            "Sin dato",
-            "Tasa registrada",
+            t("Matrícula", "Enrolment"),
+            t("Asistidos", "Attended"),
+            t("Retraso", "Late"),
+            t("Justificada", "Excused"),
+            t("No justificada", "Unexcused"),
+            t("Sin dato", "No data"),
+            t("Tasa registrada", "Recorded attendance rate"),
           ]}
         >
           {summary.items.map((item) => (
@@ -57,7 +57,7 @@ export function AttendanceTotals({
               <td>{item.unrecorded_days}</td>
               <td>
                 {item.attendance_rate === null
-                  ? "Sin registros"
+                  ? t("Sin registros", "No records")
                   : `${(100 * item.attendance_rate).toFixed(1)} %`}
               </td>
             </tr>
@@ -69,6 +69,7 @@ export function AttendanceTotals({
 }
 
 function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
+  const t = useTranslation()
   const [summary, setSummary] = useState<Schemas["AttendanceSummary"] | null>(
     null,
   )
@@ -78,6 +79,8 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState(false)
+  const shiftLabels = { completa: t('Completa', 'Full day'), manana: t('Mañana', 'Morning'), tarde: t('Tarde', 'Afternoon') }
+  const duration = new Intl.NumberFormat(t('es-ES', 'en-GB'))
   const lock = useRef(false)
   const alive = useRef(true)
   const [sessionId, setSessionId] = useState("")
@@ -200,14 +203,14 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
       setReason("")
       setNotice(
         create
-          ? "Sesión creada en el servidor."
-          : "Asistencia registrada y auditada por el servidor.",
+          ? t("Sesión creada en el servidor.", "Session created on the server.")
+          : t("Asistencia registrada y auditada por el servidor.", "Attendance recorded and audited by the server."),
       )
       setAttempt((x) => x + 1)
     } catch {
       if (alive.current)
         setError(
-          "No se pudo confirmar la operación. Actualiza antes de repetirla.",
+          t("No se pudo confirmar la operación. Actualiza antes de repetirla.", "Could not confirm the operation. Refresh before trying again."),
         )
     } finally {
       lock.current = false
@@ -223,18 +226,18 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
           disabled={busy}
           onClick={() => setAttempt((x) => x + 1)}
         >
-          Actualizar asistencia
+          {t("Actualizar asistencia", "Refresh attendance")}
         </Button>
       }
     >
       <p className="text-xs">
-        Zona horaria de la cohorte: {cohort.timezone}. Matrículas identificadas
-        por su UUID del servidor.
+        {t(`Zona horaria de la cohorte: ${cohort.timezone}. Matrículas identificadas por su UUID del servidor.`,
+          `Cohort time zone: ${cohort.timezone}. Enrolments are identified by their server UUID.`)}
       </p>
-      {loading && <Notice live="polite">Cargando asistencia…</Notice>}
+      {loading && <Notice live="polite">{t("Cargando asistencia…", "Loading attendance…")}</Notice>}
       {error && (
         <Notice tone="warning" live="assertive">
-          {error}
+          {error === "No se pudo cargar la asistencia." ? t(error, "Could not load attendance.") : error}
         </Notice>
       )}
       {notice && <Notice live="polite">{notice}</Notice>}
@@ -242,8 +245,8 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
       {cohort.can_record_attendance && !loading && !error && summary && (
         <div className="mt-6 grid gap-6">
           <form onSubmit={(e) => void save(e, true)} className="grid gap-3">
-            <h3 className="font-semibold">Crear sesión</h3>
-            <Field label="Fecha local de la cohorte" htmlFor="attendance-date">
+            <h3 className="font-semibold">{t("Crear sesión", "Create session")}</h3>
+            <Field label={t("Fecha local de la cohorte", "Date in the cohort’s time zone")} htmlFor="attendance-date">
               <input
                 id="attendance-date"
                 type="date"
@@ -256,7 +259,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 onChange={(e) => setDate(e.target.value)}
               />
             </Field>
-            <Field label="Jornada" htmlFor="attendance-shift">
+            <Field label={t("Jornada", "Session duration")} htmlFor="attendance-shift">
               <select
                 id="attendance-shift"
                 className={inputCls}
@@ -264,19 +267,19 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 disabled={busy}
                 onChange={(e) => setShift(e.target.value as typeof shift)}
               >
-                <option value="completa">Completa · 1</option>
-                <option value="manana">Mañana · 0,5</option>
-                <option value="tarde">Tarde · 0,5</option>
+                <option value="completa">{t("Completa · 1", "Full day · 1")}</option>
+                <option value="manana">{t("Mañana · 0,5", "Morning · 0.5")}</option>
+                <option value="tarde">{t("Tarde · 0,5", "Afternoon · 0.5")}</option>
               </select>
             </Field>
             <Button type="submit" disabled={busy}>
-              Crear sesión
+              {t("Crear sesión", "Create session")}
             </Button>
           </form>
           <ZoomMeeting sessions={sessions} />
           <form onSubmit={(e) => void save(e, false)} className="grid gap-3">
-            <h3 className="font-semibold">Registrar o corregir asistencia</h3>
-            <Field label="Sesión celebrada" htmlFor="attendance-session">
+            <h3 className="font-semibold">{t("Registrar o corregir asistencia", "Record or correct attendance")}</h3>
+            <Field label={t("Sesión celebrada", "Completed session")} htmlFor="attendance-session">
               <select
                 id="attendance-session"
                 className={inputCls}
@@ -288,17 +291,17 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                   setReason("")
                 }}
               >
-                <option value="">Selecciona una sesión</option>
+                <option value="">{t("Selecciona una sesión", "Select a session")}</option>
                 {sessions
                   .filter((s) => s.held)
                   .map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.session_date} · {s.shift} · {s.duration_fraction}
+                      {s.session_date} · {shiftLabels[s.shift]} · {duration.format(s.duration_fraction)}
                     </option>
                   ))}
               </select>
             </Field>
-            <Field label="Matrícula" htmlFor="attendance-enrollment">
+            <Field label={t("Matrícula", "Enrolment")} htmlFor="attendance-enrollment">
               <select
                 id="attendance-enrollment"
                 className={inputCls}
@@ -310,7 +313,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                   setReason("")
                 }}
               >
-                <option value="">Selecciona una matrícula</option>
+                <option value="">{t("Selecciona una matrícula", "Select an enrolment")}</option>
                 {summary.items.map((i) => (
                   <option key={i.enrollment_id} value={i.enrollment_id}>
                     {i.enrollment_id}
@@ -318,7 +321,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 ))}
               </select>
             </Field>
-            <Field label="Estado observado" htmlFor="attendance-status">
+            <Field label={t("Estado observado", "Observed status")} htmlFor="attendance-status">
               <select
                 id="attendance-status"
                 className={inputCls}
@@ -326,13 +329,13 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 disabled={busy}
                 onChange={(e) => setStatus(e.target.value as typeof status)}
               >
-                <option value="presente">Presente</option>
-                <option value="retraso">Retraso</option>
-                <option value="ausente">Ausente</option>
+                <option value="presente">{t("Presente", "Present")}</option>
+                <option value="retraso">{t("Retraso", "Late")}</option>
+                <option value="ausente">{t("Ausente", "Absent")}</option>
               </select>
             </Field>
             {status === "ausente" ? (
-              <Field label="Justificación" htmlFor="attendance-justification">
+              <Field label={t("Justificación", "Excuse status")} htmlFor="attendance-justification">
                 <select
                   id="attendance-justification"
                   className={inputCls}
@@ -342,12 +345,12 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                     setJustification(e.target.value as typeof justification)
                   }
                 >
-                  <option value="justificada">Justificada</option>
-                  <option value="no_justificada">No justificada</option>
+                  <option value="justificada">{t("Justificada", "Excused")}</option>
+                  <option value="no_justificada">{t("No justificada", "Unexcused")}</option>
                 </select>
               </Field>
             ) : (
-              <Field label="Modalidad" htmlFor="attendance-modality">
+              <Field label={t("Modalidad", "Mode")} htmlFor="attendance-modality">
                 <select
                   id="attendance-modality"
                   className={inputCls}
@@ -357,7 +360,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                     setModality(e.target.value as typeof modality)
                   }
                 >
-                  <option value="presencial">Presencial</option>
+                  <option value="presencial">{t("Presencial", "In person")}</option>
                   <option value="online">Online</option>
                 </select>
               </Field>
@@ -365,8 +368,8 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
             <Field
               label={
                 correction
-                  ? "Motivo de corrección obligatorio (sin datos de salud)"
-                  : "Motivo operativo opcional (sin datos de salud)"
+                  ? t("Motivo de corrección obligatorio (sin datos de salud)", "Correction reason required (no health information)")
+                  : t("Motivo operativo opcional (sin datos de salud)", "Optional reason (no health information)")
               }
               htmlFor="attendance-reason"
             >
@@ -390,7 +393,7 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
                 (correction && !reason.trim())
               }
             >
-              Guardar asistencia
+              {t("Guardar asistencia", "Save attendance")}
             </Button>
           </form>
           {selectedRecord && (
@@ -404,28 +407,30 @@ function CohortAttendance({ cohort }: { cohort: AcademicCohort }) {
 }
 
 export function ApiAttendance() {
+  const t = useTranslation()
+  const language = useLanguage()
   const { cohorts, loading, error, retry } = useAcademicCohorts()
   const [selected, setSelected] = useState("")
   const cohort = cohorts.find((c) => c.id === selected) ?? cohorts[0]
   return (
-    <>
+    <div lang={language}>
       <PageTitle
-        title="Asistencia"
-        sub="Registros del servidor: jornada completa 1; media jornada 0,5. Sin dato no significa ausencia."
+        title={t("Asistencia", "Attendance")}
+        sub={t("Registros del servidor: jornada completa 1; media jornada 0,5. Sin dato no significa ausencia.", "Server records: full day 1 and half day 0.5. Missing records do not count as absences.")}
       />
-      {loading && <Notice live="polite">Cargando cohortes…</Notice>}
+      {loading && <Notice live="polite">{t("Cargando cohortes…", "Loading cohorts…")}</Notice>}
       {error && (
         <Notice tone="warning" live="assertive">
           {error}
-          <Button onClick={retry}>Reintentar</Button>
+          <Button onClick={retry}>{t("Reintentar", "Retry")}</Button>
         </Notice>
       )}
       {!loading && !error && !cohort && (
-        <Notice>No hay cohortes académicas autorizadas.</Notice>
+        <Notice>{t("No hay cohortes académicas autorizadas.", "You do not have access to any academic cohorts.")}</Notice>
       )}
       {cohort && (
         <>
-          <Field label="Cohorte" htmlFor="attendance-cohort">
+          <Field label={t("Cohorte", "Cohort")} htmlFor="attendance-cohort">
             <select
               id="attendance-cohort"
               className={inputCls}
@@ -442,6 +447,6 @@ export function ApiAttendance() {
           <CohortAttendance key={cohort.id} cohort={cohort} />
         </>
       )}
-    </>
+    </div>
   )
 }

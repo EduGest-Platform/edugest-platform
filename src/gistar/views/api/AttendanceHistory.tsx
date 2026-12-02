@@ -1,3 +1,4 @@
+import { useTranslation } from '../../components/AppearanceControls'
 import { useEffect, useState } from "react"
 import { api, errorMessage, type Schemas } from "../../../shared/api/client"
 import { Button, Notice, Table } from "../../ui"
@@ -5,15 +6,8 @@ import { Button, Notice, Table } from "../../ui"
 type Revision = Schemas["RevisionOut"]
 type History = { items: Revision[] } | { error: string }
 
-const statuses: Record<Revision["status"], string> = {
-  presente: "Presente",
-  retraso: "Retraso",
-  ausente: "Ausente",
-}
-const modalities = { presencial: "Presencial", online: "Online" }
-const justifications = { justificada: "Justificada", no_justificada: "No justificada" }
-
 function RevisionList({ recordId, timezone }: { recordId: string; timezone: string }) {
+  const t = useTranslation()
   const [history, setHistory] = useState<History>()
   const [attempt, setAttempt] = useState(0)
 
@@ -26,27 +20,34 @@ function RevisionList({ recordId, timezone }: { recordId: string; timezone: stri
       if (controller.signal.aborted) return
       setHistory(data?.record_id === recordId
         ? { items: data.items }
-        : { error: errorMessage(error, "No se pudo consultar el historial de asistencia.") })
+        : { error: errorMessage(error, t("No se pudo consultar el historial de asistencia.", "Could not load attendance history.")) })
     }).catch(() => {
-      if (!controller.signal.aborted) setHistory({ error: "No se pudo conectar con el servidor." })
+      if (!controller.signal.aborted) setHistory({ error: t("No se pudo conectar con el servidor.", "Could not connect to the server.") })
     })
     return () => controller.abort()
-  }, [recordId, attempt])
+  }, [recordId, attempt, t])
 
-  if (!history) return <p role="status">Cargando historial…</p>
+  if (!history) return <p role="status">{t("Cargando historial…", "Loading history…")}</p>
   if ("error" in history) return (
     <div className="space-y-2">
       <Notice tone="warning" live="polite">{history.error}</Notice>
       <Button variant="ghost" onClick={() => { setHistory(undefined); setAttempt(value => value + 1) }}>
-        Reintentar historial
+        {t('Reintentar historial', 'Retry history')}
       </Button>
     </div>
   )
-  if (!history.items.length) return <p>No hay versiones registradas.</p>
+  if (!history.items.length) return <p>{t("No hay versiones registradas.", "No revisions have been recorded.")}</p>
 
-  const date = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short", timeZone: timezone })
+  const statuses: Record<Revision["status"], string> = {
+    presente: t("Presente", "Present"),
+    retraso: t("Retraso", "Late"),
+    ausente: t("Ausente", "Absent"),
+  }
+  const modalities = { presencial: t("Presencial", "In person"), online: "Online" }
+  const justifications = { justificada: t("Justificada", "Excused"), no_justificada: t("No justificada", "Unexcused") }
+  const date = new Intl.DateTimeFormat(t("es-ES", "en-GB"), { dateStyle: "short", timeStyle: "short", timeZone: timezone })
   return (
-    <Table head={["Versión", "Fecha", "Estado", "Modalidad", "Justificación", "Registrado por", "Motivo"]}>
+    <Table head={[t("Versión", "Version"), t("Fecha", "Date"), t("Estado", "Status"), t("Modalidad", "Mode"), t("Justificación", "Excuse status"), t("Registrado por", "Recorded by"), t("Motivo", "Reason")]}>
       {history.items.map(item => (
         <tr key={item.version}>
           <td>{item.version}</td>
@@ -54,7 +55,7 @@ function RevisionList({ recordId, timezone }: { recordId: string; timezone: stri
           <td>{statuses[item.status]}</td>
           <td>{item.modality ? modalities[item.modality] : "—"}</td>
           <td>{item.justification ? justifications[item.justification] : "—"}</td>
-          <td>{item.changed_by ?? "Sin dato"}</td>
+          <td>{item.changed_by ?? t("Sin dato", "No data")}</td>
           <td className="break-words">{item.reason ?? "—"}</td>
         </tr>
       ))}
@@ -63,10 +64,11 @@ function RevisionList({ recordId, timezone }: { recordId: string; timezone: stri
 }
 
 export function AttendanceHistory({ recordId, timezone }: { recordId: string; timezone: string }) {
+  const t = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <details className="rounded-xl border border-line p-3" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium">Historial de asistencia</summary>
+      <summary className="cursor-pointer font-medium">{t("Historial de asistencia", "Attendance history")}</summary>
       {open && <div className="mt-3"><RevisionList recordId={recordId} timezone={timezone} /></div>}
     </details>
   )

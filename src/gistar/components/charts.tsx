@@ -135,8 +135,9 @@ export function levelSegments({ n1, n2, n3, none }: { n1: number; n2: number; n3
 }
 
 export function StackedBar({ segments, total, height = 'h-3' }: { segments: Segment[]; total: number; height?: string }) {
+  const t = useTranslation()
   return (
-    <div className={`flex w-full overflow-hidden rounded-full bg-[#eef2f5] ${height}`} role="img" aria-label={segments.map((s) => `${s.label}: ${s.value} de ${total}`).join(', ')}>
+    <div className={`flex w-full overflow-hidden rounded-full bg-[#eef2f5] ${height}`} role="img" aria-label={segments.map((s) => t(`${s.label}: ${s.value} de ${total}`, `${s.label}: ${s.value} of ${total}`)).join(', ')}>
       {total > 0 &&
         segments.map((s) =>
           s.value ? (
