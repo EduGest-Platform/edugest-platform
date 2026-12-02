@@ -80,7 +80,7 @@ await sleep(500)
 await B.login('docente@gistar.example')
 check('La portada saluda a la cuenta que ha entrado', await B.waitText('Hola, Docente demo'))
 await B.nav('Candidaturas')
-check('Docente ve el tablero compartido, sin correos', await B.waitText('Tablero compartido del equipo') && !(await B.text()).includes('@example.test'))
+check('Docente ve el tablero compartido, sin correos', await B.waitText('tarjetas · se actualiza automáticamente') && !(await B.text()).includes('@example.test'))
 await B.click('Salir')
 await sleep(500)
 

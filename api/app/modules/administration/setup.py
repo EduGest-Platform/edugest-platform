@@ -20,6 +20,7 @@ from app.modules.administration.schemas import (
 )
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.catalog.publication_policy import require_publication_admin, require_publishable
+from app.modules.selection.scoring import add_default_criteria
 from app.modules.catalog.publication_schemas import PublicationUpdate
 from app.modules.catalog.publication_service import update_publication
 from app.modules.identity.models import RoleAssignment, User
@@ -114,6 +115,9 @@ def create_call(db: Session, actor: Principal, body: CallCreate) -> CreatedOut:
     if body.publish:
         require_publishable(row)
     created = _save(db, actor, row, "setup.call_created", "call", message)
+    # KAN-48: every call starts with the default evaluation criteria; administration adapts them later.
+    add_default_criteria(db, created.id)
+    db.commit()
     if body.publish:
         # The catalogue service checks completeness, moves the version and records who published.
         update_publication(db, actor, created.id,

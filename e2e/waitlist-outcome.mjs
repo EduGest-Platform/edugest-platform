@@ -23,6 +23,15 @@ async function request(path, expected, { method = 'GET', token, body } = {}) {
   return { status: response.status, data: await response.json() }
 }
 
+// KAN-48: a vote needs the voter's 1-5 scores on every criterion of the call, as a person would give them in the dossier.
+async function scoreEveryCriterion(token, applicationPath) {
+  const scores = (await request(`${applicationPath}/selection-scores`, 200, { token })).data
+  if (!scores.criteria.length) return
+  await request(`${applicationPath}/selection-scores`, 200, {
+    method: 'PUT', token, body: { scores: scores.criteria.map((criterion) => ({ criterion_id: criterion.id, value: 4 })) },
+  })
+}
+
 async function login(address) {
   return (await request('/auth/login', 200, { method: 'POST', body: { email: address, password } })).data.access_token
 }
@@ -60,6 +69,8 @@ try {
       method: 'POST', token: recruiter, body: { decision: 'convocada', reason },
     })
     const waiting = { decision: 'lista_espera', reason }
+    await scoreEveryCriterion(selector, `/applications/${applicationId}`)
+    await scoreEveryCriterion(coordinator, `/applications/${applicationId}`)
     await request(staffPath, 202, { method: 'POST', token: selector, body: waiting })
     const pending = (await request(ownPath, 200, { token: owner })).data
     check(pending.outcome === null && pending.enrollment === null && pending.communication === null,

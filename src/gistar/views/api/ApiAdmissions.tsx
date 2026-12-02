@@ -44,18 +44,14 @@ type Stage = Schemas['ApplicationSummary']['stage']
 const STAGES: Stage[] = ['enviada', 'requisitos_en_revision', 'convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'admitida', 'lista_espera', 'no_admitida', 'retirada']
 const fmt = (iso: string) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(iso))
 
-export function ServerBadge() {
-  return <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold tracking-wide text-teal-800 ring-1 ring-inset ring-teal-600/20">Datos del servidor</span>
-}
-
 export { InscriptionForm }
 
 /** The dashboard does not draw the form: it opens the standalone application page (KAN-42). */
 export function ApiInscription() {
   return (
     <>
-      <PageTitle title="Inscripción" sub="Formulario único de solicitud. Solo se admite una candidatura por correo y convocatoria." />
-      <Card title="Solicitud de plaza" action={<ServerBadge />} className="max-w-2xl">
+      <PageTitle title="Inscripción" />
+      <Card title="Solicitud de plaza" className="max-w-2xl">
         <div className="grid justify-items-start gap-3 text-sm">
           <p>La solicitud se hace en su propia página: eliges la formación, completas tus datos y haces una prueba corta de nivel.</p>
           <Button onClick={() => goToPublicAccess({ view: 'inscripcion' })}>Abrir el formulario de solicitud</Button>
@@ -96,8 +92,8 @@ export function ApiMyApplications() {
   }, [attempt])
   return (
     <>
-      <PageTitle title="Mi candidatura" sub="Estado de tus solicitudes. La evaluación y la admisión siempre las deciden personas autorizadas." />
-      <Card title="Mis solicitudes" action={<ServerBadge />}>
+      <PageTitle title="Mi candidatura" sub="La admisión siempre la decide una persona del equipo." />
+      <Card title="Mis solicitudes">
         {result.status === 'loading' ? (
           <p role="status" className="text-sm text-muted">Cargando…</p>
         ) : result.status === 'error' ? (
@@ -135,7 +131,6 @@ export function ApiMyApplications() {
             ))}
           </ul>
         )}
-        <Notice>Aquí puedes consultar el estado de tu solicitud y las decisiones ya aplicadas.</Notice>
       </Card>
     </>
   )
@@ -242,7 +237,7 @@ export function ApiApplications() {
   if (showBoard)
     return (
       <>
-        <PageTitle title="Candidaturas" sub="Tablero compartido del equipo. Ves las tarjetas que tu perfil puede ver: lo filtra la API." />
+        <PageTitle title="Candidaturas" />
         {viewSwitch}
         {/* Profiles without the list register candidatures from their own home screen. */}
         {hasList && (
@@ -258,14 +253,14 @@ export function ApiApplications() {
   if (denied)
     return (
       <>
-        <PageTitle title="Candidaturas" sub="Expedientes de preselección y selección." />
+        <PageTitle title="Candidaturas" />
         <AccessDenied reason="Los expedientes de admisión solo están disponibles para algunos perfiles." />
       </>
     )
 
   return (
     <>
-      <PageTitle title="Candidaturas" sub="Expedientes con historial CRM. Solo ves las convocatorias de tu ámbito: lo filtra la API." />
+      <PageTitle title="Candidaturas" />
       {viewSwitch}
       <div className="mb-5 empty:hidden">
         <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
@@ -278,7 +273,6 @@ export function ApiApplications() {
             <Button size="sm" variant="ghost" onClick={load} aria-label="Actualizar">
               <RefreshCw className="size-3.5" aria-hidden />
             </Button>
-            <ServerBadge />
           </div>
         }
       >
@@ -404,6 +398,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
   const [actorFilter, setActorFilter] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [ev, setEv] = useState<{ tipo: 'contacto' | 'nota' | 'recordatorio'; canal: '' | 'email' | 'telefono' | 'presencial' | 'videollamada'; resumen: string }>({ tipo: 'contacto', canal: 'telefono', resumen: '' })
+  const crmSummary = useRef<HTMLTextAreaElement>(null)
   const [busy, setBusy] = useState(false)
   const [nextAction, setNextAction] = useState(emptyNextAction)
   // Only contacts take a next action; the draft is kept if the type is switched back and forth.
@@ -565,7 +560,10 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
             <DossierPhase phase={phase(2)} number={3} hasDraft={appointmentsDirty || observationDirty}>
               {!hasRole('admin', 'seleccion') && <p>Las citas las gestiona Selección o Administración. Tú puedes anotar lo que observes.</p>}
               <SelectionAppointments key={`appointments:${d.id}:${invitations}`} applicationId={d.id} onDirty={setAppointmentsDirty}
-                onProgress={setInterview} />
+                onProgress={setInterview} onContactFollowUp={() => {
+                  if (!ev.resumen.trim()) setEv(current => ({ ...current, tipo: 'contacto' }))
+                  crmSummary.current?.focus()
+                }} />
               <ObservationsPanel key={`observations:${d.id}`} applicationId={d.id} onDirty={setObservationDirty} />
             </DossierPhase>
 
@@ -597,8 +595,8 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
           <section aria-label="Comentarios del equipo" className="rounded-2xl border border-line p-4 text-sm">
             <ServerDiscussions key={d.id} applicationId={d.id} onDirty={setDiscussionDirty} />
           </section>
-          <section className="rounded-2xl border border-line p-4">
-            <h3 className="mb-3 text-sm font-semibold">Historial CRM</h3>
+          <section aria-labelledby="crm-history-heading" className="rounded-2xl border border-line p-4">
+            <h3 id="crm-history-heading" className="mb-3 text-sm font-semibold">Historial CRM</h3>
             <div className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">
               {d.next_action ? <NextActionSummary action={d.next_action} label="Última próxima acción registrada" /> : <p className="text-muted">Sin próxima acción registrada.</p>}
             </div>
@@ -641,6 +639,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
                 </select>
               </div>
               <textarea
+                ref={crmSummary}
                 aria-label="Resumen del evento"
                 maxLength={500}
                 placeholder="Resumen operativo (sin datos de salud ni situación personal)"
@@ -714,7 +713,7 @@ export function ApiAudit() {
   }, [load])
   return (
     <>
-      <PageTitle title="Auditoría del servidor" sub="Registro de solo inserción (lo impide un trigger de PostgreSQL). Contiene identificadores y acciones, nunca datos personales ni texto libre." />
+      <PageTitle title="Auditoría" sub="Quién hizo qué y cuándo. El registro no se puede modificar." />
       {denied ? (
         <AccessDenied reason="El registro de auditoría solo está disponible para algunos perfiles." />
       ) : (
@@ -725,7 +724,6 @@ export function ApiAudit() {
               <Button size="sm" variant="ghost" onClick={load} aria-label="Actualizar">
                 <RefreshCw className="size-3.5" aria-hidden />
               </Button>
-              <ServerBadge />
             </div>
           }
         >

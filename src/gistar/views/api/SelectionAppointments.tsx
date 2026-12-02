@@ -15,10 +15,11 @@ const kinds = { group_day: 'Jornada de selección', individual_interview: 'Entre
 const states = { scheduled: 'Programada', attended: 'Asistió', no_show: 'Ausencia registrada', rescheduled: 'Reprogramada' }
 const formatDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
 
-export function SelectionAppointments({ applicationId, onDirty, onProgress }: {
+export function SelectionAppointments({ applicationId, onDirty, onProgress, onContactFollowUp }: {
   applicationId: string
   onDirty: (dirty: boolean) => void
   onProgress?: (progress: InterviewProgress) => void
+  onContactFollowUp: () => void
 }) {
   const { me } = useApiSession()
   const allowed = !!me?.roles.some(role => role.role === 'admin' || role.role === 'seleccion')
@@ -157,6 +158,11 @@ export function SelectionAppointments({ applicationId, onDirty, onProgress }: {
             {item.conclusions && <p className="whitespace-pre-wrap break-words"><b>Conclusiones</b> {item.conclusions}</p>}
             {item.assessment && <p className="whitespace-pre-wrap break-words"><b>Valoración</b> {item.assessment}</p>}
             {data?.can_edit && <div className="flex flex-wrap gap-2">
+              {item.kind === 'individual_interview' && item.state === 'no_show' && (
+                <Button type="button" size="sm" variant="ghost" disabled={!!draft} onClick={onContactFollowUp}>
+                  Ir al registro de contacto
+                </Button>
+              )}
               {canReplace && <Button type="button" size="sm" variant="ghost" disabled={!!draft}
                 onClick={() => schedule(item.kind, item)}>{item.state === 'no_show' ? 'Agendar segunda oportunidad' : 'Reprogramar cita'}</Button>}
               {item.state === 'scheduled' && <Button type="button" size="sm" variant="ghost" disabled={!!draft}

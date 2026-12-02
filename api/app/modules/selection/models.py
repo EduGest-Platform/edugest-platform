@@ -1,7 +1,19 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, utcnow
@@ -143,3 +155,41 @@ class SelectionAppointment(Base):
     recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     conclusions: Mapped[str | None] = mapped_column(String(1000))
     assessment: Mapped[str | None] = mapped_column(String(500))
+
+
+# KAN-48 scoring: each evaluator rates every criterion of the call from 1 to 5 before voting. The scores organise the
+# discussion; they never decide. The decision is still the human vote with its quorum.
+SCORE_MIN, SCORE_MAX = 1, 5
+
+
+class SelectionCriterion(Base):
+    """One evaluation criterion of a call. Retired instead of deleted once it has scores, so old scores keep their meaning."""
+
+    __tablename__ = "selection_criterion"
+    __table_args__ = (
+        CheckConstraint("length(btrim(name)) > 0", name="ck_selection_criterion_name"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    call_id: Mapped[str] = mapped_column(ForeignKey("call.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(300), default="")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SelectionScore(Base):
+    """One evaluator's score on one criterion for one application. The evaluator can correct it while selection is open."""
+
+    __tablename__ = "selection_score"
+    __table_args__ = (
+        CheckConstraint(f"value BETWEEN {SCORE_MIN} AND {SCORE_MAX}", name="ck_selection_score_value"),
+        UniqueConstraint("application_id", "criterion_id", "evaluator_user_id", name="uq_selection_score_once"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("application.id", ondelete="CASCADE"), index=True)
+    criterion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("selection_criterion.id", ondelete="CASCADE"))
+    evaluator_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id"))
+    value: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

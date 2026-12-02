@@ -182,7 +182,7 @@ export function AcademicEmail({ cohortId, storageKey, onBusyChange }: {
     {error && <Notice tone="warning" live="assertive">{error}</Notice>}
     {message && <Notice live="polite">{message}</Notice>}
     <NotificationSections emailOff={emailOff} send={<>
-    <p className="text-sm text-muted">Solo matrículas del ámbito autorizado. El servidor verifica que estén activas y que tengas permiso de envío. No introduzcas datos sensibles.</p>
+    <p className="text-sm text-muted">Elige una matrícula activa de la cohorte. No introduzcas datos sensibles.</p>
     {loading && <Notice live="polite">Cargando matrículas…</Notice>}
     {!loading && !recipients.length && <Notice>No hay matrículas disponibles para seleccionar.</Notice>}
     <Field label="Matrícula destinataria" htmlFor="email-recipient">

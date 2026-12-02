@@ -40,7 +40,7 @@ function CoordinationSummary({ call, revision }: { call: Call; revision: number 
       else if (data?.call_id === call.id) setSummary({ status: 'ready', data })
       else setSummary({ status: 'error', message: errorMessage(error, 'No se pudo consultar el resumen.') })
     }).catch(() => {
-      if (!controller.signal.aborted) setSummary({ status: 'error', message: 'No se pudo conectar con la API.' })
+      if (!controller.signal.aborted) setSummary({ status: 'error', message: 'No se pudo conectar con el servidor.' })
     })
     return () => controller.abort()
   }, [call.id, attempt, revision])
@@ -102,7 +102,7 @@ export function ApiCoordinationDashboard() {
       if (data) setCalls({ status: 'ready', data })
       else setCalls({ status: 'error', message: errorMessage(error, 'No se pudieron cargar las convocatorias.') })
     }).catch(() => {
-      if (!controller.signal.aborted) setCalls({ status: 'error', message: 'No se pudo conectar con la API.' })
+      if (!controller.signal.aborted) setCalls({ status: 'error', message: 'No se pudo conectar con el servidor.' })
     })
     return () => controller.abort()
   }, [attempt])
@@ -114,7 +114,7 @@ export function ApiCoordinationDashboard() {
 
   return (
     <div lang={language} className="space-y-5">
-      <PageTitle title={t('Seguimiento de convocatorias', 'Admissions dashboard')} sub={t('Plazas e indicadores agregados de admisión del servidor.', 'Capacity and aggregate admissions metrics from the server.')} />
+      <PageTitle title={t('Seguimiento de convocatorias', 'Admissions dashboard')} />
       <Card title={t('Calendario', 'Calendar')} action={<CalendarDays className="size-5 text-blue" aria-hidden />}>
         <p className="mb-3 text-sm text-muted">{t('Consulta las sesiones de tus cohortes.', 'Browse the sessions for your cohorts.')}</p>
         <Button variant="ghost" onClick={() => navigate('calendario')}>
