@@ -55,8 +55,8 @@ export function ApplicationStatusLookup({ onOpenKey }: { onOpenKey: (key: string
       <div className="grid gap-4">
         <Notice live="polite"><span lang="es">{sent.message}</span></Notice>
         {sent.demoKey && (
-          <div className="grid gap-3 rounded-xl border border-dashed border-[#c9a24a] bg-[#fff8e6] p-4">
-            <p className="text-sm text-[#5c4410]">
+          <div className="grid gap-3 rounded-xl border border-dashed border-warning-line bg-warning-surface p-4">
+            <p className="text-sm text-warning-text">
               <b className="font-semibold">{t('Solo en la demo local:', 'Local demo only:')}</b>{' '}
               {t('el enlace se muestra aquí. El envío por correo todavía no está habilitado.',
                 'the link is shown here. Email delivery is not enabled yet.')}
