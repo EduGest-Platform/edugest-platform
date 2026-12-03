@@ -8,7 +8,7 @@ KAN-199 deadline **30/11/2026** (not overdue on 20/11). Parent **KAN-69 deadline
 
 Runner CLI sobre `metrics.evaluate`, sin duplicar la fórmula ni leer/escribir PostgreSQL. Recibe un JSON inspeccionable de ocurrencias y un catálogo explícito, y produce `report.json`/`summary.csv` deterministas con hash SHA-256 de la entrada. No imprime filas, motivos o credenciales. Errores salen con código 2 y un mensaje genérico, sin copiar la entrada.
 
-Este incremento ejecuta **escenarios hipotéticos sintéticos**, no mide el ahorro del producto. Los ejemplos generan 100 casos y 200 tareas con tiempos ficticios de 10/20 minutos por ocurrencia. El escenario mixto declara 150 completados hipotéticos; no deriva esos completados de las evaluaciones o recordatorios integrados. No exporta el seed #78 ni afirma que cien candidaturas sean cien casos con tareas elegibles.
+Este incremento ejecuta **escenarios hipotéticos sintéticos**, no mide el ahorro del producto. Los ejemplos predeterminados generan 100 casos y 200 tareas con tiempos ficticios de 10/20 minutos por ocurrencia. El escenario mixto declara 150 completados hipotéticos; no deriva esos completados de las evaluaciones o recordatorios integrados. No exporta el seed #78 ni afirma que cien candidaturas sean cien casos con tareas elegibles.
 
 Contrato de entrada estricto: schema_version 1, synthetic_only true, scenario_id técnico con prefijo synthetic-, catálogo con version, unit=per_task_occurrence, approval=hypothetical_not_approved y manual_minutes; listas occurrences/evidence. Cada ocurrencia declara application_id, task_id, task_type, eligible, automated y evidence_id. Los comprobantes hipotéticos declaran id, kind=hypothetical_completion y la misma candidatura/tarea/tipo. No se aceptan claves desconocidas, objetos JSON con claves duplicadas, NaN/Infinity, evidencia faltante/duplicada/no usada, identidad no sintética o recibos usados en otra tarea. Límite de entrada 2 MB y 10 000 filas/lista.
 
@@ -32,6 +32,18 @@ python evals/automation/run_metrics.py --input <output>/inputs/synthetic-manual-
 python evals/automation/run_metrics.py --input <output>/inputs/synthetic-mixed-100.json --out <output>/mixed
 python -m unittest discover -s evals/automation -v
 ```
+
+### Variante A9: más de 100 casos / A9 variant: more than 100 cases
+
+```text
+python evals/automation/metric_examples.py --case-count 101 --out <output>/a9-inputs
+python evals/automation/run_metrics.py --input <output>/a9-inputs/synthetic-manual-only-101.json --out <output>/a9-manual
+python evals/automation/run_metrics.py --input <output>/a9-inputs/synthetic-mixed-101.json --out <output>/a9-mixed
+```
+
+**ES** — Esta variante verifica solo el volumen: 101 candidaturas sintéticas distintas con 202 ocurrencias elegibles. La variante predeterminada de 100 y el umbral técnico del evaluador no cambian. Las finalizaciones siguen siendo hipótesis; no proceden del registro de ejecuciones de ADM-10 ni sustituyen la comparación de tiempos o el visto bueno de Melissa en KAN-139.
+
+**EN** — This variant checks volume only: 101 distinct synthetic applications and 202 eligible occurrences. The 100-case default and technical evaluator threshold are unchanged. Completions are still hypothetical, not ADM-10 execution logs, measured savings, or client acceptance.
 
 Compare report.json and summary.csv bytes when rerunning the same input. The same metrics from different input formatting may have a different input hash, intentionally. The runner never overwrites its own input with an output file. Invalid inputs create neither report; filesystem errors can still require rerunning an interrupted write.
 

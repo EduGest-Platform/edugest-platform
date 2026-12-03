@@ -156,6 +156,12 @@ jobs:
         env:
           WEB_URL: http://localhost:8443/
         run: node e2e/staff-invitation-console.mjs
+      - name: Coordination sees only its own access requests (KAN-257)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: |
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-staff-coordination.py
+          node e2e/staff-coordination-requests.mjs
       - name: Academic operation UI transport regressions (KAN-284, synthetic browser responses)
         env:
           WEB_URL: http://localhost:8443/
