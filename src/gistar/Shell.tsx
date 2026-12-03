@@ -105,7 +105,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     return () => window.removeEventListener('popstate', follow)
   }, [])
 
-  if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting to the API…' : 'Conectando con la API…'}</p>
+  if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting…' : 'Conectando…'}</p>
   // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.
   if (API_MODE && publicAccess.view === 'inscripcion')
     return (
