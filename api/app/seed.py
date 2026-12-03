@@ -47,6 +47,15 @@ OPEN_CALL = {"P-IA": "CONV-IA-2027A", "P-DATA": "CONV-DATA-2027A"}
 UPCOMING_COHORTS = [
     ("COH-IA-2027A", "P-IA", "CONV-IA-2027A", "IA aplicada · primavera 2027", date(2027, 2, 1), date(2027, 6, 30)),
     ("COH-DATA-2027A", "P-DATA", "CONV-DATA-2027A", "Data y automatización · primavera 2027", date(2027, 2, 1), date(2027, 6, 30)),
+    # Somos F5 open intakes: each one feeds its own synthetic cohort, so admitting someone never stops at «no cohort».
+    ("COH-AI4I-2027A", "P-F5-AI4I", "CONV-AI4I-2027A", "AI 4 Inclusion · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-CYBER-2027A", "P-F5-CYBER", "CONV-CYBER-2027A", "Cyber Workforce · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-IMPIA-2027A", "P-F5-IMPULSIA", "CONV-IMPIA-2027A", "ImpulsIA · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-AIJUMP-2027A", "P-F5-AIJUMP", "CONV-AIJUMP-2027A", "AI Jump! · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-EMPLEO-2027A", "P-F5-EMPLEO", "CONV-EMPLEO-2027A", "¡Impulsa tu empleabilidad! · 2027", date(2027, 3, 15), date(2027, 7, 15)),
+    ("COH-SAGE-2027A", "P-F5-SAGE", "CONV-SAGE-2027A", "Sage AI Training · 2027", date(2027, 3, 15), date(2027, 7, 15)),
+    ("COH-SKODE-2027A", "P-F5-SUPERKODE", "CONV-SKODE-2027A", "SuperKode · 2027", date(2027, 4, 1), date(2027, 7, 31)),
+    ("COH-ZING-2027A", "P-F5-ZING", "CONV-ZING-2027A", "Capacitaciones Zing · 2027", date(2027, 4, 1), date(2027, 7, 31)),
 ]
 
 # Synthetic staff accounts: role + scope. Domain .example is reserved and never deliverable.

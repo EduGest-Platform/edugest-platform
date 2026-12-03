@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from app import seed as seed_module
 from app.core.authz import Principal
 from app.core.db import SessionLocal
 from app.main import app
@@ -102,10 +103,12 @@ def test_the_route_needs_a_session(client):
 def test_the_call_list_follows_scope_and_the_public_intake_rule(client, db):
     assert [c["id"] for c in client.get(CALLS_URL, headers=login(client, SEL_IA)).json()] == [IA_CALL]
     everything = login(client, COORD)
-    assert {c["id"] for c in client.get(CALLS_URL, headers=everything).json()} == {IA_CALL, DATA_CALL}
+    open_calls = {row[0] for row in seed_module.CALLS if row[7] == "abierta"}
+    assert {IA_CALL, DATA_CALL} <= open_calls
+    assert {c["id"] for c in client.get(CALLS_URL, headers=everything).json()} == open_calls
     db.get(Call, DATA_CALL).publication_state = "draft"
     db.commit()
-    assert [c["id"] for c in client.get(CALLS_URL, headers=everything).json()] == [IA_CALL]
+    assert {c["id"] for c in client.get(CALLS_URL, headers=everything).json()} == open_calls - {DATA_CALL}
 
 
 def test_coordination_registers_but_still_cannot_read_dossiers(client):

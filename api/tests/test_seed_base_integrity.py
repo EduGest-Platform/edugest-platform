@@ -13,7 +13,7 @@ from app.modules.attendance.models import AttendanceRecord, AttendanceSession
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
-from tests.conftest import CAPT_IA, DOCENTE, SEL_IA, login, new_application
+from tests.conftest import ADMIN, CAPT_IA, DOCENTE, SEL_IA, login, new_application
 
 
 def identities(db):
@@ -21,6 +21,19 @@ def identities(db):
     db.expire_all()
     return {table.name: set(db.execute(select(*table.primary_key.columns)).all())
             for table in Base.metadata.sorted_tables}
+
+
+def test_every_open_intake_feeds_a_cohort_so_admission_can_enroll(client, db):
+    """An open intake that accepts applications must have a cohort to admit into (never «cohort_not_in_call»)."""
+    for call_id, program_id, *_rest in seed_module.CALLS:
+        if _rest[5] != "abierta":
+            continue
+        cohorts = list(db.scalars(select(Cohort).where(Cohort.call_id == call_id)))
+        assert cohorts and all(cohort.program_id == program_id for cohort in cohorts), call_id
+    # One of the new Somos F5 intakes, seen the way selection sees it: its cohort is offered as the destination.
+    overview = client.get("/api/v1/calls/CONV-AI4I-2027A/selection-overview", headers=login(client, ADMIN))
+    assert overview.status_code == 200, overview.text
+    assert [cohort["id"] for cohort in overview.json()["cohorts"]] == ["COH-AI4I-2027A"]
 
 
 def test_seed_catalog_keeps_call_program_and_cohort_bindings(db):
