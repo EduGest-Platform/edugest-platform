@@ -1,5 +1,7 @@
 # KAN-147 · Autoridad de decisión y reglas de cupos / Decision authority and capacity rules
 
+> **Vigente a 03/12/2026 / Current as of 2026-12-03.** Para la secuencia operativa de admisión, aceptación y acreditación, consulta el [contrato actualizado KAN-156](KAN-156-decision-contract.md#contrato-vigente-a-03122026--current-contract-as-of-2026-12-03). La admisión reserva la plaza; la aceptación crea una sola matrícula. Las inspecciones y decisiones anteriores sobre el momento de creación de `Enrollment` se conservan abajo como historial. / For the operational admission, acceptance and accreditation sequence, see the updated KAN-156 contract. Admission reserves the place; acceptance creates one enrollment. Earlier inspections and decisions about when `Enrollment` is created are retained below as history.
+
 > **Actualización 30/11/2026** — PR #344 está fusionado en `dev` (`03a8cf4`). Las menciones inferiores a código sin publicar o a esperar esa fusión son históricas: esa condición ya se cumple. Este documento no registra revisiones cruzadas posteriores a su fecha.
 >
 > **Update 2026-11-30** — PR #344 is merged into `dev` (`03a8cf4`). Mentions below of unpublished code or of waiting for that merge are historical: that condition is now met. This document records no cross-review after its date.
