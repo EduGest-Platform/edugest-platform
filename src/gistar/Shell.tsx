@@ -1,5 +1,5 @@
 import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2 } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
 import { EN_MENU, EN_ROLES } from './navigationLabels'
@@ -87,6 +87,8 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
+  const tourTrigger = useRef<HTMLButtonElement | null>(null)
+  const mainContent = useRef<HTMLElement | null>(null)
   const allowedRoles = useMemo(() => (API_MODE && session.me ? uiRolesFor(session.me) : null), [session.me])
   const source = dataSourceFor(view, API_MODE, role)
   const Screen = (source === 'api' ? API_SCREENS[view] : view === 'tablero' ? undefined : SCREENS[view]) ?? Dashboard
@@ -104,13 +106,23 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const tourPerson = API_MODE ? session.me?.id : 'local'
   const tourReady = !!tourPerson && (!allowedRoles || allowedRoles.includes(role))
   useEffect(() => {
-    if (!tourReady || !tourPerson || !shouldOfferTour(safeStorage(), tourPerson, role)) return
-    const timer = window.setTimeout(() => setTourOpen(true), 600)
+    if (tourOpen || !tourReady || !tourPerson || !shouldOfferTour(safeStorage(), tourPerson, role)) return
+    const timer = window.setTimeout(() => {
+      tourTrigger.current = null
+      setTourOpen(true)
+    }, 600)
     return () => window.clearTimeout(timer)
-  }, [tourReady, tourPerson, role])
+  }, [tourOpen, tourReady, tourPerson, role])
+  const openTour = (trigger: HTMLButtonElement) => {
+    tourTrigger.current = trigger
+    setTourOpen(true)
+  }
   const closeTour = () => {
     if (tourPerson) rememberTourSeen(safeStorage(), tourPerson, role)
     setTourOpen(false)
+    const trigger = tourTrigger.current
+    const focusTarget = trigger?.isConnected && trigger.getClientRects().length ? trigger : mainContent.current
+    focusTarget?.focus({ preventScroll: true })
   }
 
   // The address decides whether the standalone application page is open (Back and Forward included).
@@ -156,9 +168,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       <aside className="bg-navy md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:py-6">
         <div className="flex items-center justify-between px-2 py-3 md:block md:px-3 md:py-0">
           <Logo />
-          <nav aria-label={en ? 'Help' : 'Ayuda'} lang={appearance.language} className="flex items-center gap-1 md:hidden">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" lang={appearance.language} className="flex items-center gap-1 md:hidden">
             <UserManualLink className="text-white hover:bg-white/10" />
-            <TourButton english={en} compact onClick={() => setTourOpen(true)} className="rounded-lg p-2 text-white hover:bg-white/10" />
+            <TourButton english={en} compact onClick={openTour} className="rounded-lg p-2 text-white hover:bg-white/10" />
           </nav>
         </div>
         <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
@@ -189,7 +201,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
           <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" className="mt-2 grid justify-items-start gap-1">
             <UserManualLink look="quiet" className="text-[#8fb0c6] hover:text-white" />
-            <TourButton english={en} onClick={() => setTourOpen(true)} className="text-[#8fb0c6] hover:text-white" />
+            <TourButton english={en} onClick={openTour} className="text-[#8fb0c6] hover:text-white" />
           </nav>
         </footer>
       </aside>
@@ -249,7 +261,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             </div>
           </details>
         </header>
-        <main key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
+        <main ref={mainContent} tabIndex={-1} key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
           {API_MODE && source === 'local' && !HONEST_WITHOUT_SERVER.includes(view) && (
             <p lang={appearance.language} className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
               <CloudOff className="size-3.5 shrink-0" aria-hidden />
@@ -303,10 +315,10 @@ function safeStorage(): Storage | null {
 }
 
 /** Opens the guided tour again, for whoever skipped it or wants a reminder. */
-function TourButton({ english, onClick, className, compact = false }: { english: boolean; onClick: () => void; className: string; compact?: boolean }) {
+function TourButton({ english, onClick, className, compact = false }: { english: boolean; onClick: (trigger: HTMLButtonElement) => void; className: string; compact?: boolean }) {
   const label = english ? 'Guided tour' : 'Ver la guía'
   return (
-    <button type="button" onClick={onClick} aria-label={compact ? label : undefined} title={compact ? label : undefined}
+    <button type="button" onClick={event => onClick(event.currentTarget)} aria-label={compact ? label : undefined} title={compact ? label : undefined}
       className={`inline-flex items-center gap-1.5 rounded text-xs hover:underline ${className}`}>
       <Compass className={compact ? 'size-4' : 'size-3.5'} aria-hidden />
       {!compact && label}

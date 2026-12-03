@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, PartyPopper, Sparkles, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { VIEWS } from '../config'
 import { placeCard, type Rect, type TourStep } from '../onboarding'
 import type { View } from '../types'
@@ -10,10 +10,10 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.mat
 /** The element a step points at, only if it is actually on screen (hidden menus and missing widgets are skipped). */
 function findTarget(step: TourStep | undefined): HTMLElement | null {
   if (!step?.target) return null
-  const element = document.querySelector<HTMLElement>(step.target)
-  if (!element) return null
-  const box = element.getBoundingClientRect()
-  return box.width > 0 && box.height > 0 ? element : null
+  return Array.from(document.querySelectorAll<HTMLElement>(step.target)).find(element => {
+    const box = element.getBoundingClientRect()
+    return box.width > 0 && box.height > 0
+  }) ?? null
 }
 
 const isShown = (step: TourStep) => !step.target || !!findTarget(step)
@@ -40,15 +40,9 @@ export function OnboardingTour({ steps, english, onClose }: { steps: TourStep[];
   const [arrived, setArrived] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const card = useRef<HTMLDivElement>(null)
-  const returnFocus = useRef<Element | null>(null)
   const reduced = prefersReducedMotion()
   const step = visible[index]
   const last = index === visible.length - 1
-
-  useEffect(() => {
-    returnFocus.current = document.activeElement
-    return () => (returnFocus.current as HTMLElement | null)?.focus?.()
-  }, [])
 
   // Bring the element into view, then follow it while the page settles (smooth scroll, sticky menus, resizing).
   useLayoutEffect(() => {
