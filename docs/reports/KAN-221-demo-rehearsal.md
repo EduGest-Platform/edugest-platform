@@ -7,9 +7,22 @@
 | Minutos / Minutes | Recorrido / Walkthrough | Fallo previsto y recuperación / Expected failure and recovery |
 | --- | --- | --- |
 | 0–4 | Registro y expediente / Registration and dossier | La lista de convocatorias falla y vuelve al reintentar / Call list fails and loads after retry |
-| 4–9 | Captación, deliberación y matrícula / Recruitment, deliberation and enrollment | Se deniega una acción ajena y un voto repetido. Solo se aplica la decisión con dos firmas distintas / An out-of-scope action and a duplicate vote are denied. The decision is applied only after two distinct approvals |
+| 4–9 | Captación, evaluaciones, deliberación y matrícula / Recruitment, evaluations, deliberation and enrollment | Se deniega una acción ajena y un voto repetido. Solo se aplica la decisión con dos firmas distintas / An out-of-scope action and a duplicate vote are denied. The decision is applied only after two distinct approvals |
 | 9–12 | Asistencia y repetición / Attendance and replay | Captación no modifica la asistencia. Repetir conserva una matrícula y una revisión / Recruitment cannot change attendance. Replay preserves one enrollment and one attendance revision |
 | 12–15 | Asistente accesible / Accessible assistant | La consulta devuelve cita. Si se corta o se cancela, conserva el borrador y el foco / The answer has a citation. Failure and cancellation preserve the draft and focus |
+
+## Recorrido humano, minutos 4–9 / Live walkthrough, minutes 4–9
+
+**ES** — En una candidatura sintética en Selección, usa cuentas distintas de Selección y Coordinación con ámbito en la convocatoria. Cada persona puntúa todos los criterios activos del 1 al 5 y guarda su evaluación antes de votar. Para el guion con quórum de dos, comprueba que el primer voto no aplica la decisión y que el segundo voto coincidente sí lo hace. Si el equipo acuerda usar un expediente con evaluaciones preparadas, verifica antes que cada cuenta guardó la suya y anótalo en el acta. La puntuación orienta; la decisión la toma el equipo.
+
+**EN** — For a synthetic application in Selection, use distinct Selection and Coordination accounts scoped to the call. Each person scores every active criterion from 1 to 5 and saves their evaluation before voting. For the two-vote walkthrough, verify that the first vote does not apply the decision and that the second matching vote does. If the team agrees to use prepared evaluations, confirm each account saved its own scores and note that in the rehearsal record. Scores inform the decision; the team makes it.
+
+**ES** — Tras la admisión, muestra «Pendiente de aceptación». Selección o Administración registra la aceptación de plaza; comprueba que se crea una sola matrícula con documentación pendiente. Administración acredita la documentación y comprueba «Matrícula formalizada» en el expediente y en el estado privado de la persona. No presentar el alcance del acceso académico durante la documentación pendiente como aprobado hasta que Producto lo confirme.
+
+**EN** — After admission, show the pending-acceptance state. Selection or Administration records acceptance; verify that this creates exactly one enrollment with documentation pending. Administration accredits the documentation, then verify the formalized enrollment in the dossier and the applicant's private status view. Do not frame academic access while documentation is pending as approved until Product confirms it.
+
+- [Puntuación previa al voto en F2 / Scoring before voting in F2](../../e2e/f2-admission-enrollment.mjs)
+- [Decisión de acceso pendiente / Pending access decision](https://anasfady87-1789923749606.atlassian.net/browse/KAN-49)
 
 ## Reproducir / Reproduce
 
