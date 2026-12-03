@@ -1,6 +1,6 @@
 # KAN-220 — Role operator manuals / Manuales operativos por rol
 
-**Snapshot / Instantánea:** 23/11/2026, `dev@7f834ef`. **Owner / Responsable Jira actual:** Yohanna. **Reviewer / Revisor solicitado:** Anas. **Deadline:** 03/12/2026. The description retains an older David proposal; current assignee is Yohanna / la descripción conserva una propuesta antigua de David, pero el assignee actual es Yohanna.
+**Snapshot / Instantánea:** 03/12/2026, `dev@012a9b58`. **Owner / Responsable Jira actual:** Yohanna. **Reviewer / Revisor solicitado:** Anas. **Deadline:** 03/12/2026. The description retains an older David proposal; current assignee is Yohanna / la descripción conserva una propuesta antigua de David, pero el assignee actual es Yohanna.
 
 ## ES — Antes de operar
 
@@ -11,15 +11,16 @@ Comprobar el origen antes de interpretar resultados:
 | Modo/pantalla | Origen y alcance |
 |---|---|
 | Sin URL API configurada en build | Todo es demo local; cambios en navegador no prueban persistencia PostgreSQL |
-| Inscripción, Mi candidatura, Candidaturas y Auditoría en modo API | Son las cuatro vistas registradas para datos de servidor; su presencia en cada menú depende del rol |
-| Calendario, Rúbricas, Alumnado, Asistencia, Entregas, Progreso, Tutoría y asistente | Siguen siendo vistas locales en esta instantánea; el aviso de origen local no se debe ignorar |
+| Modo API | El menú excluye las vistas que solo tienen datos de demo. Las opciones disponibles dependen del perfil; el servidor comprueba los permisos y el ámbito. |
+| Programas en modo API | Administración y Coordinación usan datos del servidor según los permisos y el ámbito de su cuenta. |
+| Calendario en modo API | Administración, Docencia y Coordinación consultan sesiones de asistencia de sus cohortes autorizadas. Coordinación solo consulta. Los demás perfiles ven un aviso de que la vista no está disponible para su perfil. |
 
-Referencia de esta separación: [configuración de origen](../../src/shared/api/config.ts) y [registro de pantallas](../../src/gistar/apiScreens.ts). Que exista una API académica no conecta automáticamente esas pantallas al servidor.
+Para consultar qué vistas están conectadas y para qué perfiles, usa la [configuración de origen](../../src/shared/api/config.ts), el [registro de pantallas](../../src/gistar/apiScreens.ts) y los [menús por perfil](../../src/gistar/config.ts).
 
 ### Acceso y salida
 
 1. En modo API, iniciar sesión con la cuenta asignada. Los roles disponibles provienen del servidor; el selector de rol no concede permisos.
-2. El inicio/menú puede contener vistas locales. Buscar el indicador de origen antes de introducir o presentar datos.
+2. Comprobar el modo antes de introducir o presentar datos. En modo local, los ejemplos y cambios del navegador no se guardan en el servidor.
 3. Un 401 obliga a iniciar sesión de nuevo; 403 significa falta de permiso/ámbito, no expediente vacío. No cambiar al modo demo para aparentar haber completado la operación.
 4. Cerrar sesión al terminar; no compartir tokens, contraseñas ni perfiles del navegador.
 
@@ -43,7 +44,7 @@ Selección (en **Candidaturas**) y Coordinación (en su **Inicio**) pueden regis
 
 ## ES — Docencia
 
-Las pantallas de alumnado, asistencia, entregas, rúbricas y competencias siguen locales. No usarlas para demostrar registros académicos persistidos ni el asistente conectado. La API de asistencia/competencias existente exige rol y cohorte asignados; su operación e integración requieren el flujo autorizado del backend y validación aparte.
+En modo API, **Asistencia**, **Entregas**, **Rúbricas**, **Competencias** y **Tutoría y alertas** usan el servidor para Docencia, con los permisos y el ámbito asignados. **Calendario** muestra sesiones de asistencia; las acciones de registro requieren permiso en la cohorte. La vista independiente **Alumnado** es de demo local y no se ofrece en el menú conectado.
 
 El menú docente puede mostrar **Candidaturas**, pero su visibilidad no concede permiso backend. Si devuelve 403, detener la operación y solicitar autorización; no afirmar que la docencia ve todos los expedientes. No registrar evaluaciones reales en fixtures locales ni publicar feedback generado sin revisión humana.
 
@@ -57,7 +58,7 @@ El menú docente puede mostrar **Candidaturas**, pero su visibilidad no concede 
 
 ### Coder
 
-El rol de experiencia coder se deriva de las matrículas de la cuenta. Su menú actual incluye progreso/entregas/asistente locales; no ofrece por sí solo una vista académica de servidor ni garantiza autoservicio de asistencia. Tampoco incluye automáticamente **Mi candidatura**: depende de los roles de interfaz disponibles. No usar un valor de demo como informe académico oficial.
+El rol de coder se deriva de las matrículas de la cuenta. En modo API, **Mi progreso**, **Entregas** y **Asistente EduGest** usan el servidor. El asistente limita los documentos a las cohortes de sus matrículas activas. El menú conectado también ofrece **Mi candidatura**; sus datos dependen de la persona vinculada a la sesión. No asumir que el acceso incluye autoservicio de asistencia ni presentar valores de demo como evidencia académica.
 
 ## ES — Incidencias y evidencia mínima
 
@@ -75,7 +76,7 @@ No borrar volúmenes ni resetear seed para resolver un permiso. Esta guía no ap
 
 This is a source-checked operator guide, not a completed rehearsal or release acceptance. Use authorized synthetic accounts/data. Obtain credentials from the environment owner, never from this manual. Public registration does not create a login account.
 
-Without a build-time API URL, every screen is local demo. In API mode only inscription, own applications, staff applications/CRM and audit use the server registry. Other academic/calendar/assistant screens remain local; backend academic endpoints do not automatically connect them. Check origin indicators before presenting or editing data. Server-derived roles determine allowed UI roles; a selector never grants authority. Reauthenticate after 401 and seek scope review after 403. Do not replace a failed server operation with a demo result; sign out when finished.
+Without a build-time API URL, all screens use local demo data. In API mode the menus omit demo-only views; see the [data source rules](../../src/shared/api/config.ts), [screen registry](../../src/gistar/apiScreens.ts) and [role menus](../../src/gistar/config.ts). **Programmes** uses server data for Administration and Coordination, subject to account permissions and scope. The calendar shows scoped attendance sessions to Administration, Teaching and Coordination; Coordination has read-only access. Other roles see an unavailable notice. Check the mode before presenting or editing data. Server-derived roles determine allowed UI roles; a selector never grants authority. Reauthenticate after 401 and seek scope review after 403. Do not replace a failed server operation with a demo result; sign out when finished.
 
 ### Administration
 
@@ -93,13 +94,13 @@ CRM is not the backend selection/quorum/enrollment workflow: a note saying “ad
 
 ### Teaching
 
-Learner, attendance, submission, rubric and competency screens remain local demo on this snapshot. They do not demonstrate PostgreSQL writes or a connected assistant. Academic APIs require assigned role/cohort and separate authorized integration. The teacher menu can display **Candidaturas** while the backend still denies access; visibility is not permission. Stop on 403. Do not record real evaluations in demo fixtures or publish unreviewed generated feedback.
+In API mode, **Attendance**, **Submissions**, **Rubrics**, **Competencies** and **Tutoring and alerts** use the server for Teaching, subject to assigned permissions and scope. **Calendar** shows attendance sessions; recording requires permission for the cohort. The separate **Learners** view is local demo only and is omitted from the connected menu. The teacher menu can display **Candidaturas** while the backend still denies access; visibility is not permission. Stop on 403. Do not record real evaluations in demo fixtures or publish unreviewed generated feedback.
 
 ### Aspirant and coder
 
 Aspirants use public registration or **Inscripción**, choose an actual open call, enter synthetic data and accept the synthetic-environment notice. Retry a failed catalogue load instead of fabricating a call. Submit once; a receipt proves intake, not admission or account creation. **Mi candidatura** is limited to the Person attached to the authenticated account and exposes no internal notes. Email submission alone does not establish account linkage/session ownership.
 
-Coder experience derives from account enrollments. Its progress/submission/assistant screens are local and do not guarantee server academic self-service; its menu does not automatically include **Mi candidatura**. Never present local values as official academic evidence.
+The coder role derives from account enrollments. In API mode, **My progress**, **Submissions** and **EduGest Assistant** use the server. The assistant limits documents to the cohorts of active enrollments. The connected menu also includes **Mi candidatura**, scoped to the person linked to the session. Do not assume this includes attendance self-service or present local demo values as academic evidence.
 
 ### Incidents and evidence
 
@@ -111,4 +112,4 @@ Distinguish empty catalogue from loading/error, and unavailable API from valid d
 - [API views](../../src/gistar/views/api/ApiAdmissions.tsx), [requirement panel](../../src/gistar/views/api/ServerRequirementReview.tsx), [silence panel](../../src/gistar/views/api/ServerSilenceReview.tsx).
 - [Backend permissions](../../api/app/core/authz.py), [own applications](../../api/app/modules/admissions/router.py).
 
-Static source/link/diff checks and the focused data-source registry tests are local evidence only. No new manual browser rehearsal, database writes or deployment was performed; CI completion is not inspected per user request. / Verificación local de fuentes/enlaces y registro de origen; no ensayo nuevo, escrituras ni despliegue, sin esperar CI.
+This update checks data-source rules, role menus and screen wiring in source. It does not certify a browser rehearsal, database writes or a deployment. / Esta actualización contrasta origen de datos, menús y pantallas en el código. No certifica un ensayo en navegador, escrituras en base de datos ni un despliegue.
