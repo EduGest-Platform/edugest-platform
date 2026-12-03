@@ -140,7 +140,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       <aside className="bg-navy md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:py-6">
         <div className="flex items-center justify-between px-2 py-3 md:block md:px-3 md:py-0">
           <Logo />
-          <nav aria-label={en ? 'Help' : 'Ayuda'} lang={appearance.language} className="md:mt-3">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} lang={appearance.language} className="md:hidden">
             <UserManualLink className="text-white hover:bg-white/10" />
           </nav>
         </div>
@@ -169,6 +169,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
           <br />
           {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
+          <nav aria-label={en ? 'Help' : 'Ayuda'} className="mt-2">
+            <UserManualLink look="quiet" className="text-[#8fb0c6] hover:text-white" />
+          </nav>
         </footer>
       </aside>
 
