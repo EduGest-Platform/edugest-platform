@@ -4,6 +4,7 @@ import { useLanguage, useTranslation } from '../../components/AppearanceControls
 import {
   learnerIndicators, recruitmentIndicators,
 } from '../../roleIndicators'
+import { BOARD_LIMIT } from '../../dashboards'
 import { useGistar } from '../../store'
 import type { View } from '../../types'
 import { Button, Card, Kpi, Notice } from '../../ui'
@@ -74,15 +75,19 @@ export function RecruitmentIndicatorsCard() {
   const t = useTranslation()
   const { read, retry } = useRead(loadBoard)
   const counts = read.status === 'ready' ? recruitmentIndicators(read.data, new Date()) : undefined
+  // The board returns at most BOARD_LIMIT cards: then every count is «at least», never shown as the full number.
+  const capped = read.status === 'ready' && read.data.length >= BOARD_LIMIT
+  const count = (value: number | undefined) => (capped && value !== undefined ? `${value}+` : figure(read, value))
   return (
     <IndicatorCard title={t('Qué necesita tu atención', 'What needs your attention')} failed={read.status === 'error'} onRetry={retry}
       actionLabel={t('Abrir candidaturas', 'Open applications')} actionView="candidaturas"
-      note={t('Cuenta las tarjetas del tablero que puedes ver, según sus etiquetas.', 'Counts the board cards you can see, by their labels.')}
+      note={t('Cuenta las tarjetas del tablero que puedes ver, según sus etiquetas.', 'Counts the board cards you can see, by their labels.')
+        + (capped ? t(` Solo se leyeron las ${BOARD_LIMIT} tarjetas más recientes.`, ` Only the latest ${BOARD_LIMIT} cards were read.`) : '')}
       tiles={[
-        { label: t('Pendientes de llamada', 'Calls to make'), value: figure(read, counts?.toCall) },
-        { label: t('Documentación pendiente', 'Documents missing'), value: figure(read, counts?.documents) },
-        { label: t('Requisitos por revisar', 'Requirements to review'), value: figure(read, counts?.requirements) },
-        { label: t('Seguimientos vencidos', 'Overdue follow-ups'), value: figure(read, counts?.overdue) },
+        { label: t('Pendientes de llamada', 'Calls to make'), value: count(counts?.toCall) },
+        { label: t('Documentación pendiente', 'Documents missing'), value: count(counts?.documents) },
+        { label: t('Requisitos por revisar', 'Requirements to review'), value: count(counts?.requirements) },
+        { label: t('Seguimientos vencidos', 'Overdue follow-ups'), value: count(counts?.overdue) },
       ]} />
   )
 }
