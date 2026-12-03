@@ -85,7 +85,8 @@ export function PersonalHome({ me, role, onOpen, extra }: { me: Schemas['MeOut']
       <PageTitle title={`${english ? 'Hello' : 'Hola'}, ${me.display_name}`}
         sub={`${pick(HOME_NAMES[role])} · ${ownSummary(me, role, english)}`} />
       {extra}
-      <Card title={english ? 'Start here' : 'Empieza por aquí'}>
+      {/* With a dashboard the menu is enough; the shortcuts stay only for homes without one. */}
+      {!extra && <Card title={english ? 'Start here' : 'Empieza por aquí'}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {shortcuts.map((view) => {
             const { label, icon: Icon } = VIEWS[view]
@@ -105,7 +106,7 @@ export function PersonalHome({ me, role, onOpen, extra }: { me: Schemas['MeOut']
             )
           })}
         </ul>
-      </Card>
+      </Card>}
     </div>
   )
 }
