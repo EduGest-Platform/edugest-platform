@@ -173,6 +173,44 @@ try {
     return items.length === 4 && !!previous && replacement?.previous_id === previous.id &&
       items.some(item => item.kind === 'individual_interview' && item.state === 'scheduled')
   })()`))
+  // KAN-52: exercise the real board filters with the action just persisted above.
+  const reviewer = await newBrowser()
+  await reviewer.goto(web.href)
+  await reviewer.login('admin@gistar.example')
+  requireCheck('Administration opens the board view', await reviewer.waitText('Candidaturas') &&
+    await reviewer.nav('Candidaturas') &&
+    await waitFor(reviewer, '!!document.querySelector(\'[role=group][aria-label="Modo de vista"]\')') &&
+    await reviewer.click('Tablero', 'document.querySelector(\'[role=group][aria-label="Modo de vista"]\')'))
+  const cardList = 'main section[aria-label] > ul > li > button'
+  const containsFixture = 'Array.from(document.querySelectorAll(' + JSON.stringify(cardList) +
+    ')).some(card => card.textContent.includes(' + JSON.stringify(fixture.code) + '))'
+  const ownerTag = 'Responsable: ' + owner.label
+  requireCheck('The fixture has a persisted responsible person on the board',
+    await waitFor(reviewer, 'Array.from(document.querySelectorAll(' + JSON.stringify(cardList) +
+      ')).some(card => card.textContent.includes(' + JSON.stringify(fixture.code) +
+      ') && card.textContent.includes(' + JSON.stringify(ownerTag) + '))'))
+  const otherCall = await reviewer.ev('Array.from(document.querySelector("#board-call").options)' +
+    '.find(option => option.value && option.value !== "CONV-IA-2027A")?.value')
+  requireCheck('A different intake filters out the fixture',
+    otherCall && await reviewer.set('#board-call', otherCall) && await waitFor(reviewer, '!(' + containsFixture + ')'))
+  requireCheck('An incompatible stage filters out the fixture',
+    await reviewer.set('#board-call', 'CONV-IA-2027A') && await waitFor(reviewer, containsFixture) &&
+    await reviewer.set('#board-column', 'aspirantes') && await waitFor(reviewer, '!(' + containsFixture + ')'))
+  requireCheck('The unfiltered owner list includes a card without the fixture owner',
+    await reviewer.set('#board-column', 'entrevistados') &&
+    await waitFor(reviewer, 'Array.from(document.querySelectorAll(' + JSON.stringify(cardList) +
+      ')).some(card => !card.textContent.includes(' + JSON.stringify(ownerTag) + '))'))
+  requireCheck('Intake, stage and responsible person combine on visible cards',
+    await reviewer.set('#board-owner', owner.label) &&
+    await waitFor(reviewer, '(' + containsFixture + ') && (() => {' +
+      'const cards = [...document.querySelectorAll(' + JSON.stringify(cardList) + ')];' +
+      'return cards.length > 0 && cards.every(card => card.textContent.includes(' + JSON.stringify(ownerTag) +
+      ') && card.closest("section").getAttribute("aria-label") === "2 · Entrevistados"); })()'))
+  requireCheck('Clearing filters restores all three controls',
+    await reviewer.click('Quitar filtros', 'document.querySelector(\'[role=search][aria-label="Filtrar el tablero"]\')') &&
+    await waitFor(reviewer, '(' + containsFixture + ') && ["#board-call","#board-column","#board-owner"]' +
+      '.every(selector => document.querySelector(selector)?.value === "")'))
+
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Individual interview browser journey', false, error.message)
