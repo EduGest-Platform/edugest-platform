@@ -88,17 +88,17 @@ export function SelectionDashboard() {
   return (
     <div className="grid gap-4">
       <FigureRow>
-        <Figure icon={FolderKanban} value={f.total} label={english ? 'Applications' : 'Candidaturas'} onOpen={() => navigate('tablero')} />
-        <Figure icon={MessagesSquare} value={f.interviewing} label={english ? 'Interviewed' : 'Entrevistadas'} onOpen={() => navigate('tablero')} />
-        <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('tablero')} />
-        <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'} onOpen={() => navigate('tablero')} />
+        <Figure icon={FolderKanban} value={f.total} label={english ? 'Applications' : 'Candidaturas'} onOpen={() => navigate('candidaturas')} />
+        <Figure icon={MessagesSquare} value={f.interviewing} label={english ? 'Interviewed' : 'Entrevistadas'} onOpen={() => navigate('candidaturas')} />
+        <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('candidaturas')} />
+        <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'} onOpen={() => navigate('candidaturas')} />
       </FigureRow>
       <DashboardGrid>
         <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />
         {f.places && <PlacesBar english={english} {...f.places} />}
       </DashboardGrid>
       <BarChart english={english} bars={f.byColumn} title={english ? 'Applications by stage' : 'Candidaturas por etapa'}
-        note={english ? 'Where each application is on the board.' : 'En qué columna del tablero está cada candidatura.'} />
+        note={english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).'} />
     </div>
   )
 }

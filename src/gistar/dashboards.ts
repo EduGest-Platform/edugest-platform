@@ -4,7 +4,7 @@ import type { Schemas } from '../shared/api/client'
 import { COLUMNS, type Column } from './board'
 
 export type Words = readonly [spanish: string, english: string]
-export type Attention = { id: string; text: Words; tone: 'warning' | 'info'; action?: 'programas' | 'accesos' | 'tablero' | 'candidaturas' }
+export type Attention = { id: string; text: Words; tone: 'warning' | 'info'; action?: 'programas' | 'accesos' | 'candidaturas' }
 export type Bar = { id: string; label: Words; value: number }
 
 const DAY = 86_400_000
@@ -91,11 +91,11 @@ export function selectionFigures(cards: readonly Card[], overviews: readonly Ove
   const overdue = cards.filter((card) => card.next_action_due && daysUntil(card.next_action_due, today) < 0).length
   const dueToday = cards.filter((card) => card.next_action_due && daysUntil(card.next_action_due, today) === 0).length
   const needVotes = cards.filter((card) => card.votes.length > 0 && card.votes.length < card.quorum).length
-  if (overdue) attention.push({ id: 'overdue', tone: 'warning', action: 'tablero',
+  if (overdue) attention.push({ id: 'overdue', tone: 'warning', action: 'candidaturas',
     text: [`${plural(overdue, 'próxima acción vencida', 'próximas acciones vencidas')}.`, `${plural(overdue, 'next action', 'next actions')} overdue.`] })
-  if (dueToday) attention.push({ id: 'today', tone: 'info', action: 'tablero',
+  if (dueToday) attention.push({ id: 'today', tone: 'info', action: 'candidaturas',
     text: [`${plural(dueToday, 'próxima acción', 'próximas acciones')} para hoy.`, `${plural(dueToday, 'next action', 'next actions')} due today.`] })
-  if (needVotes) attention.push({ id: 'votes', tone: 'info', action: 'tablero',
+  if (needVotes) attention.push({ id: 'votes', tone: 'info', action: 'candidaturas',
     text: [`${plural(needVotes, 'candidatura espera', 'candidaturas esperan')} más votos para decidir.`,
       `${plural(needVotes, 'application needs', 'applications need')} more votes to decide.`] })
   const sum = (pick: (overview: Overview) => number) => overviews.reduce((total, overview) => total + pick(overview), 0)
