@@ -5,7 +5,8 @@ import { useLanguage } from '../../components/AppearanceControls'
 import { intakeStages, adminFigures, selectionFigures, teacherFigures, teamStats } from '../../dashboards'
 import { useGistar } from '../../store'
 import { Notice } from '../../ui'
-import { AttentionList, BarChart, CompetencyChart, DashboardGrid, Figure, FigureRow, PlacesBar, StackedRows, TeamList } from './DashboardKit'
+import { AttentionList, BarChart, CompetencyChart, Figure, FigureRow, PlacesBar, StackedRows, TeamList } from './DashboardKit'
+import { StatsCarousel, type StatsPage } from './StatsCarousel'
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T }
 
@@ -40,18 +41,13 @@ async function readIntakeStages(calls: { id: string; name: string }[], signal: A
   return calls.flatMap((call, index) => (summaries[index] ? [{ ...call, ...intakeStages(summaries[index]!) }] : []))
 }
 
-function IntakeStageCharts({ intakes, english }: { intakes: Awaited<ReturnType<typeof readIntakeStages>>; english: boolean }) {
-  if (!intakes.length) return null
-  return (
-    <DashboardGrid>
-      {intakes.map((intake) => (
-        <BarChart key={intake.id} english={english} bars={intake.steps}
-          title={`${english ? 'Applications by stage' : 'Candidaturas por etapa'} · ${intake.name}`}
-          note={(intake.total === null ? (english ? 'Total hidden.' : 'Total oculto.') : english ? `${intake.total} applications, where each one is now.` : `${intake.total} candidaturas: dónde está ahora cada una.`)
-            + (intake.steps.some((step) => step.value === null) ? (english ? ' «hidden»: fewer than 3 people, to protect privacy.' : ' «oculto»: menos de 3 personas, para proteger la privacidad.') : '')} />
-      ))}
-    </DashboardGrid>
-  )
+function intakePages(intakes: Awaited<ReturnType<typeof readIntakeStages>>, english: boolean): StatsPage[] {
+  return intakes.map((intake) => {
+    const title = `${english ? 'Applications by stage' : 'Candidaturas por etapa'} · ${intake.name}`
+    const note = (intake.total === null ? (english ? 'Total hidden.' : 'Total oculto.') : english ? `${intake.total} applications, where each one is now.` : `${intake.total} candidaturas: dónde está ahora cada una.`)
+      + (intake.steps.some((step) => step.value === null) ? (english ? ' «hidden»: fewer than 3 people, to protect privacy.' : ' «oculto»: menos de 3 personas, para proteger la privacidad.') : '')
+    return { id: `intake-${intake.id}`, title, content: <BarChart english={english} bars={intake.steps} title={title} note={note} /> }
+  })
 }
 
 function Waiting({ load, english }: { load: Load<unknown>; english: boolean }) {
@@ -88,17 +84,17 @@ export function AdminDashboard() {
         <Figure icon={GraduationCap} value={f.cohorts} label={english ? 'Cohorts' : 'Cohortes'} onOpen={() => navigate('programas')} />
         <Figure icon={UsersRound} value={f.activeStaff} label={english ? 'Active staff' : 'Personal activo'} onOpen={() => navigate('accesos')} />
       </FigureRow>
-      <DashboardGrid>
-        <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Todo en orden: no hay nada pendiente de configurar.', 'All good: nothing left to set up.']} />
-        {f.activity && <BarChart english={english} bars={f.activity} title={english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días'}
-          note={english ? 'Actions recorded in the audit log each day.' : 'Acciones registradas en la auditoría cada día.'} />}
-      </DashboardGrid>
-      <DashboardGrid>
-        <BarChart english={english} bars={f.team.byRole} title={english ? 'Team by role' : 'Equipo por rol'}
-          note={english ? 'Active people with each role. Someone with two roles counts in both.' : 'Personas activas con cada rol. Quien tiene dos roles cuenta en los dos.'} />
-        <TeamList english={english} members={f.team.members} />
-      </DashboardGrid>
-      <IntakeStageCharts intakes={f.intakes} english={english} />
+      <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Todo en orden: no hay nada pendiente de configurar.', 'All good: nothing left to set up.']} />
+      <StatsCarousel english={english} pages={[
+        ...(f.activity ? [{ id: 'activity', title: english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días',
+          content: <BarChart english={english} bars={f.activity} title={english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días'}
+            note={english ? 'Actions recorded in the audit log each day.' : 'Acciones registradas en la auditoría cada día.'} /> }] : []),
+        { id: 'team-roles', title: english ? 'Team by role' : 'Equipo por rol',
+          content: <BarChart english={english} bars={f.team.byRole} title={english ? 'Team by role' : 'Equipo por rol'}
+            note={english ? 'Active people with each role. Someone with two roles counts in both.' : 'Personas activas con cada rol. Quien tiene dos roles cuenta en los dos.'} /> },
+        { id: 'team-members', title: english ? 'Team members and roles' : 'Equipo y roles', content: <TeamList english={english} members={f.team.members} /> },
+        ...intakePages(f.intakes, english),
+      ]} />
     </div>
   )
 }
@@ -124,12 +120,13 @@ export function SelectionDashboard() {
         <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'} onOpen={() => navigate('candidaturas')} />
       </FigureRow>
-      <DashboardGrid>
-        <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />
-        {f.places && <PlacesBar english={english} {...f.places} />}
-      </DashboardGrid>
-      <BarChart english={english} bars={f.byColumn} title={english ? 'Applications by stage' : 'Candidaturas por etapa'}
-        note={english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).'} />
+      <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />
+      <StatsCarousel english={english} pages={[
+        { id: 'by-stage', title: english ? 'Applications by stage' : 'Candidaturas por etapa',
+          content: <BarChart english={english} bars={f.byColumn} title={english ? 'Applications by stage' : 'Candidaturas por etapa'}
+            note={english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).'} /> },
+        ...(f.places ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <PlacesBar english={english} {...f.places} /> }] : []),
+      ]} />
     </div>
   )
 }
@@ -162,19 +159,22 @@ export function TeacherDashboard({ cohortId, cohortName }: { cohortId: string | 
         <Figure icon={ShieldAlert} value={alerts} label={english ? 'Alerts to review' : 'Alertas por revisar'}
           hint={english ? 'Suggestions, you decide' : 'Sugerencias: decides tú'} onOpen={() => navigate('alertas')} />
       </FigureRow>
-      <DashboardGrid>
-        {f?.attendance && <BarChart english={english} bars={f.attendance} unit={english ? ' d' : ' d'} title={english ? 'Attendance in detail' : 'Asistencia en detalle'}
-          note={english ? 'Days of the whole group (full day = 1, half day = 0.5).' : 'Días de todo el grupo (jornada completa = 1, media = 0,5).'} />}
-        {f && f.submissions.length > 0 && <StackedRows
-          title={english ? 'Submissions by activity' : 'Entregas por actividad'}
-          note={english ? 'How many people handed in on time, late, not yet after the deadline, or are not due yet.' : 'Cuántas personas entregaron a tiempo, tarde, no han entregado tras el plazo o aún no les toca.'}
-          legend={english
-            ? [{ label: 'On time', className: 'bg-[#3a2fb8]' }, { label: 'Late', className: 'bg-[#6d78ec]' }, { label: 'Not handed in', className: 'bg-[#c98a1c]' }, { label: 'Not due yet', className: 'bg-line' }]
-            : [{ label: 'A tiempo', className: 'bg-[#3a2fb8]' }, { label: 'Tarde', className: 'bg-[#6d78ec]' }, { label: 'Sin entregar', className: 'bg-[#c98a1c]' }, { label: 'Aún no toca', className: 'bg-line' }]}
-          rows={f.submissions.map((row) => ({ id: row.id, name: row.title, parts: row.parts,
-            hint: english ? `${row.reviewed} marked` : `${row.reviewed} corregidas` }))} />}
-      </DashboardGrid>
-      {f && f.competencies.length > 0 && <CompetencyChart rows={f.competencies} english={english} />}
+      {f && <StatsCarousel english={english} pages={[
+        ...(f.attendance ? [{ id: 'attendance', title: english ? 'Attendance in detail' : 'Asistencia en detalle',
+          content: <BarChart english={english} bars={f.attendance} unit=" d" title={english ? 'Attendance in detail' : 'Asistencia en detalle'}
+            note={english ? 'Days of the whole group (full day = 1, half day = 0.5).' : 'Días de todo el grupo (jornada completa = 1, media = 0,5).'} /> }] : []),
+        ...(f.submissions.length ? [{ id: 'submissions', title: english ? 'Submissions by activity' : 'Entregas por actividad',
+          content: <StackedRows
+            title={english ? 'Submissions by activity' : 'Entregas por actividad'}
+            note={english ? 'How many people handed in on time, late, not yet after the deadline, or are not due yet.' : 'Cuántas personas entregaron a tiempo, tarde, no han entregado tras el plazo o aún no les toca.'}
+            legend={english
+              ? [{ label: 'On time', className: 'bg-[#3a2fb8]' }, { label: 'Late', className: 'bg-[#6d78ec]' }, { label: 'Not handed in', className: 'bg-[#c98a1c]' }, { label: 'Not due yet', className: 'bg-line' }]
+              : [{ label: 'A tiempo', className: 'bg-[#3a2fb8]' }, { label: 'Tarde', className: 'bg-[#6d78ec]' }, { label: 'Sin entregar', className: 'bg-[#c98a1c]' }, { label: 'Aún no toca', className: 'bg-line' }]}
+            rows={f.submissions.map((row) => ({ id: row.id, name: row.title, parts: row.parts,
+              hint: english ? `${row.reviewed} marked` : `${row.reviewed} corregidas` }))} /> }] : []),
+        ...(f.competencies.length ? [{ id: 'competencies', title: english ? 'Competencies by level' : 'Competencias por nivel',
+          content: <CompetencyChart rows={f.competencies} english={english} /> }] : []),
+      ]} />}
     </div>
   )
 }
