@@ -21,6 +21,49 @@ export function alertsWaiting(list: Pick<Schemas['RiskAlertList'], 'total'>): Wa
 
 export const UNKNOWN: Waiting = { kind: 'unknown' }
 
+type Language = 'es' | 'en'
+type AttendanceTotals = Pick<Schemas['CohortAttendance'], 'attendance_rate' | 'unjustified_absence_days' | 'unrecorded_days' | 'suppressed'>
+
+/**
+ * What the teacher can act on in the attendance of the whole cohort. The rate alone says little at a glance, so the home
+ * shows the two numbers that ask for something: absences nobody justified and days nobody recorded. «hidden» is the
+ * privacy rule for small groups and null is a missing figure: neither is ever shown as 0.
+ */
+export type AttendanceFacts =
+  | { kind: 'facts'; rate: number | null; unjustifiedDays: number | null; unrecordedDays: number | null }
+  | { kind: 'hidden' }
+  | { kind: 'unknown' }
+
+export function attendanceFacts(totals: AttendanceTotals | undefined): AttendanceFacts {
+  if (!totals) return { kind: 'unknown' }
+  if (totals.suppressed) return { kind: 'hidden' }
+  return {
+    kind: 'facts', rate: totals.attendance_rate ?? null,
+    unjustifiedDays: totals.unjustified_absence_days ?? null, unrecordedDays: totals.unrecorded_days ?? null,
+  }
+}
+
+/** A count for a KPI tile: «—» when the read failed, «≥ n» when only the first page was read. */
+export function waitingValue(waiting: Waiting): string {
+  if (waiting.kind === 'unknown') return '—'
+  return `${waiting.atLeast ? '≥ ' : ''}${waiting.count}`
+}
+
+/** A number of days: «—» when the read failed, «Oculta» for small groups, «Sin dato» when the server sent none. */
+export function daysValue(facts: AttendanceFacts, field: 'unjustifiedDays' | 'unrecordedDays', language: Language): string {
+  if (facts.kind === 'unknown') return '—'
+  if (facts.kind === 'hidden') return language === 'en' ? 'Hidden' : 'Oculta'
+  const days = facts[field]
+  return days == null ? (language === 'en' ? 'No data' : 'Sin dato') : new Intl.NumberFormat(language).format(days)
+}
+
+/** The rate stays as a small note, with what it is measured on, instead of a headline figure. */
+export function rateNote(facts: AttendanceFacts, language: Language): string {
+  const base = language === 'en' ? 'Attendance over recorded days' : 'Asistencia sobre días registrados'
+  if (facts.kind !== 'facts' || facts.rate == null) return `${base}: ${facts.kind === 'hidden' ? (language === 'en' ? 'hidden' : 'oculta') : '—'}.`
+  return `${base}: ${new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 }).format(facts.rate)}.`
+}
+
 type Words = readonly [spanish: string, english: string]
 
 export function alertsLine(waiting: Waiting): Words {

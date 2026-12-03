@@ -3,13 +3,14 @@ import { api } from '../../../shared/api/client'
 import { useLanguage } from '../../components/AppearanceControls'
 import { useGistar } from '../../store'
 import type { View } from '../../types'
-import { Button, Card, Field, inputCls } from '../../ui'
+import { Button, Card, Field, Kpi, inputCls } from '../../ui'
 import { useAcademicCohorts } from './ApiCohorts'
 import {
-  FEEDBACK_PAGE, UNKNOWN, alertsLine, alertsWaiting, feedbackLine, feedbackWaiting, pickCohort, type Waiting,
+  FEEDBACK_PAGE, UNKNOWN, alertsLine, alertsWaiting, attendanceFacts, daysValue, feedbackLine, feedbackWaiting, pickCohort, rateNote,
+  waitingValue, type AttendanceFacts, type Waiting,
 } from '../../teacherSupport'
 
-type Loaded = { cohortId: string; alerts: Waiting; feedback: Waiting }
+type Loaded = { cohortId: string; alerts: Waiting; feedback: Waiting; attendance: AttendanceFacts }
 
 export function TeacherSupport() {
   const { cohorts, loading, error } = useAcademicCohorts()
@@ -32,10 +33,14 @@ export function TeacherSupport() {
       read(() => api.GET('/api/v1/cohorts/{cohort_id}/feedback-queue', {
         params: { path: { cohort_id: cohortId }, query: { limit: FEEDBACK_PAGE } }, signal,
       })),
-    ]).then(([alerts, feedback]) => {
+      read(() => api.GET('/api/v1/cohorts/{cohort_id}/progress-overview', {
+        params: { path: { cohort_id: cohortId } }, signal,
+      })),
+    ]).then(([alerts, feedback, overview]) => {
       if (signal.aborted) return
       setLoaded({
         cohortId, alerts: alerts ? alertsWaiting(alerts) : UNKNOWN, feedback: feedback ? feedbackWaiting(feedback) : UNKNOWN,
+        attendance: attendanceFacts(overview?.attendance.totals),
       })
     })
     return () => controller.abort()
@@ -44,17 +49,19 @@ export function TeacherSupport() {
   if (loading || error || !cohort) return null
   const current = loaded?.cohortId === cohort.id ? loaded : null
   return (
-    <TeacherSupportView cohorts={cohorts} selected={cohort.id} alerts={current?.alerts ?? null} feedback={current?.feedback ?? null}
+    <TeacherSupportView cohorts={cohorts} selected={cohort.id} alerts={current?.alerts ?? null} feedback={current?.feedback ?? null} attendance={current?.attendance ?? null}
       onSelect={setTeacherCohort}
       onOpen={(view) => { setTeacherCohort(cohort.id); navigate(view) }} />
   )
 }
 
-export function TeacherSupportView({ cohorts, selected, alerts, feedback, onSelect, onOpen }: {
+export function TeacherSupportView({ cohorts, selected, alerts, feedback, attendance = null, onSelect, onOpen }: {
   cohorts: { id: string; nombre: string }[]; selected: string; alerts: Waiting | null; feedback: Waiting | null
+  attendance?: AttendanceFacts | null
   onSelect: (id: string) => void; onOpen: (view: View) => void
 }) {
-  const english = useLanguage() === 'en'
+  const language = useLanguage()
+  const english = language === 'en'
   const pick = ([spanish, translated]: readonly [string, string]) => (english ? translated : spanish)
   const loading = english ? 'Checking…' : 'Comprobando…'
   const rows: { name: string; line: string; action: string; view: View; note?: string }[] = [
@@ -83,6 +90,16 @@ export function TeacherSupportView({ cohorts, selected, alerts, feedback, onSele
           {cohorts.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
         </select>
       </Field>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={english ? 'What needs your attention' : 'Qué necesita tu atención'}>
+        <Kpi label={english ? 'Unjustified absence days' : 'Días de falta sin justificar'} value={attendance ? daysValue(attendance, 'unjustifiedDays', language) : '…'} />
+        <Kpi label={english ? 'Days not recorded' : 'Días sin registrar'} value={attendance ? daysValue(attendance, 'unrecordedDays', language) : '…'} />
+        <Kpi label={english ? 'Alerts to review' : 'Alertas por revisar'} value={alerts ? waitingValue(alerts) : '…'} />
+        <Kpi label={english ? 'Feedback to validate' : 'Feedback por validar'} value={feedback ? waitingValue(feedback) : '…'} />
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {attendance ? `${rateNote(attendance, language)} ` : ''}
+        {english ? 'Alerts are suggestions for a person to review.' : 'Las alertas son sugerencias para que una persona las revise.'}
+      </p>
       <ul className="mt-3 grid gap-2">
         {rows.map((row) => (
           <li key={row.view} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">

@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { LanguageContext } from '../components/AppearanceControls'
-import { UNKNOWN, alertsLine, alertsWaiting, feedbackLine, feedbackWaiting, pickCohort, type Waiting } from '../teacherSupport'
+import {
+  UNKNOWN, alertsLine, alertsWaiting, attendanceFacts, daysValue, feedbackLine, feedbackWaiting, pickCohort, rateNote, waitingValue, type Waiting,
+} from '../teacherSupport'
 import { TeacherSupportView } from '../views/api/TeacherSupport'
 
 const item = (latest_status: 'draft' | 'approved' | null) => ({
@@ -46,6 +48,36 @@ describe('what is waiting for the teacher', () => {
   })
 })
 
+describe('the attendance numbers that ask for something', () => {
+  const totals = { attendance_rate: 0.925, unjustified_absence_days: 4.5, unrecorded_days: 3, suppressed: false }
+
+  it('shows unjustified absences and unrecorded days as day counts, in each language', () => {
+    const facts = attendanceFacts(totals)
+    expect(daysValue(facts, 'unjustifiedDays', 'es')).toBe('4,5')
+    expect(daysValue(facts, 'unjustifiedDays', 'en')).toBe('4.5')
+    expect(daysValue(facts, 'unrecordedDays', 'es')).toBe('3')
+  })
+
+  it('keeps a real zero as 0, and never turns hidden, missing or failed figures into a number', () => {
+    expect(daysValue(attendanceFacts({ ...totals, unjustified_absence_days: 0 }), 'unjustifiedDays', 'es')).toBe('0')
+    expect(daysValue(attendanceFacts({ ...totals, suppressed: true }), 'unjustifiedDays', 'es')).toBe('Oculta')
+    expect(daysValue(attendanceFacts({ ...totals, unrecorded_days: null }), 'unrecordedDays', 'es')).toBe('Sin dato')
+    expect(daysValue(attendanceFacts(undefined), 'unrecordedDays', 'es')).toBe('—')
+  })
+
+  it('keeps the rate as a note that says what it is measured on (the space before % is non-breaking)', () => {
+    expect(rateNote(attendanceFacts(totals), 'es')).toMatch(/^Asistencia sobre días registrados: 92,5\s%\.$/)
+    expect(rateNote(attendanceFacts(totals), 'en')).toBe('Attendance over recorded days: 92.5%.')
+    expect(rateNote(attendanceFacts({ ...totals, attendance_rate: null }), 'es')).toBe('Asistencia sobre días registrados: —.')
+  })
+
+  it('counts waiting items with «≥» when only the first page was read, and a dash when the read failed', () => {
+    expect(waitingValue(feedbackWaiting({ items: [item('draft')], total: 150 }))).toBe('≥ 1')
+    expect(waitingValue(alertsWaiting({ total: 0 }))).toBe('0')
+    expect(waitingValue(UNKNOWN)).toBe('—')
+  })
+})
+
 describe('the AI support card', () => {
   const view = (language: 'es' | 'en', alerts: Waiting | null = alertsWaiting({ total: 3 }), feedback: Waiting | null = feedbackWaiting({ items: [item('draft')], total: 1 })) =>
     renderToStaticMarkup(
@@ -67,6 +99,19 @@ describe('the AI support card', () => {
     const html = view('es')
     expect(html).toContain('Evidencia sintética, solo para revisión humana.')
     expect(html).not.toMatch(/Activo|En espera|dudas resueltas/)
+  })
+
+  it('shows what needs attention as four numbers, and says alerts are only suggestions', () => {
+    const html = renderToStaticMarkup(
+      <LanguageContext.Provider value="es">
+        <TeacherSupportView cohorts={[{ id: 'COH-IA', nombre: 'IA sintética' }]} selected="COH-IA" alerts={alertsWaiting({ total: 3 })}
+          feedback={feedbackWaiting({ items: [item('draft')], total: 1 })}
+          attendance={attendanceFacts({ attendance_rate: 0.9, unjustified_absence_days: 2, unrecorded_days: 5, suppressed: false })}
+          onSelect={() => {}} onOpen={() => {}} />
+      </LanguageContext.Provider>,
+    )
+    for (const text of ['Qué necesita tu atención', 'Días de falta sin justificar', 'Días sin registrar', 'Alertas por revisar', 'Feedback por validar',
+      'sugerencias para que una persona las revise']) expect(html).toContain(text)
   })
 
   it('shows «Comprobando…» before the reads arrive', () => {
