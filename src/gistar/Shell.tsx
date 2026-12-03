@@ -202,16 +202,16 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="bg-navy md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:py-6">
-        <div className="flex items-center justify-between px-2 py-3 md:block md:px-3 md:py-0">
+      <aside className="relative flex flex-wrap items-center bg-navy md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:py-6">
+        <div className="order-1 flex min-w-0 flex-1 items-center justify-between px-2 py-3 md:order-none md:block md:flex-none md:px-3 md:py-0">
           <Logo />
           <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" lang={appearance.language} className="flex items-center gap-1 md:hidden">
-            <UserManualLink className="text-white hover:bg-white/10" />
+            <UserManualLink look="icon" className="text-white hover:bg-white/10" />
             <TourButton english={en} compact onClick={openTour} className="rounded-lg p-2 text-white hover:bg-white/10" />
           </nav>
         </div>
-        <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
-        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll flex gap-1 overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:min-h-0 md:flex-1 md:content-start md:overflow-x-hidden md:overflow-y-auto md:pb-2">
+        <p className="order-3 mt-8 hidden px-6 md:order-none text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
+        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll order-3 flex w-full gap-1 md:order-none overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:min-h-0 md:flex-1 md:content-start md:overflow-x-hidden md:overflow-y-auto md:pb-2">
           {menuFor(role, API_MODE).map((v) => {
             const { label, icon: Icon } = VIEWS[v]
             const active = v === view
@@ -241,29 +241,22 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             <TourButton english={en} onClick={openTour} className="text-[#8fb0c6] hover:text-white" />
           </nav>
         </footer>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8" lang={appearance.language}>
-          <div className="flex min-h-10 items-center gap-2">
-            <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
-            {/* The everyday actions sit in the bar; less frequent preferences stay inside «Ajustes». */}
+        {/* Account actions at the very end of the sidebar: staff, settings and sign out (on phones, icons next to the logo). */}
+        <div lang={appearance.language} aria-label={en ? 'Account' : 'Cuenta'} role="group"
+          className="order-2 flex shrink-0 items-center gap-1 pr-2 md:order-none md:mt-3 md:grid md:gap-1 md:border-t md:border-white/10 md:px-3 md:pt-3 md:pr-3">
             {API_MODE && session.me?.person_id === null && (
-              <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>
-                <UsersRound className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{en ? 'Staff' : 'Personal'}</span>
-                <span className="sr-only sm:hidden">{en ? 'Staff' : 'Personal'}</span>
-              </Button>
+              <button type="button" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)} className={sideAction}>
+                <UsersRound className="size-4 text-[#d2caff]" aria-hidden />
+                <span className="sr-only md:not-sr-only">{en ? 'Staff' : 'Personal'}</span>
+              </button>
             )}
-            <details ref={settings} className="group sm:relative" id="header-controls">
-              <summary data-tour="settings" className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text hover:bg-action-quiet-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
-                <Settings2 className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{en ? 'Settings' : 'Ajustes'}</span>
-                <span className="sr-only sm:hidden">{en ? 'Settings' : 'Ajustes'}</span>
-                <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
+            <details ref={settings} className="group md:relative" id="header-controls" lang={appearance.language}>
+              <summary data-tour="settings" className={`${sideAction} list-none [&::-webkit-details-marker]:hidden`}>
+                <Settings2 className="size-4 text-[#d2caff]" aria-hidden />
+                <span className="sr-only md:not-sr-only md:flex-1">{en ? 'Settings' : 'Ajustes'}</span>
+                <ChevronDown className="hidden size-4 -rotate-90 group-open:rotate-90 md:block" aria-hidden />
               </summary>
-              <div className="absolute inset-x-3 top-full z-30 mt-2 hidden sm:inset-x-auto sm:right-0 sm:w-[26rem] group-open:grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl">
+              <div className="absolute inset-x-3 top-full z-40 mt-2 hidden text-ink md:inset-x-auto md:bottom-0 md:left-full md:top-auto md:mt-0 md:ml-3 md:w-[26rem] group-open:grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl">
                 <div className="flex"><AppearanceControls {...appearance} /></div>
                 {allowedRoles && session.me && (
                   <p className="min-w-0 break-words text-xs leading-relaxed text-muted">
@@ -302,11 +295,19 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                 void session.logout()
                 goToPublicAccess({ view: 'login' })
               }} aria-label={en ? "Sign out" : "Cerrar sesión"}
-                className="sign-out inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold">
+                className={`${sideAction} sign-out-navy`}>
                 <LogOut className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
+                <span className="sr-only md:not-sr-only">{en ? "Sign out" : "Salir"}</span>
               </button>
             )}
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8" lang={appearance.language}>
+          <div className="flex min-h-10 items-center gap-2">
+            <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
           </div>
         </header>
         <main ref={mainContent} tabIndex={-1} key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
@@ -355,6 +356,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     </div>
   )
 }
+
+/** Sidebar account actions: same look as the menu items on desktop, icon buttons on phones. */
+const sideAction = 'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#e9e5ff] hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:px-3.5'
 
 function safeStorage(): Storage | null {
   try {

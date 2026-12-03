@@ -158,3 +158,8 @@ html[data-theme="dark"] :focus-visible { outline-color: #b8acf6; }
 .sign-out:hover { background-color: #fee4e2; }
 html[data-theme="dark"] .sign-out { background-color: rgb(180 35 24 / 22%); color: #fda29b; }
 html[data-theme="dark"] .sign-out:hover { background-color: rgb(180 35 24 / 32%); }
+
+/* Sign out in the navy sidebar: red, readable on navy in both themes. */
+.sign-out-navy { background-color: rgb(240 68 56 / 16%); color: #fecdca; }
+.sign-out-navy:hover { background-color: rgb(240 68 56 / 22%); color: #fff; }
+.sign-out-navy svg { color: #fda29b; }
