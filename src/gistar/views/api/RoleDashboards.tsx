@@ -112,7 +112,7 @@ export function SelectionDashboard() {
     const [board, calls] = await Promise.all([must(api.GET('/api/v1/board', { signal })), must(api.GET('/api/v1/calls', { signal }))])
     // Every intake of the person's selection scope, not only those with a card on the board (the board has a limit).
     const scopes = (me?.roles ?? []).filter((role) => role.role === 'seleccion')
-    const ids = callsInScope(calls, scopes)
+    const ids = callsInScope(calls, scopes, board.cards.map((card) => card.call_id))
     const overviews = await Promise.all(ids.map((id) => maybe(api.GET('/api/v1/calls/{call_id}/selection-overview', { params: { path: { call_id: id } }, signal }))))
     return selectionFigures(board.cards, overviews, new Date())
   })
@@ -126,7 +126,8 @@ export function SelectionDashboard() {
         <Figure icon={MessagesSquare} value={f.interviewing} label={english ? 'Interviewed' : 'Entrevistadas'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'}
-          hint={f.unreadIntakes ? (english ? `Not available: ${f.unreadIntakes} intake(s) could not be read` : `No disponible: no se pudo leer ${f.unreadIntakes === 1 ? '1 convocatoria' : `${f.unreadIntakes} convocatorias`}`) : undefined}
+          hint={f.unreadIntakes ? (english ? `Not available: ${f.unreadIntakes} intake(s) could not be read` : `No disponible: no se pudo leer ${f.unreadIntakes === 1 ? '1 convocatoria' : `${f.unreadIntakes} convocatorias`}`)
+            : (english ? 'Published intakes or with applications' : 'Convocatorias publicadas o con candidaturas')}
           onOpen={() => navigate('candidaturas')} />
       </FigureRow>
       <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />

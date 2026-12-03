@@ -70,6 +70,15 @@ describe('selection dashboard', () => {
     expect(callsInScope(calls, [{ scope_type: 'global', scope_id: null }])).toEqual(['C1', 'C2', 'C3'])
     expect(callsInScope(calls, [])).toEqual([])
   })
+
+  it('also reads an intake withdrawn from the public catalogue when it has applications on the board', () => {
+    // C1 is published and in scope; C9 was withdrawn from the catalogue (not in /calls) but the team still sees its cards.
+    const published = [{ id: 'C1', program_id: 'P-IA' }]
+    expect(callsInScope(published, [{ scope_type: 'program', scope_id: 'P-IA' }], ['C9', 'C1', 'C9'])).toEqual(['C1', 'C9'])
+    // If that withdrawn intake cannot be read, nothing is added up.
+    const f = selectionFigures([], [{ plazas: 25, occupied: 10, free_places: 15, waiting: 3, in_selection: 4 }, null], today)
+    expect([f.places, f.waiting, f.unreadIntakes]).toEqual([null, null, 1])
+  })
 })
 
 describe('teacher dashboard', () => {

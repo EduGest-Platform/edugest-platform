@@ -373,8 +373,8 @@ export const FLOW_GUIDES: FlowGuide[] = [
         ['El motivo', 'Un motivo operativo, sin datos sensibles. Solo lo ve quien decide.'],
         ['The reason', 'An operational reason, with no sensitive data. Only the people deciding can see it.']),
       flowStep('admission', 'vote', '[data-tour="selection-vote"]',
-        ['Varias personas coinciden', 'La decisión se aplica cuando votan lo mismo las personas que pide la convocatoria. Entonces la persona queda «Pendiente de aceptación».'],
-        ['Several people agree', 'The decision applies when the number of people the intake requires vote the same. Then the person is «Pending acceptance».']),
+        ['Varias personas coinciden', 'La decisión se aplica cuando votan lo mismo las personas que pide la convocatoria. Si la decisión es admitir, la persona queda «Pendiente de aceptación»; la lista de espera y la no admisión no reservan plaza.'],
+        ['Several people agree', 'The decision applies when the number of people the intake requires vote the same. If the decision is to admit, the person is «Pending acceptance»; the waiting list and not admitted do not hold a place.']),
     ],
   },
   {
