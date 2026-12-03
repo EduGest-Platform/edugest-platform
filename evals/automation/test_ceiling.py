@@ -23,6 +23,14 @@ class CeilingTests(unittest.TestCase):
         strict = {"information_session", "documentation"}
         self.assertAlmostEqual(required_partial_share(A4, strict, "requirements"), 0.35, places=6)
 
+    def test_exact_target_requires_all_partial_minutes(self):
+        minutes = {"documentation": 2.3, "requirements": 1.2, "exercises": 1.5}
+        self.assertEqual(required_partial_share(minutes, {"documentation"}, "requirements"), 1.0)
+
+    def test_target_just_above_the_exact_ceiling_is_unreachable(self):
+        minutes = {"documentation": 2.3, "requirements": 1.2, "exercises": 1.5}
+        self.assertIsNone(required_partial_share(minutes, {"documentation"}, "requirements", 70.00000000000001))
+
     def test_zero_when_already_reached_and_none_when_out_of_reach(self):
         self.assertEqual(required_partial_share(A4, {"information_session", "documentation", "exercises"}, "requirements", 60), 0.0)
         self.assertIsNone(required_partial_share(A4, {"documentation"}, "requirements", 99))
