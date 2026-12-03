@@ -5,9 +5,12 @@ import { LABEL_TEXT, movesFor, type Card, type Label, type Move } from '../../bo
 import { Modal } from '../../components/Modal'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { ObservationsPanel } from './ObservationsPanel'
+import { SelectionScoringPanel } from './SelectionScoringPanel'
 import { usePolling } from './usePolling'
 
 const HEARTBEAT_MS = 5000
+/** Stages where the team scores the criteria (1 to 5) before voting; the server decides who may score. */
+const SCORING_STAGES = ['convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'lista_espera']
 type MarkKind = 'tal_vez' | 'recomendacion'
 type Answer = { response: Response; error?: unknown }
 
@@ -149,6 +152,12 @@ export function BoardCardPanel({ card, proposed, onClose, onChanged, onOpenDossi
               </label>
             ))}
           </fieldset>
+        )}
+        {card.can_open_dossier && SCORING_STAGES.includes(card.stage) && (
+          <SelectionScoringPanel applicationId={card.application_id} onState={() => {}} />
+        )}
+        {card.can_open_dossier && !SCORING_STAGES.includes(card.stage) && card.column === 'aspirantes' && (
+          <p className="rounded-lg bg-mist px-3 py-2 text-muted">La evaluación por criterios (1 a 5) se abre cuando la persona pasa a «Entrevistados».</p>
         )}
         <ObservationsPanel applicationId={card.application_id} onDirty={setObservationDirty} showVotes />
       </div>
