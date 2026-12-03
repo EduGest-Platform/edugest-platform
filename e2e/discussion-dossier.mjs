@@ -128,6 +128,27 @@ try {
     signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${outsider.access_token}` },
   })
   requireCheck('API denies access outside the authorized scope', denied.status === 403)
+  // KAN-53 / KAN-129: the visible staff form records a simulation, not a send.
+  const reminders = "document.querySelector('section[aria-label=\"Recordatorios simulados\"]')"
+  const task = 'synthetic-e2e-documentation'
+  const overdue = await first.ev(`(() => {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    return new Date(yesterday.getTime() - yesterday.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+  })()`)
+  const oneReminder = `[...${reminders}.querySelectorAll('li')].filter(item =>
+    item.textContent.includes(${JSON.stringify(task)})).length === 1`
+  requireCheck('The reminder form identifies the simulation and disabled delivery',
+    await first.waitText('El canal de envío permanece desactivado.') &&
+    await first.set('#reminder-reference', task) && await first.set('#reminder-due', overdue))
+  requireCheck('Record an overdue documentation reminder simulation',
+    await first.click('Simular recordatorio', reminders) && await first.waitText('Simulación registrada.') &&
+    await waitFor(first, oneReminder))
+  requireCheck('Retrying the same simulation is reported as already recorded',
+    await first.click('Simular recordatorio', reminders) &&
+    await first.waitText('Esta simulación ya estaba registrada.'))
+  requireCheck('The independent browser reloads exactly one persisted simulation',
+    await second.click('Actualizar historial', reminders) && await waitFor(second, oneReminder))
+
   requireCheck('Browser reports no uncaught exceptions', errors.length === 0)
 } catch {
   check('Discussion browser journey completed', false)
