@@ -1,8 +1,10 @@
+from app import seed as seed_module
 from app.modules.catalog.models import Call
 from tests.conftest import ADMIN, login
 
 CALL = 'CONV-IA-2027A'
 BASE = '/api/v1/public/courses'
+
 
 
 def test_public_list_and_counts_exclude_drafts_even_for_admin(client, db):
@@ -12,7 +14,7 @@ def test_public_list_and_counts_exclude_drafts_even_for_admin(client, db):
     for headers in ({}, login(client, ADMIN)):
         response = client.get(BASE, headers=headers)
         assert response.status_code == 200
-        assert response.json()['total'] == 3
+        assert response.json()['total'] == len(seed_module.CALLS) - 1
         assert CALL not in {row['id'] for row in response.json()['items']}
         draft = client.get(BASE + '/' + CALL, headers=headers)
         missing = client.get(BASE + '/UNKNOWN', headers=headers)

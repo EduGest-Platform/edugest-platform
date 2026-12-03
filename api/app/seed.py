@@ -29,6 +29,16 @@ CALLS = [
     ("CONV-DATA-2026B", "P-DATA", "Convocatoria Data y automatización · otoño 2026", "DA26B", date(2026, 6, 1), date(2026, 7, 31), 25, "cerrada", "COH-DATA"),
     ("CONV-IA-2027A", "P-IA", "Convocatoria IA aplicada · primavera 2027", "IA27A", date(2026, 10, 15), date(2026, 12, 15), 25, "abierta", None),
     ("CONV-DATA-2027A", "P-DATA", "Convocatoria Data y automatización · primavera 2027", "DA27A", date(2026, 10, 15), date(2026, 12, 15), 25, "abierta", None),
+    # Somos F5 programmes (public names). Dates and places are synthetic demo values, not the real calendar.
+    ("CONV-AI4I-2027A", "P-F5-AI4I", "AI 4 Inclusion · 2027", "AI4I27", date(2026, 11, 15), date(2027, 1, 31), 30, "abierta", None),
+    ("CONV-CYBER-2027A", "P-F5-CYBER", "Cyber Workforce · 2027", "CYB27", date(2026, 11, 15), date(2027, 1, 31), 30, "abierta", None),
+    ("CONV-IMPIA-2027A", "P-F5-IMPULSIA", "ImpulsIA · 2027", "IMP27", date(2026, 11, 15), date(2027, 2, 15), 25, "abierta", None),
+    ("CONV-AIJUMP-2027A", "P-F5-AIJUMP", "AI Jump! · 2027", "JMP27", date(2026, 11, 15), date(2027, 2, 15), 30, "abierta", None),
+    ("CONV-EMPLEO-2027A", "P-F5-EMPLEO", "¡Impulsa tu empleabilidad! · 2027", "EMP27", date(2026, 11, 15), date(2027, 2, 28), 25, "abierta", None),
+    ("CONV-SAGE-2027A", "P-F5-SAGE", "Sage AI Training · 2027", "SAG27", date(2026, 11, 15), date(2027, 2, 28), 30, "abierta", None),
+    ("CONV-SKODE-2027A", "P-F5-SUPERKODE", "SuperKode · 2027", "SKD27", date(2026, 11, 15), date(2027, 3, 15), 20, "abierta", None),
+    ("CONV-ZING-2027A", "P-F5-ZING", "Capacitaciones Zing · 2027", "ZNG27", date(2026, 11, 15), date(2027, 3, 15), 20, "abierta", None),
+    ("CONV-BACKEND-2025", "P-F5-BACKEND", "Bootcamp BackEnd & DevOps · 2025", "BKD25", date(2025, 1, 15), date(2025, 2, 28), 25, "cerrada", None),
 ]
 OPEN_CALL = {"P-IA": "CONV-IA-2027A", "P-DATA": "CONV-DATA-2027A"}
 
