@@ -78,6 +78,8 @@ export async function newBrowser() {
   const s = a.sessionId
   await send('Runtime.enable', {}, s)
   await send('Page.enable', {}, s)
+  // The first-sign-in guided tour would cover the screens these journeys test.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('edugest.tour.disabled', '1') } catch {}" }, s)
   await send('Page.bringToFront', {}, s)
   const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, s)).result?.result?.value
   const waitFor = async (expression, timeoutMs = 15000) => {
