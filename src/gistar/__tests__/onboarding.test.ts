@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MENUS } from '../config'
-import { SECTION_TOURS, placeCard, rememberTourSeen, shouldOfferTour, tourKey, tourSteps, TOUR_DISABLED_KEY } from '../onboarding'
+import { FLOW_GUIDES, SECTION_TOURS, placeCard, rememberTourSeen, shouldOfferTour, tourKey, tourSteps, TOUR_DISABLED_KEY } from '../onboarding'
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -63,5 +63,17 @@ describe('section guides', () => {
   it('adds the dashboard blocks to the main tour', () => {
     const ids = tourSteps('admin', ['dashboard'], { es: 'Administración', en: 'Administration' }).map((s) => s.id)
     expect(ids).toEqual(['welcome', 'nav-dashboard', 'dashboard-figures', 'dashboard-attention', 'dashboard-chart', 'settings', 'assistant', 'help', 'done'])
+  })
+})
+
+describe('admission journey guides', () => {
+  it('cover the vote, the accepted place and the accreditation, each with its own trigger and both languages', () => {
+    expect(FLOW_GUIDES.map((flow) => flow.id)).toEqual(['flow-admission', 'flow-acceptance', 'flow-accreditation'])
+    for (const flow of FLOW_GUIDES) {
+      expect(flow.steps[0].target).toBe(flow.trigger)
+      expect(flow.steps.every((s) => s.target && s.title.es && s.title.en && s.body.es && s.body.en)).toBe(true)
+    }
+    const ids = FLOW_GUIDES.flatMap((flow) => flow.steps.map((s) => s.id))
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })

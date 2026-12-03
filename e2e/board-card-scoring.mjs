@@ -6,7 +6,7 @@ if (web.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(web.hostnam
 }
 if (!process.env.GISTAR_DEMO_PASSWORD) throw new Error('Set the synthetic demo password')
 
-const { newBrowser, check, errors, finish } = await import('./cdp.mjs')
+const { newBrowser, check, errors, finish, sleep } = await import('./cdp.mjs')
 const panel = 'document.querySelector("section[aria-labelledby=\\"scoring-title\\"]")'
 const comment = 'Comentario sintético sin guardar'
 
@@ -32,7 +32,9 @@ try {
   requireCheck('The evaluator writes a comment without saving it', await page.ev(`(() => {
     const field = ${panel}.querySelector('input:not([type=radio])')
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, ${JSON.stringify(comment)})
-    field.dispatchEvent(new Event('input', { bubbles: true })); return true })()`))
+    field.dispatchEvent(new Event('input', { bubbles: true })); field.focus(); return true })()`))
+  // Let the card hear about the draft before trying to close it, as a person typing would.
+  await sleep(600)
   await page.escape()
   requireCheck('Closing asks before discarding the unsaved scores', await page.waitFor('window.discardAsked === 1'))
   requireCheck('Cancelling keeps the card open with the comment', await page.ev(

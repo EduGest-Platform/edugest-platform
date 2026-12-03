@@ -344,3 +344,64 @@ export function placeCard(target: Rect | null, viewport: { width: number; height
     return { mode: 'float', top: target.top + target.height + gap, left: clampLeft(target.left + target.width - card.width) }
   return { mode: 'float', top: clampTop(target.top - gap - card.height), left: clampLeft(target.left + target.width - card.width) }
 }
+
+/**
+ * Guides for the three steps of an admission, shown inside the application file the first time each step appears on
+ * screen (KAN-221 journey): the team's vote, recording the accepted place and accrediting the documentation. Each one
+ * starts when its panel is visible; stops whose element is not there (for example without permission) are skipped.
+ */
+export type FlowGuide = { id: string; trigger: string; steps: TourStep[] }
+
+const flowStep = (flow: string, id: string, target: string, es: [string, string], en: [string, string]): TourStep =>
+  ({ id: `${flow}-${id}`, target, title: { es: es[0], en: en[0] }, body: { es: es[1], en: en[1] } })
+
+export const FLOW_GUIDES: FlowGuide[] = [
+  {
+    id: 'flow-admission',
+    trigger: '[data-tour="selection-deliberation"]',
+    steps: [
+      flowStep('admission', 'team', '[data-tour="selection-deliberation"]',
+        ['Admitir a una persona', 'Aquí decide el equipo, nunca el sistema: cada voto queda registrado con su autor.'],
+        ['Admitting someone', 'The team decides here, never the system: every vote is recorded with its author.']),
+      flowStep('admission', 'scores', 'section[aria-labelledby="scoring-title"]',
+        ['Primero, los criterios', 'Puntúa cada criterio de 1 a 5. Ves las notas del equipo cuando das las tuyas.'],
+        ['Criteria first', 'Score each criterion from 1 to 5. You see the team’s scores once you give yours.']),
+      flowStep('admission', 'decision', '#selection-decision',
+        ['Tu propuesta', 'Admitida, lista de espera o no admitida. Si es admitida, eliges la cohorte de destino.'],
+        ['Your proposal', 'Admitted, waiting list or not admitted. If admitted, choose the destination cohort.']),
+      flowStep('admission', 'reason', '#selection-reason',
+        ['El motivo', 'Un motivo operativo, sin datos sensibles. Solo lo ve quien decide.'],
+        ['The reason', 'An operational reason, with no sensitive data. Only the people deciding can see it.']),
+      flowStep('admission', 'vote', '[data-tour="selection-vote"]',
+        ['Varias personas coinciden', 'La decisión se aplica cuando votan lo mismo las personas que pide la convocatoria. Entonces la persona queda «Pendiente de aceptación».'],
+        ['Several people agree', 'The decision applies when the number of people the intake requires vote the same. Then the person is «Pending acceptance».']),
+    ],
+  },
+  {
+    id: 'flow-acceptance',
+    trigger: '[data-tour="place-acceptance"]',
+    steps: [
+      flowStep('acceptance', 'state', '[data-tour="place-acceptance"]',
+        ['Aceptación de plaza', 'Tras la admisión, la persona tiene un plazo para aceptar la plaza. Aquí ves el estado y la fecha límite.'],
+        ['Accepting the place', 'After admission, the person has a deadline to accept the place. Here you see the state and the deadline.']),
+      flowStep('acceptance', 'record', '[data-tour="place-record"]',
+        ['Registra la respuesta', 'Cuando la persona confirma, regístralo: se crea su matrícula en la cohorte. Si vence el plazo, la plaza queda libre y lo decide una persona.'],
+        ['Record the answer', 'When the person confirms, record it: their enrolment is created in the cohort. If the deadline passes, the place is freed and a person decides what comes next.']),
+    ],
+  },
+  {
+    id: 'flow-accreditation',
+    trigger: '[data-tour="enrollment-docs"]',
+    steps: [
+      flowStep('accreditation', 'state', '[data-tour="enrollment-docs"]',
+        ['Acreditación de la documentación', 'La matrícula queda formalizada cuando la plaza está aceptada y la documentación acreditada.'],
+        ['Accrediting the documents', 'The enrolment is formalised once the place is accepted and the documents are accredited.']),
+      flowStep('accreditation', 'accredit', '[data-tour="docs-accredit"]',
+        ['Acredita tras comprobarla', 'Solo Administración. Queda registrado quién la acredita y cuándo; también se puede revocar.'],
+        ['Accredit once checked', 'Administration only. Who accredits and when is recorded; it can also be revoked.']),
+      flowStep('accreditation', 'history', '[data-tour="docs-history"]',
+        ['Todo queda en el historial', 'Cada cambio de la documentación, con su autor y fecha.'],
+        ['Everything is in the history', 'Every change to the documents, with its author and date.']),
+    ],
+  },
+]

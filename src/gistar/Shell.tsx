@@ -34,7 +34,7 @@ import { statusKeyHash } from './applicantStatus'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 import { OnboardingTour } from './components/OnboardingTour'
-import { SECTION_TOURS, rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
+import { FLOW_GUIDES, SECTION_TOURS, rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   dashboard: Dashboard,
@@ -87,8 +87,8 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
   /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
-  const [guide, setGuide] = useState<'main' | View | null>(null)
-  const tourTrigger = useRef<HTMLButtonElement | null>(null)
+  const [guide, setGuide] = useState<string | null>(null)
+  const tourTrigger = useRef<HTMLElement | null>(null)
   const mainContent = useRef<HTMLElement | null>(null)
   const settings = useRef<HTMLDetailsElement | null>(null)
 
@@ -148,6 +148,29 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     }, 400)
     return () => window.clearInterval(timer)
   }, [view, guide, tourReady, tourPerson, role])
+
+  // The admission steps inside the application file (vote, place acceptance, accreditation): each guide starts the
+  // first time its panel is on screen, after the main tour.
+  useEffect(() => {
+    if (guide || !tourReady || !tourPerson) return
+    const storage = safeStorage()
+    if (shouldOfferTour(storage, tourPerson, role)) return
+    const pending = FLOW_GUIDES.filter((flow) => shouldOfferTour(storage, tourPerson, role, flow.id))
+    if (!pending.length) return
+    const timer = window.setInterval(() => {
+      const ready = pending.find((flow) => {
+        const panel = document.querySelector<HTMLElement>(flow.trigger)
+        return !!panel && panel.getClientRects().length > 0
+      })
+      if (ready) {
+        window.clearInterval(timer)
+        // Inside the file, closing the guide returns focus to where the person was, not to the page behind it.
+        tourTrigger.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+        setGuide(ready.id)
+      }
+    }, 800)
+    return () => window.clearInterval(timer)
+  }, [guide, tourReady, tourPerson, role])
 
   /** «Ver la guía» opens the guide of the section on screen, or the main tour where a section has none. */
   const openTour = (trigger: HTMLButtonElement) => {
@@ -332,7 +355,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}
           steps={guide === 'main'
             ? tourSteps(role, menuFor(role, API_MODE), { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))
-            : SECTION_TOURS[guide] ?? []} />
+            : SECTION_TOURS[guide as View] ?? FLOW_GUIDES.find((flow) => flow.id === guide)?.steps ?? []} />
       )}
 
       {API_MODE && session.me?.person_id === null && staffPanelUser === session.me.id && (
