@@ -75,6 +75,12 @@ EN: [Runner contract and commands](../../docs/reports/KAN-199-metric-runner.md).
 
 ES: [Contrato y comandos del runner](../../docs/reports/KAN-199-metric-runner.md). Ejecuta escenarios JSON hipotéticos con el mismo evaluador, tiempos por tarea explícitos, hash de entrada y JSON/CSV agregados reproducibles. Los ejemplos de cien casos no exportan el seed ni acreditan tareas completadas por evaluaciones/recordatorios. Los informes mantienen evidencia de producción NO autenticada y ahorro NO medido; el catálogo de ejemplo no es aprobado por el cliente.
 
+## Theoretical ceiling / Techo teórico (KAN-139)
+
+EN: `ceiling.py` gives the highest percentage of manual time that a set of automatable task types could cover, and the share of a partly automatable type needed to reach a target. It is arithmetic on explicit minutes, with no default catalogue and no client approval. See the [ceiling report](../../docs/reports/KAN-139-ceiling-analysis.md).
+
+ES: `ceiling.py` calcula el porcentaje máximo de tiempo manual que podría cubrir un conjunto de tipos de tarea automatizables, y la parte de un tipo parcialmente automatizable necesaria para alcanzar un objetivo. Es aritmética sobre minutos explícitos, sin catálogo por defecto ni aprobación del cliente. Ver el [informe del techo](../../docs/reports/KAN-139-ceiling-analysis.md).
+
 ## Prefilter evidence on 100 synthetic cases / Evidencia del prefiltro con 100 casos sintéticos
 
 Run from `api/` with `GISTAR_TEST_DATABASE_URL` pointed at a **disposable PostgreSQL 16 + pgvector database**. The test suite resets that database. / Ejecutar desde `api/` con `GISTAR_TEST_DATABASE_URL` apuntando a una **base PostgreSQL 16 + pgvector desechable**. La suite reinicia esa base.
