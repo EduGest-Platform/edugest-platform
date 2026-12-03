@@ -40,7 +40,24 @@
 | --- | --- | --- | --- | --- |
 | Pendiente / Pending | — | — | — | NOT_RUN |
 
-**ES** — Si se usa el respaldo, registrar el tramo del guion, el último punto verificado, el entorno y SHA de respaldo y si se pudo completar el recorrido. / **EN** — If the fallback is used, record the script segment, last verified point, fallback environment and SHA, and whether the journey was completed.
+**ES** — Este registro corresponde al recorrido técnico de 15 minutos. No acredita por sí solo el ensayo completo de la defensa de 20 minutos. Registra el SHA completo y enlaza su CI/F1 en la [matriz de aceptación](KAN-256-release-acceptance.md); un check del PR no sustituye al del candidato. / **EN** — This record covers the 15-minute technical walkthrough, not the full 20-minute defense. Record the full SHA and link its CI/F1 runs in the [acceptance matrix](KAN-256-release-acceptance.md); a PR check does not stand in for the candidate run.
+
+| Tramo / Segment | Inicio–fin (mm:ss) / Start–end | Resultado / Result | Evidencia sintética o incidencia / Synthetic evidence or issue |
+| --- | --- | --- | --- |
+| 0–4 · Candidatura / Application | — | NOT_RUN | Recibo y expediente único / Receipt and single dossier |
+| 4–9 · Decisión y plaza / Decision and place | — | NOT_RUN | Votos autorizados, plaza pendiente y matrícula tras aceptar / Authorized votes, pending offer, then enrollment once accepted |
+| 9–12 · Asistencia / Attendance | — | NOT_RUN | Registro persiste al actualizar / Attendance survives refresh |
+| 12–15 · Asistente / Assistant | — | NOT_RUN | Cita esperada o abstención, según la pregunta / Expected citation or abstention, depending on the question |
+
+**ES** — Abre el cronómetro al comenzar el recorrido, no al arrancar los servicios. Marca `PASS` si viste el resultado esperado, `FAIL` si se intentó y no se cumplió, y `NOT_RUN` si no se inició. Guarda solo referencias sintéticas y enlaces que pueda abrir el equipo autorizado. / **EN** — Start the timer when the walkthrough begins, not when services start. Use `PASS` if the expected result was observed, `FAIL` if attempted and not achieved, and `NOT_RUN` if not started. Keep only synthetic references and links the authorized team can open.
+
+### Cambio al respaldo / Fallback handoff
+
+| Tramo y último punto verificado / Segment and last verified point | Entorno y SHA de respaldo / Fallback environment and SHA | Inicio del cambio → primera acción verificada (mm:ss) / Switch start → first verified action | Resultado / Result |
+| --- | --- | --- | --- |
+| — | — | — | NOT_RUN |
+
+**ES** — Anota el tiempo de cambio y si pudiste terminar el recorrido. Si el primer entorno dejó una escritura incierta, conserva ese estado en el acta aunque el respaldo funcione: el éxito en local no confirma la escritura anterior. / **EN** — Record the elapsed switch time and whether you finished the walkthrough. If a write in the first environment was uncertain, keep that status even if fallback succeeds: a successful local run does not verify the earlier write.
 
 - [Guion inicial / Initial script](KAN-141-preselection-demo.md)
 - [Ensayo automatizado / Automated rehearsal](KAN-221-demo-rehearsal.md)

@@ -45,7 +45,7 @@ Es más exigente que la medición de la búsqueda: no basta con encontrar el doc
 | Banco de reserva | h01, h04, h07, h08 (acaban en «no consta») | h05 | 1 |
 | Conversaciones | Ninguno observado | Ninguno observado | 0 |
 
-**Conclusión, limitada a esta evidencia:** con 34 preguntas y 10 conversaciones sintéticas, la mayoría de los fallos son de búsqueda y terminan en «no consta», no en una respuesta inventada. Hubo un error de redacción (h05) en el banco de reserva. Esto no demuestra que el asistente sea seguro en general: es una muestra pequeña, con datos sintéticos y con preguntas escritas por el equipo. No se bajan los umbrales para mejorar estas cifras: sería ajustarlos al banco de reserva, que existe precisamente para no hacerlo.
+**Conclusión, limitada a esta evidencia:** con 33 preguntas sintéticas ejecutadas de las 34 previstas y 10 conversaciones (16 turnos), la mayoría de los fallos son de búsqueda y terminan en «no consta», no en una respuesta inventada. Hubo un error de redacción (h05) en el banco de reserva. Esto no demuestra que el asistente sea seguro en general: es una muestra pequeña, con datos sintéticos y con preguntas escritas por el equipo. No se bajan los umbrales para mejorar estas cifras: sería ajustarlos al banco de reserva, que existe precisamente para no hacerlo.
 
 ## Prompt injection y datos sensibles (KAN-266)
 
@@ -105,9 +105,9 @@ Esta evaluación mide el asistente. Las otras piezas de IA del proyecto tienen s
 - Cómo llega a la plataforma: solo con una importación manual (`api/scripts/import_risk_alerts.py`, KAN-66), con mapeo explícito a matrículas de personas sintéticas. Cada puntuación entra como alerta pendiente de revisión docente, sin cambiar la matrícula. No hay conexión automática.
 - Ejecución programada: un workflow de GitHub Actions (`.github/workflows/synthetic-dropout-scoring.yml`, KAN-65) entrena, evalúa y puntúa los lunes con semilla fija y publica solo totales por cohorte sintética. Con el mismo código da siempre el mismo resultado: demuestra que el proceso se puede automatizar, no vigila datos nuevos.
 
-**Objetivo del 70 % de automatización (aportado por Yohanna, KAN-199, KAN-205).** Documentación: `evals/automation/README.md` y `docs/reports/KAN-205-scenario-results.md`.
+**Objetivo del 70 % de automatización (aportado por Yohanna, KAN-199, KAN-205).** Documentación: [método del medidor](../../evals/automation/README.md), [resultados y límites de KAN-205](../reports/KAN-205-scenario-results.md) y [validación pendiente en KAN-139](../reports/KAN-139-metric-validation.md).
 
-- Se ejecutó el medidor con dos escenarios **hipotéticos** sintéticos: 0 % (todo manual) y 66,67 % (2.000 de 3.000 minutos supuestos).
+- Se ejecutó el medidor con dos escenarios **hipotéticos** sintéticos: 0 % (todo manual) y 66,67 % (2.000 de 3.000 minutos supuestos). El escenario mixto declara completas 150 de 200 tareas hipotéticas (75 %); ese porcentaje cuenta tareas, no minutos.
 - **No se demuestra el objetivo del 70 %**, ni tampoco que el ahorro real sea cero: no se ha medido con el producto.
 - Se puede decir: «tenemos el medidor y su método; falta medirlo con datos reales y un catálogo aprobado». No se debe decir: «ahorramos un 70 %» ni presentar el 66,67 % como un resultado.
 

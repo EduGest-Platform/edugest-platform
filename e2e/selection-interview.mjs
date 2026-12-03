@@ -27,7 +27,8 @@ function requireCheck(label, result) {
 
 async function waitFor(page, expression) {
   for (let i = 0; i < 50; i++) {
-    if (await page.ev(expression)) return true
+    const result = await page.ev(expression)
+    if (result) return result
     await sleep(200)
   }
   return false
@@ -36,6 +37,13 @@ async function waitFor(page, expression) {
 function futureLocalDate(hours) {
   const date = new Date(Date.now() + hours * 3600 * 1000)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+function tomorrowInMadrid() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+  const tomorrow = new Date(today + 'T00:00:00Z')
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  return tomorrow
 }
 
 async function openDossier(page) {
@@ -73,6 +81,20 @@ try {
   requireCheck('Reopening the contact editor preserves the draft',
     await page.set(eventSummary, contactSummary) && await page.click('Ir al registro de contacto', panel) &&
     await page.ev(`document.activeElement?.value === ${JSON.stringify(contactSummary)}`))
+  // KAN-272 / KAN-45: save the three CRM fields using the real browser and API.
+  const nextAction = 'Confirmar asistencia a la sesión informativa'
+  const deadline = tomorrowInMadrid()
+  const deadlineInput = deadline.toISOString().slice(0, 10)
+  const deadlineLabel = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(deadline)
+  const owner = await waitFor(page, `(() => {
+    const option = [...document.querySelectorAll('#next-action-owner option')].find(item => item.value && !item.disabled)
+    return option ? { id: option.value, label: option.textContent.trim() } : false
+  })()`)
+  requireCheck('A responsible person is offered for this dossier', owner?.id && owner?.label)
+  requireCheck('Fill the contact next action, responsible person and deadline',
+    await page.set('#next-action-text', nextAction) &&
+    await page.set('#next-action-owner', owner.id) &&
+    await page.set('#next-action-due', deadlineInput))
   requireCheck('The contact is recorded only after explicit submission',
     await page.ev(`!${crm}?.querySelector('ol')?.textContent.includes(${JSON.stringify(contactSummary)})`) &&
     await page.click('Registrar en el historial', crm) &&
@@ -91,6 +113,20 @@ try {
   requireCheck('The second browser sees both persisted interview records',
     await another.waitText('Ausencia registrada') && await another.waitText('Entrevista individual · Programada'))
   requireCheck('The second browser sees the recorded contact in CRM', await another.waitText(contactSummary))
+
+  const actionDetails = [nextAction, `Responsable: ${owner.label}`, `Plazo: ${deadlineLabel}`]
+  requireCheck('The reopened dossier shows the saved action details in its latest-action summary',
+    await waitFor(another, `(() => {
+      const row = [...(${crm})?.querySelectorAll('p') ?? []].find(p =>
+        p.querySelector('b')?.textContent === 'Última próxima acción registrada:')
+      return !!row && ${JSON.stringify(actionDetails)}.every(detail => row.textContent.includes(detail))
+    })()`))
+  requireCheck('The saved contact includes the same action, owner and deadline in CRM history',
+    await waitFor(another, `(() => {
+      const rows = [...(${crm})?.querySelectorAll('ol li') ?? []].filter(row =>
+        row.textContent.includes(${JSON.stringify(contactSummary)}))
+      return rows.length === 1 && ${JSON.stringify(actionDetails)}.every(detail => rows[0].textContent.includes(detail))
+    })()`))
   requireCheck('The reopened interview history offers no duplicate second opportunity',
     await another.ev(`(() => {
       const history = ${panel}
