@@ -12,7 +12,7 @@ from app.modules.automation.cycle import (  # noqa: E402
     CycleCandidate,
     plan_cycle,
 )
-from app.modules.automation.engine import Action, Policy, Task, TaskKind, propose  # noqa: E402
+from app.modules.automation.engine import Action, Policy, Reason, Task, TaskKind, propose  # noqa: E402
 
 
 class AutomationCycleTest(unittest.TestCase):
@@ -55,6 +55,33 @@ class AutomationCycleTest(unittest.TestCase):
         self.assertEqual(first.action, Action.SIMULATED_REMINDER)
         self.assertEqual(first.key, retry.key)
         self.assertEqual(first, propose([self.candidate.task], self.policy, self.now)[0])
+
+    def test_catalogue_keeps_session_reminder_and_human_silence_review_separate(self):
+        session = replace(self.candidate, task=replace(
+            self.candidate.task, task_id="session", kind=TaskKind.INFORMATION_SESSION,
+        ))
+        response = replace(session, task=replace(session.task, task_id="response", kind=TaskKind.RESPONSE))
+        catalogue = replace(self.catalogue, eligibility=frozenset({
+            (session.stage, TaskKind.INFORMATION_SESSION), (response.stage, TaskKind.RESPONSE),
+        }))
+        policy = replace(self.policy, reminder_lead=timedelta(minutes=30), response_grace=timedelta(minutes=15))
+        candidates = (session, response)
+        lead = self.now - policy.reminder_lead
+        grace = self.now + policy.response_grace
+        tick = timedelta(microseconds=1)
+
+        for instant in (lead - tick, self.now, grace - tick):
+            with self.subTest(instant=instant):
+                self.assertEqual(self.evaluate(candidates, policy=policy, catalogue=catalogue, now=instant), ())
+        (reminder,) = self.evaluate(candidates, policy=policy, catalogue=catalogue, now=lead)
+        self.assertEqual((reminder.action, reminder.reason), (Action.SIMULATED_REMINDER, Reason.INFORMATION_SESSION))
+        (review,) = self.evaluate(candidates, policy=policy, catalogue=catalogue, now=grace)
+        self.assertEqual((review.action, review.reason), (Action.HUMAN_REVIEW, Reason.RESPONSE_WINDOW_ELAPSED))
+
+        # A fresh caller snapshot may say the candidature left the eligible stage or was handled.
+        for updated in (replace(response, stage="synthetic-finished"),
+                        replace(response, task=replace(response.task, completed=True))):
+            self.assertEqual(self.evaluate((session, updated), policy=policy, catalogue=catalogue, now=grace), ())
 
     def test_out_of_scope_catalogue_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Catalogue outside"):
