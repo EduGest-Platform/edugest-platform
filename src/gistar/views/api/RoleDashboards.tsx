@@ -1,5 +1,5 @@
 import { CalendarCheck, ClipboardCheck, FolderKanban, GraduationCap, Hourglass, Inbox, Layers, MessagesSquare, ShieldAlert, Users, UsersRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../../shared/api/client'
 import { useLanguage } from '../../components/AppearanceControls'
 import { intakeStages, adminFigures, selectionFigures, teacherFigures, teamStats } from '../../dashboards'
@@ -133,7 +133,8 @@ export function SelectionDashboard() {
 
 // ─── Teacher ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function TeacherDashboard({ cohortId, cohortName }: { cohortId: string | null; cohortName?: string }) {
+/** `support` (the AI support card with the cohort choice) goes right under the figures, before the statistics. */
+export function TeacherDashboard({ cohortId, cohortName, support }: { cohortId: string | null; cohortName?: string; support?: ReactNode }) {
   const english = useLanguage() === 'en'
   const { navigate } = useGistar()
   const load = useRead(cohortId, async (signal) => {
@@ -144,8 +145,8 @@ export function TeacherDashboard({ cohortId, cohortName }: { cohortId: string | 
     ])
     return { figures: teacherFigures(progress), alerts: alerts?.total ?? null }
   })
-  if (!cohortId) return null
-  if (load.status !== 'ready') return <Waiting load={load} english={english} />
+  if (!cohortId) return <>{support}</>
+  if (load.status !== 'ready') return <div className="grid gap-4"><Waiting load={load} english={english} />{support}</div>
   const { figures: f, alerts } = load.data
   return (
     <div className="grid gap-4">
@@ -159,6 +160,7 @@ export function TeacherDashboard({ cohortId, cohortName }: { cohortId: string | 
         <Figure icon={ShieldAlert} value={alerts} label={english ? 'Alerts to review' : 'Alertas por revisar'}
           hint={english ? 'Suggestions, you decide' : 'Sugerencias: decides tú'} onOpen={() => navigate('alertas')} />
       </FigureRow>
+      {support}
       {f && <StatsCarousel english={english} pages={[
         ...(f.attendance ? [{ id: 'attendance', title: english ? 'Attendance in detail' : 'Asistencia en detalle',
           content: <BarChart english={english} bars={f.attendance} unit=" d" title={english ? 'Attendance in detail' : 'Asistencia en detalle'}

@@ -62,12 +62,9 @@ function TeacherHome() {
   const { cohorts } = useAcademicCohorts()
   const { teacherCohort } = useGistar()
   const cohort = pickCohort(cohorts, teacherCohort)
-  // The cohort selector lives in «Apoyo de IA para tu cohorte», so it comes first and the figures follow it.
+  // The figures follow the cohort chosen in «Apoyo de IA para tu cohorte», which sits right under them.
   return (
-    <div className="grid gap-5">
-      <TeacherSupport />
-      <TeacherDashboard cohortId={cohort?.id ?? null} cohortName={cohort?.nombre} />
-    </div>
+    <TeacherDashboard cohortId={cohort?.id ?? null} cohortName={cohort?.nombre} support={<TeacherSupport />} />
   )
 }
 

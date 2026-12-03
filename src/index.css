@@ -142,3 +142,7 @@ html[data-theme="dark"] :focus-visible { outline-color: #b8acf6; }
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* Statistics pages slide in from the side they were flipped to. */
+@keyframes stats-from-right { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes stats-from-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
