@@ -35,7 +35,7 @@ export function ApiSetup() {
               <NewProgram onSaved={load} />
               <NewCall programs={setup.programs} canPublish={setup.can_publish} onSaved={load} />
             </div>
-            <Card title={`Convocatorias (${setup.calls.length})`}>
+            <Card tour="calls" title={`Convocatorias (${setup.calls.length})`}>
               <ul className="grid gap-3">
                 {setup.calls.map((call) => (
                   <CallItem key={call.id} call={call} canDefineRequirements={setup.can_define_requirements}
@@ -180,7 +180,7 @@ function NewProgram({ onSaved }: { onSaved: () => Promise<void> }) {
   const empty = { code: '', nombre: '' }
   const [f, setF] = useState(empty)
   return (
-    <Card title="Nuevo programa">
+    <Card tour="new-program" title="Nuevo programa">
       <CreateForm submitLabel="Crear programa" onSaved={() => { setF(empty); void onSaved() }}
         send={() => api.POST('/api/v1/admin/programs', { body: { ...f, descripcion: '' } })}>
         <Input id="program-name" label="Nombre del programa" value={f.nombre} minLength={3} maxLength={120}
@@ -200,7 +200,7 @@ function NewCall({ programs, canPublish, onSaved }: {
   const empty = { program_id: '', code: '', nombre: '', opens_on: '', closes_on: '', plazas: '25', publish: canPublish }
   const [f, setF] = useState(empty)
   return (
-    <Card title="Nueva convocatoria">
+    <Card tour="new-call" title="Nueva convocatoria">
       <CreateForm submitLabel="Crear convocatoria" onSaved={() => { setF(empty); void onSaved() }}
         send={() => api.POST('/api/v1/admin/calls', { body: { ...f, plazas: Number(f.plazas) } })}>
         <Field label="Programa" htmlFor="call-program">

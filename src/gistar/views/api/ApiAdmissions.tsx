@@ -266,6 +266,7 @@ export function ApiApplications() {
         <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
       </div>
       <Card
+        tour="applications-list"
         title="Expedientes"
         action={
           <div className="flex items-center gap-2">

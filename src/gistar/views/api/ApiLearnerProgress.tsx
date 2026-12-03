@@ -42,7 +42,7 @@ function LatestProgress({ enrollmentId }: { enrollmentId: string }) {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Card title="Asistencia">
+      <Card tour="progress-attendance" title="Asistencia">
         <AttendanceSummaryDetails rule={attendance.rule} dateFrom={attendance.date_from} dateTo={attendance.date_to} />
         {totals.held_days === 0 ? <Empty>Aún no hay sesiones celebradas.</Empty> : (
           <dl className="divide-y divide-line text-sm">
@@ -54,7 +54,7 @@ function LatestProgress({ enrollmentId }: { enrollmentId: string }) {
           </dl>
         )}
       </Card>
-      <Card title="Competencias">
+      <Card tour="progress-competencies" title="Competencias">
         {competencies.current.length === 0 ? <Empty>Aún no hay un árbol de competencias asignado.</Empty> : (
           <ul className="divide-y divide-line text-sm">
             {competencies.current.map(competency => (
@@ -69,7 +69,7 @@ function LatestProgress({ enrollmentId }: { enrollmentId: string }) {
           </ul>
         )}
       </Card>
-      <Card title="Entregas" className="lg:col-span-2">
+      <Card tour="progress-deliveries" title="Entregas" className="lg:col-span-2">
         {deliveries.items.length === 0 ? <Empty>Aún no hay actividades publicadas.</Empty> : (
           <ul className="divide-y divide-line text-sm">
             {deliveries.items.map(delivery => (

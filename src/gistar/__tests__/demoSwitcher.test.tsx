@@ -13,9 +13,15 @@ const render = (over: { currentId?: string; originName?: string | null; accounts
   )
 
 describe('demo account switcher', () => {
-  it('names every role a person holds, and marks learner accounts as people', () => {
-    expect(accountLabel(staff)).toBe('Laura — Captación + Selección')
-    expect(accountLabel(person)).toBe('Alex Sintético — Persona (aspirante o coder)')
+  it('shows a short name without the demo tag, keeping the program that tells accounts apart', () => {
+    const named = (display_name: string, over: Partial<DemoAccount> = {}) => accountLabel({ ...staff, display_name, ...over })
+    expect(named('Administración demo')).toBe('Administración')
+    expect(named('Captación IA (demo)')).toBe('Captación IA')
+    expect(named('Docente demo')).toBe('Docente')
+    expect(accountLabel(staff)).toBe('Laura')
+    expect(accountLabel(person)).toBe('Alex Sintético')
+    expect(named('demo')).toBe('Captación + Selección')
+    expect(named('Demo', { roles: [], is_person: true })).toBe('Persona')
   })
 
   it('is labelled as a demo control', () => {

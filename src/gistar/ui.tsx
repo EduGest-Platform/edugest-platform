@@ -18,14 +18,17 @@ export function Card({
   action,
   children,
   className = '',
+  tour,
 }: {
   title?: ReactNode
   action?: ReactNode
   children: ReactNode
   className?: string
+  /** Anchor for the section guides (data-tour); has no visual effect. */
+  tour?: string
 }) {
   return (
-    <section className={`min-w-0 rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(20,37,54,0.04)] ${className}`}>
+    <section data-tour={tour} className={`min-w-0 rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(20,37,54,0.04)] ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>}

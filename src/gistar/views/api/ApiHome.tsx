@@ -10,6 +10,10 @@ import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
 import { TeacherSupport } from './TeacherSupport'
+import { AdminDashboard, SelectionDashboard, TeacherDashboard } from './RoleDashboards'
+import { LearnerIndicatorsCard, RecruitmentIndicatorsCard } from './RoleIndicators'
+import { useAcademicCohorts } from './ApiCohorts'
+import { pickCohort } from '../../teacherSupport'
 
 type Bilingual = readonly [spanish: string, english: string]
 
@@ -50,7 +54,31 @@ export function ApiHome() {
   const { me } = useApiSession()
   if (role === 'coordinacion') return <ApiCoordinationDashboard />
   if (!me) return <p role="status">Cargando tu sesión…</p>
-  return <PersonalHome me={me} role={role} onOpen={navigate} extra={role === 'docente' ? <TeacherSupport /> : null} />
+  const dashboard = dashboardFor(role)
+  return <PersonalHome me={me} role={role} onOpen={navigate} extra={dashboard} />
+}
+
+/** The role dashboards of #438, plus what recruitment staff and learners have to do. Other roles keep their shortcuts. */
+function dashboardFor(role: Role): ReactNode {
+  switch (role) {
+    case 'admin': return <AdminDashboard />
+    case 'seleccion': return <SelectionDashboard />
+    case 'docente': return <TeacherHome />
+    case 'fundacion': return <RecruitmentIndicatorsCard />
+    case 'coder': return <LearnerIndicatorsCard />
+    default: return null
+  }
+}
+
+/** The teacher's figures follow the cohort chosen in «Apoyo de IA para tu cohorte». */
+function TeacherHome() {
+  const { cohorts } = useAcademicCohorts()
+  const { teacherCohort } = useGistar()
+  const cohort = pickCohort(cohorts, teacherCohort)
+  // The figures follow the cohort chosen in «Apoyo de IA para tu cohorte», which sits right under them.
+  return (
+    <TeacherDashboard cohortId={cohort?.id ?? null} cohortName={cohort?.nombre} support={<TeacherSupport />} />
+  )
 }
 
 /**
@@ -67,7 +95,8 @@ export function PersonalHome({ me, role, onOpen, extra }: { me: Schemas['MeOut']
       <PageTitle title={`${english ? 'Hello' : 'Hola'}, ${me.display_name}`}
         sub={`${pick(HOME_NAMES[role])} · ${ownSummary(me, role, english)}`} />
       {extra}
-      <Card title={english ? 'Start here' : 'Empieza por aquí'}>
+      {/* With a dashboard the menu is enough; the shortcuts stay only for homes without one. */}
+      {!extra && <Card title={english ? 'Start here' : 'Empieza por aquí'}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {shortcuts.map((view) => {
             const { label, icon: Icon } = VIEWS[view]
@@ -87,7 +116,7 @@ export function PersonalHome({ me, role, onOpen, extra }: { me: Schemas['MeOut']
             )
           })}
         </ul>
-      </Card>
+      </Card>}
     </div>
   )
 }

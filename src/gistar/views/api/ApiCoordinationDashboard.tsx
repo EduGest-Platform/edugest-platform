@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { api, errorMessage, type Schemas } from '../../../shared/api/client'
 import { humanize } from '../../config'
 import { Button, Card, Empty, Field, Kpi, Notice, PageTitle, inputCls } from '../../ui'
+import { PlacesKpis } from './RoleIndicators'
 import { ServerManualIntake } from './ServerManualIntake'
 
 type Call = Schemas['CallOut']
@@ -62,6 +63,9 @@ function CoordinationSummary({ call, revision }: { call: Call; revision: number 
           <div className="grid gap-3 sm:grid-cols-2">
             <Kpi label={t('Plazas ofertadas', 'Places offered')} value={call.plazas} />
             <Kpi label={t('Candidaturas totales', 'Total applications')} value={summary.data.total ?? t('Ocultas', 'Hidden')} />
+            {!summary.data.suppressed && summary.data.by_stage.some(({ stage, count }) => stage === 'admitida' && count != null) && (
+              <PlacesKpis callId={call.id} />
+            )}
           </div>
           {summary.data.suppressed ? (
             <Notice live="polite">{t(`El total y el desglose se ocultan si hay menos de ${summary.data.min_group_size} candidaturas.`, `Totals and breakdowns are hidden when there are fewer than ${summary.data.min_group_size} applications.`)}</Notice>

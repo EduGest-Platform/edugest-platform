@@ -77,7 +77,7 @@ export function TeacherAssignments({ cohortId, onBlockedChange }: {
       <p className="text-xs text-muted">Referencia: {item.id}</p>
     </li>)}</ul>}
   </>
-  return <Card title="Actividades de la cohorte" action={<Button disabled={open} onClick={() => setOpen(true)}>Nueva actividad</Button>}>
+  return <Card tour="teacher-activities" title="Actividades de la cohorte" action={<Button disabled={open} onClick={() => setOpen(true)}>Nueva actividad</Button>}>
     {notice && <Notice live="polite">{notice}</Notice>}
     <Button variant="ghost" disabled={busy} onClick={() => setAttempt(value => value + 1)}>Actualizar actividades</Button>
     {activityList}
