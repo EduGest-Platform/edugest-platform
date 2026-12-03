@@ -145,7 +145,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           </nav>
         </div>
         <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
-        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="flex gap-1 overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:overflow-visible md:pb-0">
+        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll flex gap-1 overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:min-h-0 md:flex-1 md:content-start md:overflow-x-hidden md:overflow-y-auto md:pb-2">
           {menuFor(role, API_MODE).map((v) => {
             const { label, icon: Icon } = VIEWS[v]
             const active = v === view
@@ -165,7 +165,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             )
           })}
         </nav>
-        <footer lang={appearance.language} className="mt-auto hidden px-6 text-xs leading-relaxed text-[#8fb0c6] md:block">
+        <footer lang={appearance.language} className="hidden shrink-0 px-6 pt-4 text-xs leading-relaxed text-[#8fb0c6] md:block">
           EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
           <br />
           {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
