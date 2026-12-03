@@ -193,6 +193,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     return () => window.removeEventListener('popstate', follow)
   }, [])
 
+  // A coder who never applied (for example, enrolled directly) has no application to show: no empty «Mi candidatura».
+  const menu = menuFor(role, API_MODE).filter((v) => !(v === 'candidatura' && role === 'coder' && session.me && !session.me.application_ids.length))
+
   if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting…' : 'Conectando…'}</p>
   // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.
   if (API_MODE && publicAccess.view === 'inscripcion')
@@ -235,7 +238,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         </div>
         <p className="order-3 mt-8 hidden px-6 md:order-none text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
         <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll order-3 flex w-full gap-1 md:order-none overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:min-h-0 md:flex-1 md:content-start md:overflow-x-hidden md:overflow-y-auto md:pb-2">
-          {menuFor(role, API_MODE).map((v) => {
+          {menu.map((v) => {
             const { label, icon: Icon } = VIEWS[v]
             const active = v === view
             return (
@@ -354,7 +357,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       {guide && (
         <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}
           steps={guide === 'main'
-            ? tourSteps(role, menuFor(role, API_MODE), { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))
+            ? tourSteps(role, menu, { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))
             : SECTION_TOURS[guide as View] ?? FLOW_GUIDES.find((flow) => flow.id === guide)?.steps ?? []} />
       )}
 
