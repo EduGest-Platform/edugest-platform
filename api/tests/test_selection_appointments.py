@@ -123,3 +123,54 @@ def test_outcome_cannot_cross_dossiers_or_programs(client, db):
     response = client.post(f"{path(target)}/{appointment_id}/outcome", headers=selector, json=body)
     assert response.status_code == 200, response.text
     assert response.json()["state"] == "attended"
+
+
+def test_group_day_and_individual_interview_keep_separate_human_assessments(client, db):
+    """KAN-47: an interview does not depend on a group result or apply a decision."""
+    application = make_application(db, stage="convocada")
+    selector = login(client, SEL_IA)
+    decision_count = db.scalar(select(func.count()).select_from(SelectionDecision))
+
+    group = schedule(client, application, selector, kind="group_day")
+    interview = schedule(client, application, selector, kind="individual_interview", scheduled_at=future(2))
+    assert group.status_code == interview.status_code == 201
+    group_id, interview_id = group.json()["id"], interview.json()["id"]
+    move_into_past(db, interview_id)
+    interview_result = client.post(
+        f"{path(application)}/{interview_id}/outcome",
+        headers=selector,
+        json={
+            "result": "attended",
+            "conclusions": "Conclusiones sintéticas de la entrevista individual.",
+            "assessment": "Valoración individual.",
+        },
+    )
+    assert interview_result.status_code == 200, interview_result.text
+    pending = client.get(path(application), headers=selector)
+    assert pending.status_code == 200
+    pending_by_id = {item["id"]: item for item in pending.json()["items"]}
+    assert pending_by_id[group_id]["state"] == "scheduled"
+    assert pending_by_id[group_id]["assessment"] is None
+
+    move_into_past(db, group_id)
+    group_result = client.post(
+        f"{path(application)}/{group_id}/outcome",
+        headers=selector,
+        json={"result": "attended", "assessment": "Valoración de trabajo grupal."},
+    )
+    assert group_result.status_code == 200, group_result.text
+    response = client.get(path(application), headers=selector)
+    assert response.status_code == 200
+    saved = {item["id"]: item for item in response.json()["items"]}
+    assert set(saved) == {group_id, interview_id}
+    assert saved[group_id]["state"] == saved[interview_id]["state"] == "attended"
+    assert saved[group_id]["kind"] == "group_day"
+    assert saved[group_id]["assessment"] == "Valoración de trabajo grupal."
+    assert saved[group_id]["conclusions"] is None
+    assert saved[interview_id]["kind"] == "individual_interview"
+    assert saved[interview_id]["assessment"] == "Valoración individual."
+    assert saved[interview_id]["conclusions"] == "Conclusiones sintéticas de la entrevista individual."
+
+    db.expire_all()
+    assert db.get(Application, application.id).stage == "convocada"
+    assert db.scalar(select(func.count()).select_from(SelectionDecision)) == decision_count
