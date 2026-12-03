@@ -172,7 +172,7 @@ try {
     `!document.querySelector('[role=dialog]') && document.activeElement === ${dossierButton}`,
   ))
   await staff.ev(`${dossierButton}.click()`)
-  requireCheck('Persisted dossier opens', await staff.waitText('Historial CRM'))
+  requireCheck('Persisted dossier opens', await staff.waitText('Historial LMS'))
   requireCheck('Dossier dialog has a name and a description from the synthetic registration', await staff.ev(`(() => {
     const dialog = document.querySelector('[role=dialog]')
     if (!dialog) return false
@@ -245,7 +245,7 @@ try {
   requireCheck('Persisted contacts produce a visible early warning', await waitFor(staff,
     `document.querySelector(${JSON.stringify(alertRow)})?.innerText.includes('Aviso temprano de contacto')`))
   requireCheck('Alert offers the scoped dossier', await staff.ev(`(() => { const button = document.querySelector(${JSON.stringify(alertRow + ' button')}); if (!button) return false; button.click(); return true })()`))
-  requireCheck('Alert opens the correct dossier', await staff.waitText('Historial CRM'))
+  requireCheck('Alert opens the correct dossier', await staff.waitText('Historial LMS'))
   requireCheck('Alert dossier matches synthetic applicant', (await staff.text()).includes(email))
   requireCheck('Close alert dossier', await staff.click('Volver a candidaturas', "document.querySelector('[role=dialog] footer')"))
   requireCheck('Reading warning does not change application stage', (await authorized(`/applications/${applicationId}`, adminToken)).stage === originalStage)

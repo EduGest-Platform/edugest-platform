@@ -22,7 +22,7 @@ class PreselectionDecisionWrite(BaseModel):
 
 
 class SilenceEvidence(BaseModel):
-    """Why an application is (or is not) pending a silence review. Computed from CRM contacts, never stored as a state."""
+    """Why an application is (or is not) pending a silence review. Computed from LMS contacts, never stored as a state."""
 
     unanswered_attempts: int
     last_attempt_at: datetime | None

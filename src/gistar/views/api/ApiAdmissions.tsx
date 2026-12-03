@@ -596,7 +596,7 @@ function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
             <ServerDiscussions key={d.id} applicationId={d.id} onDirty={setDiscussionDirty} />
           </section>
           <section aria-labelledby="crm-history-heading" className="rounded-2xl border border-line p-4">
-            <h3 id="crm-history-heading" className="mb-3 text-sm font-semibold">Historial CRM</h3>
+            <h3 id="crm-history-heading" className="mb-3 text-sm font-semibold">Historial LMS</h3>
             <div className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">
               {d.next_action ? <NextActionSummary action={d.next_action} label="Última próxima acción registrada" /> : <p className="text-muted">Sin próxima acción registrada.</p>}
             </div>
