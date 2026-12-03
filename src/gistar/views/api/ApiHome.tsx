@@ -10,7 +10,7 @@ import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
 import {
-  AdminIndicatorsCard, ApplicantProgressCard, LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
+  AdminIndicatorsCard, LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
 } from './RoleIndicators'
 import { TeacherSupport } from './TeacherSupport'
 
@@ -54,7 +54,6 @@ function indicatorsFor(role: Role): ReactNode {
     case 'seleccion': return <SelectionIndicatorsCard />
     case 'fundacion': return <RecruitmentIndicatorsCard />
     case 'coder': return <LearnerIndicatorsCard />
-    case 'aspirante': return <ApplicantProgressCard />
     case 'admin': return <AdminIndicatorsCard />
     default: return null
   }

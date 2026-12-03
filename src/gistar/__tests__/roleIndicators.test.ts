@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import {
-  currentStep, latestApplication, learnerIndicators, overdueActions, recruitmentIndicators, selectionIndicators,
+  learnerIndicators, overdueActions, recruitmentIndicators, selectionIndicators,
 } from '../roleIndicators'
 
 type Card = Schemas['BoardCardOut']
@@ -18,6 +18,22 @@ describe('overdue actions', () => {
     const cards = [card({ next_action_due: '2026-12-01T09:00:00Z' }), card({ next_action_due: '2026-12-09T09:00:00Z' }),
       card({ next_action_due: null }), card({ next_action_due: 'not a date' })]
     expect(overdueActions(cards, NOW)).toBe(1)
+  })
+})
+
+describe('overdue actions by calendar day in Madrid', () => {
+  const due = (value: string) => [card({ next_action_due: value })]
+  it('does not call a task due today late, in winter or summer', () => {
+    expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T00:30:00Z'))).toBe(0)
+    expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T22:30:00Z'))).toBe(0)
+    expect(overdueActions(due('2026-07-03'), new Date('2026-07-03T00:30:00Z'))).toBe(0)
+  })
+  it('calls yesterday late', () => {
+    expect(overdueActions(due('2026-12-02'), new Date('2026-12-03T10:00:00Z'))).toBe(1)
+  })
+  it('turns over at Madrid midnight, not at UTC midnight', () => {
+    expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T22:59:00Z'))).toBe(0)
+    expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T23:00:00Z'))).toBe(1)
   })
 })
 
@@ -57,19 +73,5 @@ describe('learner indicators', () => {
 
   it('has no next date when nothing is pending', () => {
     expect(learnerIndicators([{ state: 'on_time', due_at: '2026-11-20T10:00:00Z' }])).toEqual({ outstanding: 0, overdue: 0, nextDue: null })
-  })
-})
-
-describe('applicant progress', () => {
-  it('picks the application that changed last', () => {
-    const apps = [{ id: 'old', updated_at: '2026-11-01T10:00:00Z' }, { id: 'new', updated_at: '2026-12-01T10:00:00Z' }]
-    expect(latestApplication(apps)?.id).toBe('new')
-    expect(latestApplication([])).toBeUndefined()
-  })
-
-  it('names the step that is happening now, and nothing when the server marks none', () => {
-    const steps = (estados: string[]) => ({ pasos: estados.map((estado, index) => ({ id: `s${index}`, titulo: `Paso ${index}`, estado })) })
-    expect(currentStep(steps(['hecho', 'ahora', 'pendiente']))).toBe('Paso 1')
-    expect(currentStep(steps(['hecho', 'hecho']))).toBeNull()
   })
 })

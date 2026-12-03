@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../../shared/api/client'
 import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import {
-  currentStep, latestApplication, learnerIndicators, recruitmentIndicators, selectionIndicators,
+  learnerIndicators, recruitmentIndicators, selectionIndicators,
 } from '../../roleIndicators'
 import { useGistar } from '../../store'
 import type { View } from '../../types'
@@ -135,40 +135,6 @@ export function LearnerIndicatorsCard() {
         { label: t('Atrasadas', 'Overdue'), value: figure(read, counts?.overdue) },
         { label: t('Próxima entrega', 'Next due'), value: read.status === 'ready' ? nextDue : read.status === 'error' ? FAILED : WAITING },
       ]} />
-  )
-}
-
-async function loadOwnApplication(signal: AbortSignal) {
-  const applications = (await api.GET('/api/v1/me/applications', { signal })).data
-  if (!applications) throw new Error('applications')
-  const latest = latestApplication(applications)
-  if (!latest) return null
-  const status = (await api.GET('/api/v1/me/applications/{application_id}/status', {
-    params: { path: { application_id: latest.id } }, signal,
-  })).data
-  if (!status) throw new Error('status')
-  return { course: status.curso, message: status.mensaje, step: currentStep(status) }
-}
-
-export function ApplicantProgressCard() {
-  const t = useTranslation()
-  const { read, retry } = useRead(loadOwnApplication)
-  const found = read.status === 'ready' ? read.data : undefined
-  return (
-    <IndicatorCard title={t('Tu solicitud', 'Your application')} failed={read.status === 'error'} onRetry={retry}
-      actionLabel={found === null ? t('Enviar una candidatura', 'Apply') : t('Ver mi candidatura', 'See my application')}
-      actionView={found === null ? 'inscripcion' : 'candidatura'}
-      note={t('El equipo revisa cada solicitud y la admisión la decide siempre una persona.', 'The team reviews every application and a person always decides admission.')}>
-      {read.status === 'loading' && <p role="status" className="text-sm text-muted">{t('Comprobando…', 'Checking…')}</p>}
-      {found === null && <p className="text-sm">{t('Aún no has enviado ninguna solicitud.', 'You have not sent an application yet.')}</p>}
-      {found && (
-        <div className="grid gap-1">
-          <p className="text-xs text-muted">{found.course}</p>
-          <p className="text-lg font-semibold text-heading">{found.step ? `${t('Ahora', 'Now')}: ${found.step}` : t('Sin paso en curso', 'No step in progress')}</p>
-          <p className="text-sm">{found.message}</p>
-        </div>
-      )}
-    </IndicatorCard>
   )
 }
 

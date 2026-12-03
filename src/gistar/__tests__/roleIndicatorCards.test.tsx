@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { LanguageContext } from '../components/AppearanceControls'
 import { GistarProvider } from '../store'
 import {
-  AdminIndicatorsCard, ApplicantProgressCard, LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
+  AdminIndicatorsCard, LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
 } from '../views/api/RoleIndicators'
 
 // The cards read from the server after they open, so what is rendered here is what a person sees first: the labels, the
@@ -28,11 +28,8 @@ describe('the role homes before the first read arrives', () => {
     for (const text of ['Pendientes de llamada', 'Documentación pendiente', 'Requisitos por revisar', 'Seguimientos vencidos']) expect(html).toContain(text)
   })
 
-  it('the learner sees what to hand in, and the applicant a single plain step instead of figures', () => {
+  it('the learner sees what to hand in', () => {
     expect(render(<LearnerIndicatorsCard />)).toContain('Por entregar')
-    const applicant = render(<ApplicantProgressCard />)
-    expect(applicant).toContain('Tu solicitud')
-    expect(applicant).toContain('la admisión la decide siempre una persona')
   })
 
   it('administration asks for the access requests it still has to approve', () => {

@@ -4,15 +4,22 @@ import type { Schemas } from '../shared/api/client'
 
 type BoardCard = Schemas['BoardCardOut']
 type Delivery = Schemas['EnrollmentDelivery']
-type ApplicationSelfView = Schemas['ApplicationSelfView']
-type ApplicationStatus = { pasos: readonly { estado: string; titulo: string }[] }
 
-/** Cards whose next action date has passed. A missing or unreadable date is not overdue. */
+const MADRID_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Calendar day (YYYY-MM-DD) in Madrid. A date-only value is already a day and is never shifted by a time zone. */
+function madridDay(value: string | Date): string | null {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : MADRID_DAY.format(date)
+}
+
+/** Cards whose next action day is before today (Madrid). A task due today is not late yet; a missing or unreadable date is not overdue. */
 export function overdueActions(cards: readonly Pick<BoardCard, 'next_action_due'>[], now: Date): number {
+  const today = madridDay(now)
   return cards.filter(({ next_action_due }) => {
-    if (!next_action_due) return false
-    const due = new Date(next_action_due)
-    return !Number.isNaN(due.getTime()) && due < now
+    const due = next_action_due ? madridDay(next_action_due) : null
+    return due !== null && today !== null && due < today
   }).length
 }
 
@@ -49,14 +56,4 @@ export function learnerIndicators(deliveries: readonly Pick<Delivery, 'state' | 
   const overdue = deliveries.filter((delivery) => delivery.state === 'overdue')
   const nextDue = pending.map((delivery) => delivery.due_at).sort()[0] ?? null
   return { outstanding: pending.length + overdue.length, overdue: overdue.length, nextDue }
-}
-
-/** The application the person is most likely asking about: the one that changed last. */
-export function latestApplication<T extends Pick<ApplicationSelfView, 'updated_at'>>(applications: readonly T[]): T | undefined {
-  return [...applications].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
-}
-
-/** The step of the application that is happening now («ahora»), or nothing when the server marks none. */
-export function currentStep(status: ApplicationStatus): string | null {
-  return status.pasos.find((step) => step.estado === 'ahora')?.titulo ?? null
 }
