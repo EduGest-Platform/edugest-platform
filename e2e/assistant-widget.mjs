@@ -52,6 +52,31 @@ async function releaseAssistantCall(index, question, status, cohort = null) {
   }
   return false
 }
+// KAN-254: exercise the icon-only launcher at the reflow reference width with CDP key events.
+const [desktopWidth, desktopHeight] = await B.ev('[innerWidth, innerHeight]')
+await B.emulateMotion(320, 720, true)
+try {
+  check('El botón del asistente es visible y enfocable a 320 px', await B.ev(`(() => {
+    const button = document.querySelector('${launch}')
+    if (innerWidth !== 320 || !button?.getClientRects().length || button.disabled) return false
+    const { left, top, right, bottom } = button.getBoundingClientRect()
+    if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) return false
+    if (!button.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))) return false
+    button.focus()
+    return document.activeElement === button
+  })()`))
+  await B.enter()
+  check('Enter abre el asistente móvil y enfoca la pregunta', Boolean(await B.waitFor(
+    `document.querySelector('dialog[open]')?.contains(document.activeElement) && document.activeElement.matches('${editor}')`,
+  )))
+  await B.escape()
+  check('Escape cierra el asistente móvil y devuelve el foco', Boolean(await B.waitFor(
+    `!document.querySelector('dialog[open]') && document.activeElement.matches('${launch}')`,
+  )))
+} finally {
+  await B.emulateMotion(desktopWidth, desktopHeight, false)
+}
+
 await B.ev(`document.querySelector('${launch}').click()`)
 await B.set(editor, 'Pregunta sintética de prueba')
 check('Contador accesible de caracteres', await B.ev(`document.querySelector('#assistant-question-length').textContent === document.querySelector('${editor}').value.length + '/500 caracteres' && document.querySelector('${editor}').getAttribute('aria-describedby') === 'assistant-question-length'`))
