@@ -39,11 +39,26 @@ def test_new_public_intake_can_admit_into_its_seeded_cohort(client, db):
     call_id, cohort_id = "CONV-AI4I-2027A", "COH-AI4I-2027A"
     offer = client.get(f"/api/v1/public/courses/{call_id}")
     assert offer.status_code == 200 and offer.json()["admission_state"] == "abierta"
-    db.get(Call, call_id).selection_quorum = 1  # Exercise the final decision with one voter in this test.
+    assert db.get(Call, call_id).selection_quorum == 2
+    # The shared test fixture clears rubrics; restore this call's seeded defaults to exercise the scoring gate.
+    seed_module.add_default_criteria(db, call_id)
     application = make_application(db, call_id=call_id)
-    response = decide(client, login(client, ADMIN), application.id, cohort_id=cohort_id)
-    assert response.status_code == 201, response.text
-    assert response.json()["cohort_id"] == cohort_id
+    selector = login(client, seed_module.F5_SELECTION_EMAIL)
+    admin = login(client, ADMIN)
+    dossier = f"/api/v1/applications/{application.id}"
+    criteria = client.get(f"/api/v1/calls/{call_id}/selection-criteria", headers=selector)
+    assert criteria.status_code == 200 and criteria.json()["criteria"]
+    scores = {"scores": [{"criterion_id": row["id"], "value": 4} for row in criteria.json()["criteria"]]}
+    for headers in (selector, admin):
+        assert client.get(dossier, headers=headers).status_code == 200
+        saved = client.put(f"{dossier}/selection-scores", headers=headers, json=scores)
+        assert saved.status_code == 200 and saved.json()["complete"], saved.text
+
+    pending = decide(client, selector, application.id, cohort_id=cohort_id)
+    assert pending.status_code == 202, pending.text
+    decision = decide(client, admin, application.id, cohort_id=cohort_id)
+    assert decision.status_code == 201, decision.text
+    assert decision.json()["cohort_id"] == cohort_id
 
 
 def test_seed_catalog_keeps_call_program_and_cohort_bindings(db):

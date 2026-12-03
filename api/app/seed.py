@@ -59,11 +59,17 @@ UPCOMING_COHORTS = [
 ]
 
 # Synthetic staff accounts: role + scope. Domain .example is reserved and never deliverable.
+F5_SELECTION_EMAIL = "seleccion.ofertas@gistar.example"
 STAFF = [
     ("admin@gistar.example", "Administración demo", [("admin", "global", None)]),
     ("captacion.ia@gistar.example", "Captación IA (demo)", [("captacion", "program", "P-IA")]),
     ("captacion.data@gistar.example", "Captación Data (demo)", [("captacion", "program", "P-DATA")]),
     ("seleccion.ia@gistar.example", "Selección IA (demo)", [("seleccion", "call", "CONV-IA-2027A")]),
+    (F5_SELECTION_EMAIL, "Selección · nuevas formaciones (demo)", [
+        ("seleccion", "call", call_id)
+        for call_id, program_id, *_, state, _cohort in CALLS
+        if program_id.startswith("P-F5-") and state == "abierta"
+    ]),
     ("docente@gistar.example", "Docente demo", [("docente", "cohort", "COH-IA"), ("docente", "cohort", "COH-DATA")]),
     ("coordinacion@gistar.example", "Coordinación demo", [("coordinacion", "global", None)]),
 ]
