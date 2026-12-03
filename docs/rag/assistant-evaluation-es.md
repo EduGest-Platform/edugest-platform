@@ -102,6 +102,8 @@ Esta evaluación mide el asistente. Las otras piezas de IA del proyecto tienen s
 
 - La model card (ES/EN) se genera con `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, a partir de las métricas y los hashes reales del entrenamiento con datos sintéticos.
 - Es apoyo a la decisión: se abstiene cuando faltan datos, sus señales no son causas y un riesgo bajo no demuestra que no haya riesgo. Nunca decide sobre una persona.
+- Cómo llega a la plataforma: solo con una importación manual (`api/scripts/import_risk_alerts.py`, KAN-66), con mapeo explícito a matrículas de personas sintéticas. Cada puntuación entra como alerta pendiente de revisión docente, sin cambiar la matrícula. No hay conexión automática.
+- Ejecución programada: un workflow de GitHub Actions (`.github/workflows/synthetic-dropout-scoring.yml`, KAN-65) entrena, evalúa y puntúa los lunes con semilla fija y publica solo totales por cohorte sintética. Con el mismo código da siempre el mismo resultado: demuestra que el proceso se puede automatizar, no vigila datos nuevos.
 
 **Objetivo del 70 % de automatización (aportado por Yohanna, KAN-199, KAN-205).** Documentación: `evals/automation/README.md` y `docs/reports/KAN-205-scenario-results.md`.
 

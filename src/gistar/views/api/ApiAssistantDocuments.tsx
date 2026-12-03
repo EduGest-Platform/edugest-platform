@@ -24,7 +24,7 @@ export function ApiAssistantDocuments() {
     <div className="grid gap-4">
       <PageTitle
         title="Documentos del asistente"
-        sub="Los documentos de la cohorte con los que responde el asistente. Solo el equipo docente los sube y los retira."
+        sub="El asistente solo responde con los documentos vigentes de cada cohorte."
       />
       {loading && <p role="status">Cargando cohortes…</p>}
       {error && (

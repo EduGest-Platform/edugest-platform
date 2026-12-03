@@ -25,7 +25,7 @@ export function PublicCourseList({ state, admission, offset, onFilter, onPage, o
   return <section lang={language} aria-labelledby="public-catalog-title" className="grid gap-4">
     <header>
       <h1 id="public-catalog-title" tabIndex={-1} className="text-2xl font-bold text-heading">{t('Formaciones disponibles', 'Available courses')}</h1>
-      <p className="text-sm text-muted">{t('Ofertas publicadas del servidor · Demostración con datos sintéticos.', 'Published courses from the server · Synthetic demo data.')}</p>
+      <p className="text-sm text-muted">{t('Elige una formación para ver las fechas y solicitar plaza.', 'Choose a course to see its dates and apply.')}</p>
     </header>
     <Field label={t('Estado de convocatoria', 'Intake status')} htmlFor="public-admission-filter">
       <select id="public-admission-filter" className={inputCls} value={admission}

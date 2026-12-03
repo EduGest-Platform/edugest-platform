@@ -91,7 +91,7 @@ function LatestProgress({ enrollmentId }: { enrollmentId: string }) {
 export function ApiLearnerProgress() {
   return (
     <div className="space-y-5">
-      <PageTitle title="Mi progreso" sub="Consulta la asistencia, las competencias y las entregas de tu matrícula." />
+      <PageTitle title="Mi progreso" />
       <OwnEnrollmentPicker fieldId="learner-enrollment" inactive={enrollment =>
         <LearnerPortfolio key={enrollment.enrollment_id} enrollmentId={enrollment.enrollment_id} />}>
         {enrollment => <div key={enrollment.enrollment_id} className="grid gap-5">

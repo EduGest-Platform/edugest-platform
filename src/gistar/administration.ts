@@ -54,7 +54,7 @@ export function callWarnings(call: CallSetup): string[] {
   if (!call.published) warnings.push('No está publicada: no admite inscripciones desde la web.')
   if (!call.cohorts.length) warnings.push('No tiene cohorte: no se podrá admitir a nadie.')
   if (call.selectors < call.quorum) {
-    warnings.push(`Solo ${call.selectors} persona(s) pueden votar y hacen falta ${call.quorum}. Da el rol de Selección en «Personas y accesos».`)
+    warnings.push(`${call.selectors === 1 ? 'Solo 1 persona puede' : `Solo ${call.selectors} personas pueden`} votar y hacen falta ${call.quorum}. Da el rol de Selección en «Personas y accesos».`)
   }
   if (!call.requirements) warnings.push('No tiene requisitos definidos.')
   for (const cohort of call.cohorts) {

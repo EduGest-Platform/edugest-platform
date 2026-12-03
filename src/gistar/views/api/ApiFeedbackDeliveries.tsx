@@ -88,7 +88,7 @@ function TeacherDeliveryFeedback() {
   const cohort = cohorts.find(item => item.id === teacherCohort) ?? cohorts[0]
   return (
     <div className="grid gap-4">
-      <PageTitle title="Entregas y feedback" sub="Genera, revisa y publica feedback de las entregas de tu cohorte." />
+      <PageTitle title="Entregas y feedback" />
       {loading && <p role="status">Cargando cohortes…</p>}
       {error && <><Notice tone="warning" live="assertive">{error}</Notice><Button onClick={retry}>Volver a cargar</Button></>}
       {!loading && !error && !cohort && <p>No hay cohortes disponibles en tu ámbito.</p>}

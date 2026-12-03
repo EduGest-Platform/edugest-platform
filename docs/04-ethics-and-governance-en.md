@@ -15,7 +15,7 @@ This document gathers in one place how EduGest uses AI, where we decided **not**
 Most of EduGest is **conventional software**: rules, calculations and flows defined by people (application, requirements, prefilter, advisory ranking, attendance, competencies, test-based grader, template feedback drafts). Under the EU AI Act (Article 3(1) and recital 12), the definition of an AI system does not cover systems based on rules defined solely by natural persons to execute operations automatically. There are only **two AI components**:
 
 1. **The document assistant**, which uses Gemini to interpret questions, search by meaning and write answers about the course documents.
-2. **The experimental dropout prediction model**, a logistic regression trained on synthetic data, not connected to the platform today.
+2. **The experimental dropout prediction model**, a logistic regression trained on synthetic data. It is not connected to the platform automatically: its scores only arrive as alerts pending review through a manual import, with an explicit mapping and only for synthetic people (KAN-66).
 
 ### 1.2 How each component fits
 
@@ -24,7 +24,7 @@ Annex III, point 3, treats as high risk the AI systems intended to: (a) decide a
 | Component | Intended purpose | Preliminary fit |
 |---|---|---|
 | Document assistant | Answer questions about the calendar, rules, criteria and projects, with a citation | It does not admit, evaluate learning outcomes, assign a level or monitor tests: it does not fit cases (a) to (d). The Article 50 transparency obligation does apply: people know they are talking to an AI, and the web says so on every answer |
-| Dropout model (experiment) | Point a tutor to coders who might need support, for a person to review | **Uncertain.** It neither admits nor evaluates learning outcomes, but its signals use attendance and competency levels and could steer the learning process (case b). Today it only uses synthetic data, so it processes no personal data and performs no profiling. If it were used with real coders' data, scoring each person from their attendance and competencies would be profiling, and it could not rely on the Article 6(3) exception. As a precaution we treat it **as if it were high risk**: guidance only, with abstention and human review, and not connected to the platform without a prior documented assessment |
+| Dropout model (experiment) | Point a tutor to coders who might need support, for a person to review | **Uncertain.** It neither admits nor evaluates learning outcomes, but its signals use attendance and competency levels and could steer the learning process (case b). Today it only uses synthetic data, so it processes no personal data and performs no profiling. If it were used with real coders' data, scoring each person from their attendance and competencies would be profiling, and it could not rely on the Article 6(3) exception. As a precaution we treat it **as if it were high risk**: guidance only, with abstention and human review, and not connected to the platform automatically without a prior documented assessment. Today there is only a manual import of synthetic scores as alerts that a person reviews (KAN-66) |
 | Conventional components involved in admission (prefilter, ranking, quorum) | Help review applications | Not AI, but they affect decisions about people: we apply the same human oversight and traceability |
 
 ### 1.3 Principles we apply to everything
@@ -46,7 +46,7 @@ Annex III, point 3, treats as high risk the AI systems intended to: (a) decide a
 | Feedback draft | No: template | Rubric and tests are enough; generated text could invent | Never published without the teacher's approval |
 | Assistant: greetings, help, staff figures | No: rules and read-only tools | A rule or an exact query is more reliable | The LLM never runs SQL or chooses its scope (C.6) |
 | Assistant: questions about documents | **Yes:** Gemini interprets and writes | Questions phrased in many ways need to be understood | It only uses passages in its scope; the server checks citations and discards unsupported text |
-| Dropout model | **Yes:** logistic regression (experiment) | Spot risk signals in time | Guidance only; abstains when data is missing; not connected to the platform; every alert is reviewed by a person |
+| Dropout model | **Yes:** logistic regression (experiment) | Spot risk signals in time | Guidance only; abstains when data is missing; no automatic connection (its scores only enter through a manual import of synthetic data, KAN-66); every alert is reviewed by a person |
 
 **General criterion:** AI is used only where judgement is needed (understanding language or spotting patterns). Anything with an exact answer is solved with rules, tests or queries, which are more reliable and easier to audit.
 

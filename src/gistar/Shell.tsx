@@ -6,7 +6,7 @@ import { EN_MENU, EN_ROLES } from './navigationLabels'
 import { HONEST_WITHOUT_SERVER, menuFor, ROLES, VIEWS } from './config'
 import { useGistar } from './store'
 import type { Role, View } from './types'
-import { Button, inputCls } from './ui'
+import { Button, SyntheticBadge, inputCls } from './ui'
 import { Dashboard } from './views/Dashboard'
 import { Applications } from './views/Applications'
 import { Inscription, MyApplication } from './views/Aspirant'
@@ -176,7 +176,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
           <details className="group" id="header-controls" lang={appearance.language}>
             <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
-              <span className="shrink-0 whitespace-nowrap rounded-md bg-[#d2caff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#09152b]">{en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"}</span>
+              <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
               <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text">
                 <Settings2 className="size-4" aria-hidden />
@@ -236,11 +236,12 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             </p>
           )}
           <Screen />
-          <p lang={appearance.language} className="mt-10 border-t border-line pt-5 text-xs text-muted">
-            {API_MODE
-              ? (en ? 'Server mode. The API handles sign-in, scoped permissions, applications, records, audits and document queries. Synthetic data. The assistant cites sources and makes no automatic decisions.' : 'Modo servidor: autenticación, permisos por rol y ámbito, inscripción, expedientes, auditoría y consultas documentales los gestiona la API. Datos sintéticos; el asistente responde con sus fuentes citadas, sin decisiones automáticas.')
-              : (en ? 'Prototype with synthetic data. Permissions apply to the interface only. No authentication, AI, email or external services.' : 'Prototipo funcional con datos sintéticos. Los permisos son solo de interfaz; no hay autenticación, IA, correo ni servicios externos.')}
-          </p>
+          {/* The local prototype says what it is not; with the server, the DEMO badge in the header is enough. */}
+          {!API_MODE && (
+            <p lang={appearance.language} className="mt-10 border-t border-line pt-5 text-xs text-muted">
+              {en ? 'Prototype with synthetic data. Permissions apply to the interface only. No authentication, AI, email or external services.' : 'Prototipo funcional con datos sintéticos. Los permisos son solo de interfaz; no hay autenticación, IA, correo ni servicios externos.'}
+            </p>
+          )}
         </main>
       </div>
 

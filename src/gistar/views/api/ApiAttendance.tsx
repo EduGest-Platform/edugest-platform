@@ -225,8 +225,8 @@ function CohortAttendance({ cohort, target }: { cohort: AcademicCohort; target?:
       setReason("")
       setNotice(
         create
-          ? t("Sesión creada en el servidor.", "Session created on the server.")
-          : t("Asistencia registrada y auditada por el servidor.", "Attendance recorded and audited by the server."),
+          ? t("Sesión creada.", "Session created.")
+          : t("Asistencia registrada.", "Attendance recorded."),
       )
       setAttempt((x) => x + 1)
     } catch {
@@ -438,9 +438,11 @@ export function ApiAttendance() {
     <div lang={language}>
       <PageTitle
         title={t("Asistencia", "Attendance")}
-        sub={t("Registros del servidor: jornada completa 1; media jornada 0,5. Sin dato no significa ausencia.", "Server records: full day 1 and half day 0.5. Missing records do not count as absences.")}
+        sub={t("Jornada completa = 1 · media jornada = 0,5. Sin registro no cuenta como ausencia.", "Full day = 1 · half day = 0.5. A missing record is not an absence.")}
       />
-      <Button variant="ghost" onClick={() => navigate("calendario")}>{t("Abrir calendario", "Open calendar")}</Button>
+      {/* Same layout as the other cohort screens: the cohort choice sits in its own card above the content. */}
+      <div className="grid gap-4">
+      <Card action={<Button variant="ghost" onClick={() => navigate("calendario")}>{t("Abrir calendario", "Open calendar")}</Button>}>
       {loading && <Notice live="polite">{t("Cargando cohortes…", "Loading cohorts…")}</Notice>}
       {error && (
         <Notice tone="warning" live="assertive">
@@ -452,7 +454,6 @@ export function ApiAttendance() {
         <Notice>{t("No hay cohortes académicas autorizadas.", "You do not have access to any academic cohorts.")}</Notice>
       )}
       {cohort && (
-        <>
           <Field label={t("Cohorte", "Cohort")} htmlFor="attendance-cohort">
             <select
               id="attendance-cohort"
@@ -467,9 +468,12 @@ export function ApiAttendance() {
               ))}
             </select>
           </Field>
-          <CohortAttendance key={cohort.id} cohort={cohort} target={attendanceTarget?.cohortId === cohort.id ? attendanceTarget : undefined} />
-        </>
       )}
+      </Card>
+      {cohort && (
+          <CohortAttendance key={cohort.id} cohort={cohort} target={attendanceTarget?.cohortId === cohort.id ? attendanceTarget : undefined} />
+      )}
+      </div>
     </div>
   )
 }

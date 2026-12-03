@@ -59,7 +59,7 @@ export function PlaceAcceptancePanel({ applicationId, place, deadline, onAccepte
       {place === 'pendiente_aceptacion' && deadline && !done && (
         <p className="text-sm"><b className="font-semibold">{overdue ? 'El plazo venció el' : 'Plazo para aceptar:'}</b> {formatDeadline(deadline)}</p>
       )}
-      {done === 'accepted' && <Notice live="polite">Plaza aceptada y matrícula creada. Queda registrado quién y cuándo.</Notice>}
+      {done === 'accepted' && <Notice live="polite">Plaza aceptada y matrícula creada.</Notice>}
       {done === 'expired' && <Notice live="polite">Vencimiento registrado: la plaza queda libre. Nadie de la lista de espera pasa a admitido solo; lo decide una persona.</Notice>}
       {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
       {canRecord && !done && !confirming && (

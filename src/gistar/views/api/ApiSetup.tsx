@@ -25,8 +25,7 @@ export function ApiSetup() {
 
   return (
     <>
-      <PageTitle title="Programas, convocatorias y cohortes"
-        sub="Orden: programa, convocatoria, cohorte. Cada convocatoria avisa de lo que le falta." />
+      <PageTitle title="Programas, convocatorias y cohortes" />
       <div className="grid gap-4">
         {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
         {!setup && !problem && <p role="status">Cargando…</p>}
@@ -76,7 +75,7 @@ export function CallItem({ call, programName, canDefineRequirements, canPublish,
       ) : (
         <ul className="grid gap-1" aria-label="Lo que le falta">
           {warnings.map((warning) => (
-            <li key={warning} className="rounded-lg bg-[#fff0cc] px-2 py-1 text-xs text-[#6d5014]">{warning}</li>
+            <li key={warning} className="rounded-lg border border-warning-line bg-warning-surface text-warning-text px-2 py-1 text-xs">{warning}</li>
           ))}
         </ul>
       )}

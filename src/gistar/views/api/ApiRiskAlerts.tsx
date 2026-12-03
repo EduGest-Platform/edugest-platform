@@ -117,7 +117,7 @@ function ReviewAlert({ cohortId, id, onClose, onSaved, onBlockedChange }: {
       closeBlocked={blocked} placement="end" title="Revisar alerta sintética"
       subtitle={alert?.learner_name} dirty={Boolean(note.trim())}>
       <div className="grid gap-4">
-        <Notice>Datos sintéticos para revisión humana. El modelo carece de validación para decisiones sobre personas.</Notice>
+        <Notice>Señal para revisar. No sirve para tomar decisiones sobre una persona.</Notice>
         {error && <Notice tone="warning" live="assertive">{error}</Notice>}
         {notice && <Notice live="polite">{notice}</Notice>}
         {busy && <p role="status">Registrando intervención…</p>}
@@ -266,7 +266,7 @@ export function ApiRiskAlerts() {
   const cohort = cohorts.find(item => item.id === teacherCohort) ?? cohorts[0]
   return (
     <div className="grid gap-4">
-      <PageTitle title="Alertas de apoyo" sub="Revisa evidencia sintética y registra acciones de apoyo de tu cohorte." />
+      <PageTitle title="Alertas de apoyo" sub="Son señales para revisar: decide siempre una persona." />
       {loading && <LoadingSkeleton label="Cargando cohortes…" rows={1} />}
       {error && <><Notice tone="warning" live="assertive">{error}</Notice><Button onClick={retry}>Volver a cargar</Button></>}
       {!loading && !error && !cohort && <p>No hay cohortes disponibles en tu ámbito.</p>}
