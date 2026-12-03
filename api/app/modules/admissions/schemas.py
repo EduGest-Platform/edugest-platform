@@ -209,7 +209,7 @@ class NextActionCreate(BaseModel):
     """What happens next after a contact. It is a work reminder for staff: nothing is sent to anyone."""
 
     description: str = Field(min_length=1, max_length=200, description="Acción operativa. No incluir datos de salud, situación personal ni otros datos sensibles.")
-    owner_user_id: uuid.UUID = Field(description="Personal con permiso CRM en la convocatoria (ver crm-owners).")
+    owner_user_id: uuid.UUID = Field(description="Personal con permiso LMS en la convocatoria (ver crm-owners).")
     due_on: date = Field(description="Plazo; no puede ser anterior a hoy (Europe/Madrid).")
 
     @field_validator("description", mode="before")
@@ -335,7 +335,7 @@ class IdentityDecisionCreate(BaseModel):
 
 
 class ApplicationSelfView(BaseModel):
-    """What an aspirant sees about their own application: no internal notes or CRM history."""
+    """What an aspirant sees about their own application: no internal notes or LMS history."""
 
     id: uuid.UUID
     codigo: str
@@ -414,7 +414,7 @@ class StatusStep(BaseModel):
 
 
 class ApplicationStatusOut(BaseModel):
-    """Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names."""
+    """Read-only status of one application for the applicant: no internal notes, scores, LMS history or staff names."""
 
     codigo: str
     curso: str

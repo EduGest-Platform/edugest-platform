@@ -166,7 +166,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ficha del expediente con historial CRM */
+        /** Ficha del expediente con historial LMS */
         get: operations["get_application_api_v1_applications__application_id__get"];
         put?: never;
         post?: never;
@@ -256,7 +256,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrar contacto, nota o recordatorio en el CRM */
+        /** Registrar contacto, nota o recordatorio en el LMS */
         post: operations["post_event_api_v1_applications__application_id__events_post"];
         delete?: never;
         options?: never;
@@ -2074,7 +2074,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Última próxima acción de cada candidatura en preselección del ámbito CRM */
+        /** Última próxima acción de cada candidatura en preselección del ámbito LMS */
         get: operations["recruitment_inbox_api_v1_recruitment_inbox_get"];
         put?: never;
         post?: never;
@@ -2904,7 +2904,7 @@ export interface components {
         };
         /**
          * ApplicationSelfView
-         * @description What an aspirant sees about their own application: no internal notes or CRM history.
+         * @description What an aspirant sees about their own application: no internal notes or LMS history.
          */
         ApplicationSelfView: {
             /** Call Id */
@@ -2936,7 +2936,7 @@ export interface components {
         };
         /**
          * ApplicationStatusOut
-         * @description Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.
+         * @description Read-only status of one application for the applicant: no internal notes, scores, LMS history or staff names.
          */
         ApplicationStatusOut: {
             /**
@@ -5410,7 +5410,7 @@ export interface components {
             /**
              * Owner User Id
              * Format: uuid
-             * @description Personal con permiso CRM en la convocatoria (ver crm-owners).
+             * @description Personal con permiso LMS en la convocatoria (ver crm-owners).
              */
             owner_user_id: string;
         };
@@ -6873,7 +6873,7 @@ export interface components {
         };
         /**
          * SilenceEvidence
-         * @description Why an application is (or is not) pending a silence review. Computed from CRM contacts, never stored as a state.
+         * @description Why an application is (or is not) pending a silence review. Computed from LMS contacts, never stored as a state.
          */
         SilenceEvidence: {
             /**
@@ -14328,7 +14328,7 @@ export interface operations {
                     "application/json": components["schemas"]["RecruitmentInbox"];
                 };
             };
-            /** @description Sin permiso CRM sobre el ámbito */
+            /** @description Sin permiso LMS sobre el ámbito */
             403: {
                 headers: {
                     [name: string]: unknown;

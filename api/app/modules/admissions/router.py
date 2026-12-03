@@ -188,8 +188,8 @@ def list_applications(
 
 
 @router.get("/recruitment/inbox", response_model=RecruitmentInbox,
-            responses={403: {"description": "Sin permiso CRM sobre el ámbito"}},
-            summary="Última próxima acción de cada candidatura en preselección del ámbito CRM")
+            responses={403: {"description": "Sin permiso LMS sobre el ámbito"}},
+            summary="Última próxima acción de cada candidatura en preselección del ámbito LMS")
 def recruitment_inbox(p: CurrentPrincipal, db: DB, mine: bool = False,
                       due_through: date | None = None, limit: int = Query(50, ge=1, le=100),
                       offset: int = Query(0, ge=0)) -> RecruitmentInbox:
@@ -219,7 +219,7 @@ def recruitment_inbox(p: CurrentPrincipal, db: DB, mine: bool = False,
     return RecruitmentInbox(items=items, total=total)
 
 
-@router.get("/applications/{application_id}", response_model=ApplicationDetail, summary="Ficha del expediente con historial CRM")
+@router.get("/applications/{application_id}", response_model=ApplicationDetail, summary="Ficha del expediente con historial LMS")
 def get_application(application_id: uuid.UUID, p: CurrentPrincipal, db: DB) -> ApplicationDetail:
     a, person, call = _load_in_scope(db, p, "applications.read", application_id)
     events = db.execute(
@@ -272,7 +272,7 @@ def post_identity_review(application_id: uuid.UUID, body: IdentityDecisionCreate
     return identity_reviews.decide(db, p, a, body)
 
 
-@router.post("/applications/{application_id}/events", response_model=EventOut, status_code=201, summary="Registrar contacto, nota o recordatorio en el CRM")
+@router.post("/applications/{application_id}/events", response_model=EventOut, status_code=201, summary="Registrar contacto, nota o recordatorio en el LMS")
 def post_event(application_id: uuid.UUID, body: EventCreate, p: CurrentPrincipal, db: DB) -> EventOut:
     a, _, call = _load_in_scope(db, p, "applications.crm", application_id)
     if body.resultado and body.tipo != "contacto":
