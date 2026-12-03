@@ -26,6 +26,42 @@ class MetricRunnerTests(unittest.TestCase):
         self.assertEqual(mixed["status"], "HYPOTHETICAL_SCENARIO_NOT_MEASURED_SAVINGS")
         self.assertEqual(mixed["metric"]["client_approval"], "PENDING")
 
+    def test_minimum_counts_distinct_eligible_cases_not_rows_or_all_cases(self):
+        payload = scenario()
+        # The hundredth application exists but has no eligible tasks. There
+        # are still 198 eligible occurrences across the other 99 applications.
+        for item in payload["occurrences"]:
+            if item["application_id"] == "synthetic-case-099":
+                item["eligible"] = False
+        metric = build_report(payload)["metric"]
+        self.assertEqual(metric["case_count"], 100)
+        self.assertEqual(metric["eligible_task_count"], 198)
+        self.assertEqual(metric["eligible_case_count"], 99)
+        self.assertFalse(metric["minimum_case_count_met"])
+
+        payload["occurrences"][-1]["eligible"] = True
+        metric = build_report(payload)["metric"]
+        self.assertEqual(metric["eligible_task_count"], 199)
+        self.assertEqual(metric["eligible_case_count"], 100)
+        self.assertTrue(metric["minimum_case_count_met"])
+        self.assertEqual(metric["client_approval"], "PENDING")
+
+    def test_ineligible_occurrences_never_add_minutes_or_artificial_savings(self):
+        payload = scenario(True)
+        baseline = build_report(payload)["metric"]
+        payload["catalogue"]["manual_minutes"]["interview"] = 60
+        payload["occurrences"].append({
+            "application_id": "synthetic-interview-only",
+            "task_id": "synthetic-interview-001",
+            "task_type": "interview",
+            "eligible": False,
+            "automated": False,
+            "evidence_id": None,
+        })
+        result = build_report(payload)["metric"]
+        self.assertEqual(result["case_count"], baseline["case_count"] + 1)
+        self.assertEqual(result, {**baseline, "case_count": result["case_count"]})
+
     def test_noncompletion_evidence_kinds_are_rejected(self):
         for kind in ("evaluation", "human_review", "simulated_reminder", "delivered", "actual_completion"):
             with self.subTest(kind=kind):
