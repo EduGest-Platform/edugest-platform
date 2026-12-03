@@ -1,4 +1,4 @@
-import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2 } from 'lucide-react'
+import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
@@ -90,6 +90,22 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const [guide, setGuide] = useState<'main' | View | null>(null)
   const tourTrigger = useRef<HTMLButtonElement | null>(null)
   const mainContent = useRef<HTMLElement | null>(null)
+  const settings = useRef<HTMLDetailsElement | null>(null)
+
+  // «Ajustes» is a dropdown now: a click outside it or Escape closes it, like any menu.
+  useEffect(() => {
+    const closeOutside = (event: MouseEvent) => {
+      if (settings.current?.open && !settings.current.contains(event.target as Node)) settings.current.open = false
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !settings.current?.open) return
+      settings.current.open = false
+      settings.current.querySelector('summary')?.focus()
+    }
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeOnEscape) }
+  }, [])
   const allowedRoles = useMemo(() => (API_MODE && session.me ? uiRolesFor(session.me) : null), [session.me])
   const source = dataSourceFor(view, API_MODE, role)
   const Screen = (source === 'api' ? API_SCREENS[view] : view === 'tablero' ? undefined : SCREENS[view]) ?? Dashboard
@@ -228,59 +244,70 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
-          <details className="group" id="header-controls" lang={appearance.language}>
-            <summary data-tour="settings" className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
-              <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
-              <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text">
+        <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8" lang={appearance.language}>
+          <div className="flex min-h-10 items-center gap-2">
+            <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
+            {/* The everyday actions sit in the bar; less frequent preferences stay inside «Ajustes». */}
+            {API_MODE && session.me?.person_id === null && (
+              <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>
+                <UsersRound className="size-4" aria-hidden />
+                <span className="hidden sm:inline">{en ? 'Staff' : 'Personal'}</span>
+                <span className="sr-only sm:hidden">{en ? 'Staff' : 'Personal'}</span>
+              </Button>
+            )}
+            <details ref={settings} className="group sm:relative" id="header-controls">
+              <summary data-tour="settings" className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text hover:bg-action-quiet-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
                 <Settings2 className="size-4" aria-hidden />
-                {en ? 'Settings' : 'Ajustes'}
+                <span className="hidden sm:inline">{en ? 'Settings' : 'Ajustes'}</span>
+                <span className="sr-only sm:hidden">{en ? 'Settings' : 'Ajustes'}</span>
                 <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
-              </span>
-            </summary>
-            <div className="mt-2 grid gap-3 border-t border-line py-3">
-              <p className="text-sm text-muted">{en ? "Supporting every learning journey" : "Acompañamos cada trayectoria de aprendizaje"}</p>
-              <AppearanceControls {...appearance} />
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+              </summary>
+              <div className="absolute inset-x-3 top-full z-30 mt-2 hidden sm:inset-x-auto sm:right-0 sm:w-[26rem] group-open:grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl">
+                <div className="flex"><AppearanceControls {...appearance} /></div>
                 {allowedRoles && session.me && (
-                  <span className="w-full min-w-0 break-words text-xs leading-relaxed text-muted">
+                  <p className="min-w-0 break-words text-xs leading-relaxed text-muted">
                     <b className="block text-sm font-semibold text-ink">{session.me.display_name}</b>
                     {session.me.roles.map((r) => `${r.role}${r.scope_id ? ` · ${r.scope_id}` : ''}`).join(' | ') || (en ? 'Person (no staff role)' : 'Persona (sin rol interno)')}
-                  </span>
+                  </p>
                 )}
                 {API_MODE && session.me && <DemoAccountSwitcher key={session.me.id} english={en} canLeave={canLeave} />}
-                <label htmlFor="role" lang={en ? "en" : "es"} className="whitespace-nowrap text-sm text-muted">
-                  {en ? (allowedRoles ? 'Act as' : 'View as') : (allowedRoles ? 'Actuar como' : 'Ver como')}
-                </label>
-                <select id="role" className={`${inputCls} min-w-0 w-auto max-w-full py-2`} value={role} disabled={!!allowedRoles && allowedRoles.length < 2} onChange={(e) => setRole(e.target.value as Role)}>
-                  {(allowedRoles ?? (Object.keys(ROLES) as Role[])).map((k) => (
-                    <option key={k} value={k}>
-                      {roles[k]}
-                    </option>
-                  ))}
-                </select>
-                {API_MODE && session.me?.person_id === null && (
-                  <Button variant="ghost" aria-haspopup="dialog" onClick={() => setStaffPanelUser(session.me?.id ?? null)}>{en ? 'Staff' : 'Personal'}</Button>
-                )}
-                {allowedRoles && (
-                  <Button variant="ghost" onClick={() => {
-                    if (!canLeave()) return
-                    // Back to the sign-in, not the landing: whoever signs out is most likely signing in again.
-                    void session.logout()
-                    goToPublicAccess({ view: 'login' })
-                  }} lang={appearance.language} aria-label={en ? "Sign out" : "Cerrar sesión"}>
-                    <LogOut className="size-4" aria-hidden />
-                    <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
+                <div className="grid gap-1.5">
+                  <label htmlFor="role" lang={en ? "en" : "es"} className="text-xs font-semibold text-muted">
+                    {en ? (allowedRoles ? 'Act as' : 'View as') : (allowedRoles ? 'Actuar como' : 'Ver como')}
+                  </label>
+                  <select id="role" className={`${inputCls} w-full py-2`} value={role} disabled={!!allowedRoles && allowedRoles.length < 2} onChange={(e) => setRole(e.target.value as Role)}>
+                    {(allowedRoles ?? (Object.keys(ROLES) as Role[])).map((k) => (
+                      <option key={k} value={k}>
+                        {roles[k]}
+                      </option>
+                    ))}
+                  </select>
+                  {!!allowedRoles && allowedRoles.length < 2 && (
+                    <p className="text-xs text-muted">{en ? 'This account has one role. Switch account to see another one.' : 'Esta cuenta tiene un solo rol. Cambia de cuenta para ver otro.'}</p>
+                  )}
+                </div>
+                <div>
+                  <Button variant="ghost" onClick={reset} aria-label={en ? "Reset demo" : "Restablecer demo"}>
+                    <RotateCcw className="size-4" aria-hidden />
+                    <span>{en ? "Reset" : "Restablecer"}</span>
                   </Button>
-                )}
-                <Button variant="ghost" onClick={reset} lang={appearance.language} aria-label={en ? "Reset demo" : "Restablecer demo"}>
-                  <RotateCcw className="size-4" aria-hidden />
-                  <span className="hidden sm:inline">{en ? "Reset" : "Restablecer"}</span>
-                </Button>
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+            {allowedRoles && (
+              <button type="button" onClick={() => {
+                if (!canLeave()) return
+                // Back to the sign-in, not the landing: whoever signs out is most likely signing in again.
+                void session.logout()
+                goToPublicAccess({ view: 'login' })
+              }} aria-label={en ? "Sign out" : "Cerrar sesión"}
+                className="sign-out inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold">
+                <LogOut className="size-4" aria-hidden />
+                <span className="hidden sm:inline">{en ? "Sign out" : "Salir"}</span>
+              </button>
+            )}
+          </div>
         </header>
         <main ref={mainContent} tabIndex={-1} key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
           {API_MODE && source === 'local' && !HONEST_WITHOUT_SERVER.includes(view) && (
