@@ -25,7 +25,7 @@ Before this change, `API_VIEWS` (banner) and the screen map in `Shell.tsx` were 
 | Defence demo (10 Dec), rehearsal (9 Dec), staging | API (`VITE_GISTAR_API_URL` set) | Admissions, CRM and audit come from FastAPI with server-side role/scope checks. Views not migrated yet show the "local demo data" banner; never claim they are persisted. |
 | Any mode | — | Synthetic data only. Demo accounts use `GISTAR_DEMO_PASSWORD` from the environment (blocked in staging/production by KAN-101); never written in slides, docs or tickets. |
 | Any mode | — | A single view never mixes local and API data (ADR-0004). A view moves to API only when its whole flow is migrated: add it to `API_VIEWS` **and** `API_SCREENS` in the same PR (the test enforces it). |
-| API unreachable during a demo | API | The login shows "No se puede conectar con la API"; do not switch to local mode live to hide it. Restart the backend (`/health` must answer `ok`) or explain the fallback openly. |
+| API unreachable during a demo | API | The login shows "No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos." (product wording since #402); do not switch to local mode live to hide it. Restart the backend (`/health` must answer `ok`) or explain the fallback openly. |
 
 ### Evidence (Windows 10, Node 24.18.0, pnpm 10.34.3)
 
