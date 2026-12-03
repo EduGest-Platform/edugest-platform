@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { LanguageContext } from '../components/AppearanceControls'
 import { GistarProvider } from '../store'
 import {
-  LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
+  LearnerIndicatorsCard, RecruitmentIndicatorsCard,
 } from '../views/api/RoleIndicators'
 
 // The cards read from the server after they open, so what is rendered here is what a person sees first: the labels, the
@@ -14,15 +14,6 @@ const render = (card: ReactElement, language: 'es' | 'en' = 'es') => renderToSta
 )
 
 describe('the role homes before the first read arrives', () => {
-  it('selection names what waits for a human decision and never shows a figure yet', () => {
-    const html = render(<SelectionIndicatorsCard />)
-    for (const text of ['Pendientes de decisión humana', 'Entrevistados sin cerrar', 'En lista de espera', 'Seguimientos vencidos', 'La admisión siempre la decide una persona']) {
-      expect(html).toContain(text)
-    }
-    expect(html).not.toContain('>0<')
-    expect(html).toContain('…')
-  })
-
   it('recruitment names the four things that ask for an action', () => {
     const html = render(<RecruitmentIndicatorsCard />)
     for (const text of ['Pendientes de llamada', 'Documentación pendiente', 'Requisitos por revisar', 'Seguimientos vencidos']) expect(html).toContain(text)
@@ -33,8 +24,8 @@ describe('the role homes before the first read arrives', () => {
   })
 
   it('is available in English', () => {
-    const html = render(<SelectionIndicatorsCard />, 'en')
-    expect(html).toContain('Awaiting human decision')
-    expect(html).toContain('A person always decides admission.')
+    const html = render(<RecruitmentIndicatorsCard />, 'en')
+    expect(html).toContain('Calls to make')
+    expect(html).toContain('Counts the board cards you can see, by their labels.')
   })
 })

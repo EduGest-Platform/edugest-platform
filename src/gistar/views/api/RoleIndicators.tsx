@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../../shared/api/client'
 import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import {
-  learnerIndicators, recruitmentIndicators, selectionIndicators,
+  learnerIndicators, recruitmentIndicators,
 } from '../../roleIndicators'
 import { useGistar } from '../../store'
 import type { View } from '../../types'
@@ -68,23 +68,6 @@ async function loadBoard(signal: AbortSignal) {
   const { data } = await api.GET('/api/v1/board', { signal })
   if (!data) throw new Error('board')
   return data.cards
-}
-
-export function SelectionIndicatorsCard() {
-  const t = useTranslation()
-  const { read, retry } = useRead(loadBoard)
-  const counts = read.status === 'ready' ? selectionIndicators(read.data, new Date()) : undefined
-  return (
-    <IndicatorCard title={t('Qué necesita tu atención', 'What needs your attention')} failed={read.status === 'error'} onRetry={retry}
-      actionLabel={t('Abrir candidaturas', 'Open applications')} actionView="candidaturas"
-      note={t('Cuenta las tarjetas del tablero que puedes ver. La admisión siempre la decide una persona.', 'Counts the board cards you can see. A person always decides admission.')}
-      tiles={[
-        { label: t('Pendientes de decisión humana', 'Awaiting human decision'), value: figure(read, counts?.pendingDecision) },
-        { label: t('Entrevistados sin cerrar', 'Interviewed, still open'), value: figure(read, counts?.interviewed) },
-        { label: t('En lista de espera', 'On the waiting list'), value: figure(read, counts?.waiting) },
-        { label: t('Seguimientos vencidos', 'Overdue follow-ups'), value: figure(read, counts?.overdue) },
-      ]} />
-  )
 }
 
 export function RecruitmentIndicatorsCard() {

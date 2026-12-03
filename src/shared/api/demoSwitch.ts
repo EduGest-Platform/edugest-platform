@@ -29,9 +29,13 @@ const ROLE_NAMES: Record<string, string> = {
   coordinacion: 'Coordinación',
 }
 
+/**
+ * Short name for the demo account list: the account's name without the «demo» tag («Administración», «Captación IA»,
+ * «Alex Sintético»). The program stays when two accounts share a role, so every option is still told apart.
+ */
 export function accountLabel(account: DemoAccount): string {
-  const roles = account.is_person ? 'Persona (aspirante o coder)' : account.roles.map((role) => ROLE_NAMES[role] ?? role).join(' + ')
-  return `${account.display_name} — ${roles}`
+  const short = account.display_name.replace(/\s*\(?\bdemo\b\)?\s*$/i, '').trim()
+  return short || (account.is_person ? 'Persona' : account.roles.map((role) => ROLE_NAMES[role] ?? role).join(' + '))
 }
 
 /**

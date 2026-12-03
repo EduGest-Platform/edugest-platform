@@ -74,17 +74,23 @@ async function servePreflightFixture(t, respond) {
 }
 
 const preflightCases = [
+  { title: 'HTML comes with a non-success status', webType: 'text/html', webStatus: 503, health: '{"status":"ok","database":"ok"}', blocked: 'web', ready: 'API and database' },
+  { title: 'the API redirects instead of reporting local health', webType: 'text/html', apiRedirect: '/moved', health: '{"status":"ok","database":"ok"}', blocked: 'API and database', ready: 'web' },
   { title: 'PostgreSQL reports not ready', webType: 'text/html', health: '{"status":"ok","database":"down"}', blocked: 'API and database', ready: 'web' },
   { title: 'the web endpoint is not HTML', webType: 'text/plain', health: '{"status":"ok","database":"ok"}', blocked: 'web', ready: 'API and database' },
   { title: 'API health is not valid JSON', webType: 'text/html', health: 'not JSON', blocked: 'API and database', ready: 'web' },
 ]
 
-for (const { title, webType, health, blocked, ready } of preflightCases) {
+for (const { title, webType, webStatus = 200, apiRedirect, health, blocked, ready } of preflightCases) {
   test(`rehearsal leaves every stage NOT_RUN when ${title}`, async t => {
     const web = await servePreflightFixture(t, response => {
-      response.writeHead(200, { 'content-type': webType }).end('<!doctype html>')
+      response.writeHead(webStatus, { 'content-type': webType }).end('<!doctype html>')
     })
     const api = await servePreflightFixture(t, response => {
+      if (apiRedirect && response.req.url === '/health') {
+        response.writeHead(302, { location: apiRedirect }).end()
+        return
+      }
       response.writeHead(200, { 'content-type': 'application/json' }).end(health)
     })
     await assert.rejects(runFile(process.execPath, [rehearsal], {

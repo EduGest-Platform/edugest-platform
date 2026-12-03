@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../../shared/api/client'
 import {
-  learnerIndicators, overdueActions, recruitmentIndicators, selectionIndicators,
+  learnerIndicators, overdueActions, recruitmentIndicators,
 } from '../roleIndicators'
 
 type Card = Schemas['BoardCardOut']
@@ -34,20 +34,6 @@ describe('overdue actions by calendar day in Madrid', () => {
   it('turns over at Madrid midnight, not at UTC midnight', () => {
     expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T22:59:00Z'))).toBe(0)
     expect(overdueActions(due('2026-12-03'), new Date('2026-12-03T23:00:00Z'))).toBe(1)
-  })
-})
-
-describe('selection indicators', () => {
-  it('counts what waits for the human decision, the interviewed, the waiting list and the late actions', () => {
-    const cards = [
-      card({ stage: 'pendiente_decision_humana', column: 'entrevistados' }), card({ stage: 'evaluacion_en_curso', column: 'entrevistados' }),
-      card({ stage: 'lista_espera', column: 'lista_espera', next_action_due: '2026-11-30T09:00:00Z' }), card({}),
-    ]
-    expect(selectionIndicators(cards, NOW)).toEqual({ pendingDecision: 1, interviewed: 2, waiting: 1, overdue: 1 })
-  })
-
-  it('is all zeros for an empty board, because an empty board really has nothing waiting', () => {
-    expect(selectionIndicators([], NOW)).toEqual({ pendingDecision: 0, interviewed: 0, waiting: 0, overdue: 0 })
   })
 })
 

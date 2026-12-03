@@ -27,7 +27,9 @@ async function openStaff(email, observe = false) {
     window.fetch = async (input, init) => {
       const path = new URL(typeof input === 'string' ? input : input.url, location.href).pathname
       const method = init?.method ?? input.method ?? 'GET'
-      if (method === 'GET' && path === '/api/v1/staff/access-requests') window.staffQueueReads++
+      // Only the panel's queue reads: the admin dashboard also asks for the pending count (pending_only), which is not the queue.
+      const query = new URL(typeof input === 'string' ? input : input.url, location.href).searchParams
+      if (method === 'GET' && path === '/api/v1/staff/access-requests' && !query.has('pending_only')) window.staffQueueReads++
       const result = await fetch(input, init)
       if (method === 'POST' && path.startsWith('/api/v1/staff/invitations') && result.ok) {
         await new Promise(release => window.staffWrites.push({ path, release }))
@@ -93,8 +95,10 @@ try {
   const recipient = await openStaff('seleccion.ia@gistar.example')
   requireCheck('Recipient sees acceptance and lacks administrative controls',
     await recipient.waitText('Aceptar invitación') && !(await recipient.text()).includes('Gestionar invitaciones'))
-  requireCheck('Admin opens the invitation console', await admin.click('Gestionar invitaciones') && await admin.waitText(accountName))
-  const accountId = await admin.ev(`[...document.querySelector('#staff-invitation-account').options].find(option => option.textContent.includes(${JSON.stringify(accountName)}))?.value`)
+  // Wait for the account in the console's own list: the same name can already be on the page (the admin dashboard lists the team).
+  const accountOption = `[...(document.querySelector('#staff-invitation-account')?.options ?? [])].find(option => option.textContent.includes(${JSON.stringify(accountName)}))?.value`
+  requireCheck('Admin opens the invitation console', await admin.click('Gestionar invitaciones') && await admin.waitFor(accountOption))
+  const accountId = await admin.ev(accountOption)
   requireCheck('Admin issues a code for the synthetic internal account',
     await admin.set('#staff-invitation-account', accountId) && await admin.click('Emitir código', consoleScope))
   await holdAndRelease(admin, 0)

@@ -174,6 +174,30 @@ class MetricRunnerTests(unittest.TestCase):
             self.assertFalse((root / "bad").exists())
 
 
+    def test_a9_example_exceeds_100_distinct_eligible_cases_without_claiming_acceptance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for out in ("inputs", "repeat"):
+                result = subprocess.run(
+                    [sys.executable, str(Path(__file__).with_name("metric_examples.py")),
+                     "--case-count", "101", "--out", str(root / out)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            for case in ("manual-only", "mixed"):
+                with self.subTest(case=case):
+                    filename = f"synthetic-{case}-101.json"
+                    source = root / "inputs" / filename
+                    self.assertEqual(source.read_bytes(), (root / "repeat" / filename).read_bytes())
+                    report = evaluate_file(source, root / case)
+                    metric = report["metric"]
+                    self.assertEqual(metric["case_count"], 101)
+                    self.assertEqual(metric["eligible_case_count"], 101)
+                    self.assertEqual(metric["eligible_task_count"], 202)
+                    self.assertEqual(metric["client_approval"], "PENDING")
+                    self.assertFalse(report["production_evidence_authenticated"])
+                    self.assertEqual(report["status"], "HYPOTHETICAL_SCENARIO_NOT_MEASURED_SAVINGS")
+
     def test_generated_inputs_and_reports_use_portable_lf_bytes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

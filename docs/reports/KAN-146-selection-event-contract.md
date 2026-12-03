@@ -1,8 +1,22 @@
 # KAN-146 — Selection events and timing contract
 
-Owner: Yohanna. Cross-review: Anas (Jira), Elizabeth (PO/backend). David: elapsed-time semantics and automation boundary. Status: **PROPOSED**, not an implemented API or an approved PO policy. Inspected base: dev c59d201 (including integrated #46), 19/11/2026.
+Owner: Yohanna. Cross-review: Anas (Jira), Elizabeth (PO/backend). David: elapsed-time semantics and automation boundary. Historical contract: **PROPOSED**, not an approved PO policy. Original inspected base: dev c59d201 (including integrated #46), 19/11/2026. See the verified current status below.
 
-## ES — Qué existe y qué falta
+## Estado verificado de KAN-47 / Verified KAN-47 status
+
+**Corte / Snapshot:** `dev@cccd056705ba1c5a64b919bccf788b494a1c5522`, 03/12/2026. La propuesta histórica se conserva más abajo; no describe el estado actual de las citaciones.
+
+| Criterio / Criterion | Evidencia actual / Current evidence | Decisión pendiente / Remaining decision |
+| --- | --- | --- |
+| Jornada, entrevista y segunda oportunidad / Group day, interview and second opportunity | [API y regresión de citaciones](https://github.com/EduGest-Platform/edugest-platform/blob/cccd056705ba1c5a64b919bccf788b494a1c5522/api/tests/test_selection_appointments.py). El [F1 del push a dev](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47195055758/job/144570721338) pasó la prueba de ausencia, segunda oportunidad y reprogramación con una candidatura sintética. / The dev push F1 covered absence, second opportunity and rescheduling in a synthetic dossier. | Confirmar aceptación funcional, no confundir agenda interna con entrega de avisos. / Confirm functional acceptance; an internal appointment is not a delivered notification. |
+| Conclusiones y valoraciones / Conclusions and assessments | [#427](https://github.com/EduGest-Platform/edugest-platform/pull/427) entró por [#425](https://github.com/EduGest-Platform/edugest-platform/pull/425): registra una entrevista con la jornada grupal aún pendiente, guarda las valoraciones por separado y relee el mismo expediente. [El job API del push](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47195055604/job/144570722391) pasó. Captación no tiene acceso a estas citas según la prueba de permisos. / Group and individual assessments stay separate; the permission test denies the admissions outreach profile. | Validar con Producto si A8 exige que Captación vea o escriba conclusiones, y si hacen falta campos de valoración adicionales. No ampliar permisos por inferencia. / Confirm who needs A8 access and whether separate assessment fields are required; do not broaden permissions by assumption. |
+| Silencio y margen configurable / No response and configurable grace period | Registrar resultado o ausencia no avanza la etapa ni crea una decisión de admisión. La revisión de silencio de preselección no verifica un margen para citaciones. / Attendance and absence do not change the stage or create an admission decision. Preselection silence review does not evidence an appointment grace period. | Acordar si se exige para el alcance actual o se difiere. Si se exige, definir desde qué instante se cuenta, por qué unidad se configura y quién revisa. / Decide whether it is required now; if so, agree the reference time, configuration scope and review role. |
+
+**Límite / Limit:** evidencia en datos sintéticos, no aceptación de Producto ni ensayo humano. KAN-47 no se cierra con estas pruebas. / Synthetic technical evidence, not Product acceptance or a presenter rehearsal.
+
+## Propuesta histórica del 19/11 / Historical proposal of 19 Nov
+
+### ES — Qué existía y qué faltaba en esa base
 
 El CRM integrado acepta `contacto`, `nota`, `recordatorio`; registra fecha y actor del servidor, pero no una cita estructurada. `Stage` contiene `convocada` y `evaluacion_en_curso`: un literal no demuestra un flujo de citaciones implementado. Los campos de jornada/entrevista de `src/gistar/seed.json` son del prototipo, no una fuente PostgreSQL validada.
 

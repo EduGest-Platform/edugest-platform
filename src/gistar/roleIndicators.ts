@@ -23,18 +23,6 @@ export function overdueActions(cards: readonly Pick<BoardCard, 'next_action_due'
   }).length
 }
 
-export type SelectionIndicators = { pendingDecision: number; interviewed: number; waiting: number; overdue: number }
-
-/** For selection: what is waiting for the team's human decision and what is still open after the interview. */
-export function selectionIndicators(cards: readonly BoardCard[], now: Date): SelectionIndicators {
-  return {
-    pendingDecision: cards.filter((card) => card.stage === 'pendiente_decision_humana').length,
-    interviewed: cards.filter((card) => card.column === 'entrevistados').length,
-    waiting: cards.filter((card) => card.column === 'lista_espera').length,
-    overdue: overdueActions(cards, now),
-  }
-}
-
 export type RecruitmentIndicators = { toCall: number; documents: number; requirements: number; overdue: number }
 
 /** For recruitment: who to call, whose papers are missing, which requirements nobody has reviewed, what is late. */

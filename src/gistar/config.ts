@@ -48,7 +48,8 @@ export const MENUS: Record<Role, View[]> = {
 export const EXTRA_VIEWS: Partial<Record<Role, View[]>> = { docente: ['ficha'] }
 /** Views a role only has with the server, because they show real server data and the local demo has none for it. */
 const API_ONLY_VIEWS: Partial<Record<Role, View[]>> = {
-  coder: ['candidatura'],
+  // «Mi candidatura» is not offered to coders (team decision 03/12/2026): their panel is progress, submissions and the
+  // assistant; the application belongs to the applicant view.
   // KAN-63 (T60): documents the assistant answers from. Teachers manage them; coordination only reads (Melissa Q16).
   docente: ['documentos'],
   // KAN-275 (PO 27/11/2026): administration registers applications from the screen too.

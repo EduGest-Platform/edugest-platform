@@ -123,7 +123,7 @@ export function AssistantWidget({ role }: { role: Role }) {
 
   return (
     <>
-      <button ref={launcher} type="button" aria-label="Abrir asistente EduGest" aria-haspopup="dialog"
+      <button ref={launcher} type="button" data-tour="assistant" aria-label="Abrir asistente EduGest" aria-haspopup="dialog"
         onClick={() => { dialog.current?.showModal(); input.current?.focus() }}
         className="fixed bottom-4 right-4 z-40 flex size-12 items-center justify-center gap-2 rounded-full bg-navy font-semibold text-white shadow-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1 sm:bottom-5 sm:right-5 sm:size-auto sm:px-4 sm:py-3">
         {/* On phones only the icon shows, so the button covers less of the page; its name stays in aria-label. */}
