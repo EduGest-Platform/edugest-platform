@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, PartyPopper, Sparkles, X } from 'lucide-react'
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { VIEWS } from '../config'
+import { EN_MENU } from '../navigationLabels'
 import { placeCard, type Rect, type TourStep } from '../onboarding'
 import type { View } from '../types'
 
@@ -62,6 +63,9 @@ export function OnboardingTour({ steps, english, onClose }: { steps: TourStep[];
     return () => { cancelAnimationFrame(frame); window.clearTimeout(landed) }
   }, [step, reduced])
 
+  // Nothing of this guide is on screen any more: close it rather than leave an empty overlay.
+  useEffect(() => { if (!visible.length) onClose() }, [visible.length, onClose])
+
   const go = useCallback((next: number) => setIndex(Math.min(Math.max(0, next), visible.length - 1)), [visible.length])
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -82,7 +86,7 @@ export function OnboardingTour({ steps, english, onClose }: { steps: TourStep[];
 
   if (!step) return null
   const placement = placeCard(rect, { width: window.innerWidth, height: window.innerHeight })
-  const view = step.id.startsWith('nav-') ? (step.id.slice(4) as View) : null
+  const view = step.view ?? (step.id.startsWith('nav-') ? (step.id.slice(4) as View) : null)
   const Icon = view ? VIEWS[view].icon : step.id === 'done' ? PartyPopper : Sparkles
   const pointer = rect
     ? { top: rect.top + rect.height / 2, left: rect.left + Math.min(rect.width - 16, 34) }
@@ -123,6 +127,7 @@ export function OnboardingTour({ steps, english, onClose }: { steps: TourStep[];
           </span>
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-blue">
+              {step.view && step.view !== 'dashboard' && `${english ? EN_MENU[step.view] : VIEWS[step.view].label} · `}
               {english ? `Step ${index + 1} of ${visible.length}` : `Paso ${index + 1} de ${visible.length}`}
             </p>
             <h2 id="tour-title" ref={heading} tabIndex={-1} className="text-lg font-bold leading-snug text-heading">{t(step.title)}</h2>

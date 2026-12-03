@@ -56,7 +56,7 @@ function FeedbackQueue({ cohortId, onBlockedChange }: { cohortId: string; onBloc
   }, [cohortId, offset, attempt])
 
   return (
-    <Card title="Entregas para revisar" action={<Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Actualizar entregas</Button>}>
+    <Card tour="feedback-queue" title="Entregas para revisar" action={<Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Actualizar entregas</Button>}>
       {error && <Notice tone="warning" live="assertive">{error}</Notice>}
       {!data && !error && <p role="status">Cargando entregas…</p>}
       {data && <>

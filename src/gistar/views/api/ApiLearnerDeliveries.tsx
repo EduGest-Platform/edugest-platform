@@ -61,7 +61,7 @@ function OwnDeliveries({ enrollmentId }: { enrollmentId: string }) {
         <LearnerSubmissionDraft link={draft.link} message="La actividad ya no está disponible." onClose={() => setDraft(null)} />
       )}
       {visible.map(item => (
-        <Card key={item.assignment_id} title={item.title} action={
+        <Card key={item.assignment_id} tour="learner-delivery" title={item.title} action={
           <div className="flex flex-wrap gap-2">
             <Status s={item.state === 'overdue' || item.state === 'late' ? 'fuera_de_plazo' : item.state === 'on_time' ? 'enviada' : 'en_seguimiento'}
               label={deliveryStateLabel[item.state]} />

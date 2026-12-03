@@ -34,7 +34,7 @@ import { statusKeyHash } from './applicantStatus'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 import { OnboardingTour } from './components/OnboardingTour'
-import { rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
+import { SECTION_TOURS, rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   dashboard: Dashboard,
@@ -86,7 +86,8 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const en = appearance.language === 'en'
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
-  const [tourOpen, setTourOpen] = useState(false)
+  /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
+  const [guide, setGuide] = useState<'main' | View | null>(null)
   const tourTrigger = useRef<HTMLButtonElement | null>(null)
   const mainContent = useRef<HTMLElement | null>(null)
   const allowedRoles = useMemo(() => (API_MODE && session.me ? uiRolesFor(session.me) : null), [session.me])
@@ -106,20 +107,40 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const tourPerson = API_MODE ? session.me?.id : 'local'
   const tourReady = !!tourPerson && (!allowedRoles || allowedRoles.includes(role))
   useEffect(() => {
-    if (tourOpen || !tourReady || !tourPerson || !shouldOfferTour(safeStorage(), tourPerson, role)) return
+    if (guide || !tourReady || !tourPerson || !shouldOfferTour(safeStorage(), tourPerson, role)) return
     const timer = window.setTimeout(() => {
       tourTrigger.current = null
-      setTourOpen(true)
+      setGuide('main')
     }, 600)
     return () => window.clearTimeout(timer)
-  }, [tourOpen, tourReady, tourPerson, role])
+  }, [guide, tourReady, tourPerson, role])
+
+  // First visit to a section (after the main tour): its short guide, once its parts have loaded on screen.
+  useEffect(() => {
+    const steps = SECTION_TOURS[view]
+    if (guide || !steps || !tourReady || !tourPerson) return
+    const storage = safeStorage()
+    if (shouldOfferTour(storage, tourPerson, role) || !shouldOfferTour(storage, tourPerson, role, view)) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const onScreen = steps.filter((item) => item.target && document.querySelector(item.target)).length
+      if (onScreen >= Math.min(2, steps.length)) {
+        window.clearInterval(timer)
+        tourTrigger.current = null
+        setGuide(view)
+      } else if (++tries > 15) window.clearInterval(timer)
+    }, 400)
+    return () => window.clearInterval(timer)
+  }, [view, guide, tourReady, tourPerson, role])
+
+  /** «Ver la guía» opens the guide of the section on screen, or the main tour where a section has none. */
   const openTour = (trigger: HTMLButtonElement) => {
     tourTrigger.current = trigger
-    setTourOpen(true)
+    setGuide(SECTION_TOURS[view] ? view : 'main')
   }
   const closeTour = () => {
-    if (tourPerson) rememberTourSeen(safeStorage(), tourPerson, role)
-    setTourOpen(false)
+    if (tourPerson && guide) rememberTourSeen(safeStorage(), tourPerson, role, guide)
+    setGuide(null)
     const trigger = tourTrigger.current
     const focusTarget = trigger?.isConnected && trigger.getClientRects().length ? trigger : mainContent.current
     focusTarget?.focus({ preventScroll: true })
@@ -279,9 +300,11 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         </main>
       </div>
 
-      {tourOpen && (
-        <OnboardingTour key={`${tourPerson}-${role}`} english={en} onClose={closeTour}
-          steps={tourSteps(role, menuFor(role, API_MODE), { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))} />
+      {guide && (
+        <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}
+          steps={guide === 'main'
+            ? tourSteps(role, menuFor(role, API_MODE), { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))
+            : SECTION_TOURS[guide] ?? []} />
       )}
 
       {API_MODE && session.me?.person_id === null && staffPanelUser === session.me.id && (

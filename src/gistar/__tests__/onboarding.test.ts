@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MENUS } from '../config'
-import { placeCard, rememberTourSeen, shouldOfferTour, tourKey, tourSteps, TOUR_DISABLED_KEY } from '../onboarding'
+import { SECTION_TOURS, placeCard, rememberTourSeen, shouldOfferTour, tourKey, tourSteps, TOUR_DISABLED_KEY } from '../onboarding'
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -40,5 +40,28 @@ describe('first-sign-in tour', () => {
     expect(placeCard({ top: 200, left: 12, width: 230, height: 40 }, viewport)).toEqual({ mode: 'float', top: 105, left: 260 })
     expect(placeCard({ top: 10, left: 900, width: 360, height: 40 }, viewport)).toEqual({ mode: 'float', top: 68, left: 900 })
     expect(placeCard({ top: 200, left: 12, width: 230, height: 40 }, { width: 390, height: 800 })).toEqual({ mode: 'sheet' })
+  })
+})
+
+describe('section guides', () => {
+  it('give every section stop a target, its section and both languages', () => {
+    const steps = Object.values(SECTION_TOURS).flat()
+    expect(steps.length).toBeGreaterThan(20)
+    expect(steps.every((s) => s!.target && s!.view && s!.title.es && s!.title.en && s!.body.es && s!.body.en)).toBe(true)
+    expect(new Set(steps.map((s) => s!.id)).size).toBe(steps.length)
+  })
+
+  it('are remembered apart from the main tour, per section', () => {
+    const storage = memory()
+    rememberTourSeen(storage, 'u1', 'docente')
+    expect(shouldOfferTour(storage, 'u1', 'docente', 'asistencia')).toBe(true)
+    rememberTourSeen(storage, 'u1', 'docente', 'asistencia')
+    expect(shouldOfferTour(storage, 'u1', 'docente', 'asistencia')).toBe(false)
+    expect(shouldOfferTour(storage, 'u1', 'docente', 'entregas')).toBe(true)
+  })
+
+  it('adds the dashboard blocks to the main tour', () => {
+    const ids = tourSteps('admin', ['dashboard'], { es: 'Administración', en: 'Administration' }).map((s) => s.id)
+    expect(ids).toEqual(['welcome', 'nav-dashboard', 'dashboard-figures', 'dashboard-attention', 'dashboard-chart', 'settings', 'assistant', 'help', 'done'])
   })
 })

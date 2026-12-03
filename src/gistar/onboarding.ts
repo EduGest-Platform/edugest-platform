@@ -4,6 +4,8 @@ import type { Role, View } from './types'
 type Text = { es: string; en: string }
 export type TourStep = {
   id: string
+  /** The section a step belongs to, for its icon. */
+  view?: View
   /** CSS selector of the element to point at; none means a centred card. */
   target?: string
   title: Text
@@ -58,7 +60,7 @@ export const SECTION_TEXT: Record<View, { title: Text; body: Text }> = {
   },
   tablero: {
     title: { es: 'Tablero de programas', en: 'Program board' },
-    body: { es: 'Mueve cada candidatura entre etapas, como en un tablero de tarjetas. Valoras con criterios y la decisión siempre es de una persona.', en: 'Move each application between stages, like a card board. You score with criteria and a person always makes the decision.' },
+    body: { es: 'Conversaciones del equipo sobre cada programa: dudas, acuerdos y seguimiento compartido.', en: 'Team conversations about each programme: questions, agreements and shared follow-up.' },
   },
   documentos: {
     title: { es: 'Documentos del asistente', en: 'Assistant documents' },
@@ -118,6 +120,150 @@ const ROLE_WELCOME: Record<Role, Text> = {
 
 export const navTarget = (view: View) => `[data-tour="nav-${view}"]`
 
+const step = (view: View, id: string, target: string, es: [string, string], en: [string, string]): TourStep =>
+  ({ id: `${view}-${id}`, view, target, title: { es: es[0], en: en[0] }, body: { es: es[1], en: en[1] } })
+
+/** The home dashboard blocks; steps whose block is not on screen are skipped. */
+const DASHBOARD_STEPS: TourStep[] = [
+  step('dashboard', 'figures', '[data-tour="dash-figures"]',
+    ['Tus cifras de un vistazo', 'Lo más importante de tu trabajo hoy. Pulsa cualquier cifra para ir al detalle.'],
+    ['Your figures at a glance', 'The most important numbers for your work today. Click any of them to see the detail.']),
+  step('dashboard', 'attention', '[data-tour="dash-attention"]',
+    ['Necesita tu atención', 'Lo que conviene revisar primero, con un enlace directo a cada cosa.'],
+    ['Needs your attention', 'What to look at first, with a direct link to each item.']),
+  step('dashboard', 'chart', '[data-tour="dash-chart"]',
+    ['Cómo va todo', 'Un gráfico sencillo con la evolución. Solo totales del grupo, nunca datos de una persona.'],
+    ['How things are going', 'A simple chart of how things evolve. Group totals only, never one person’s data.']),
+]
+
+/**
+ * Short guides shown the first time someone opens a section: 3–5 stops on its main parts. A view used by several roles
+ * (Entregas for teachers and coders) lists the parts of both; only those on screen are shown.
+ */
+export const SECTION_TOURS: Partial<Record<View, TourStep[]>> = {
+  asistencia: [
+    step('asistencia', 'cohort', '#attendance-cohort',
+      ['Elige tu cohorte', 'Todo lo que ves debajo es de la cohorte que elijas aquí.'],
+      ['Choose your cohort', 'Everything below belongs to the cohort you pick here.']),
+    step('asistencia', 'summary', '[data-tour="attendance-summary"]',
+      ['El resumen del grupo', 'Días asistidos, retrasos y ausencias de cada persona. Jornada completa = 1, media = 0,5.'],
+      ['The group summary', 'Attended days, late arrivals and absences per person. Full day = 1, half day = 0.5.']),
+    step('asistencia', 'session', 'main form:has(#attendance-date)',
+      ['Crea la sesión del día', 'Elige la fecha y si es jornada completa o media.'],
+      ['Create today’s session', 'Pick the date and whether it is a full or half day.']),
+    step('asistencia', 'record', 'main form:has(#attendance-session)',
+      ['Pasa lista o corrige', 'Marca a cada persona. Si corriges algo, queda guardado quién, cuándo y por qué.'],
+      ['Take attendance or correct it', 'Mark each person. Any correction keeps who, when and why.']),
+  ],
+  alertas: [
+    step('alertas', 'cohort', '#risk-cohort',
+      ['Elige la cohorte', 'Las alertas se revisan cohorte a cohorte.'],
+      ['Choose the cohort', 'Alerts are reviewed one cohort at a time.']),
+    step('alertas', 'state', '#risk-state',
+      ['Filtra por estado', 'Pendientes, en revisión o cerradas.'],
+      ['Filter by state', 'Pending, in review or closed.']),
+    step('alertas', 'list', '[data-tour="risk-list"]',
+      ['Una sugerencia, no una decisión', 'Cada alerta muestra su evidencia. Tú decides si actuar y registras la intervención.'],
+      ['A suggestion, not a decision', 'Each alert shows its evidence. You decide whether to act and record what you did.']),
+  ],
+  entregas: [
+    step('entregas', 'cohort', '#feedback-cohort',
+      ['Elige la cohorte', 'Ves las actividades y entregas de esta cohorte.'],
+      ['Choose the cohort', 'You see this cohort’s activities and submissions.']),
+    step('entregas', 'activities', '[data-tour="teacher-activities"]',
+      ['Tus actividades', 'Crea una actividad con su fecha de entrega y su rúbrica.'],
+      ['Your activities', 'Create an activity with its due date and rubric.']),
+    step('entregas', 'queue', '[data-tour="feedback-queue"]',
+      ['Entregas para revisar', 'El asistente puede proponer un borrador de feedback. Tú lo revisas, lo cambias y lo apruebas.'],
+      ['Submissions to review', 'The assistant can draft feedback. You review it, edit it and approve it.']),
+    step('entregas', 'enrollment', '#delivery-enrollment',
+      ['Tu formación', 'Si tienes más de una matrícula, elige aquí cuál ver.'],
+      ['Your course', 'If you are enrolled in more than one, choose which one to see.']),
+    step('entregas', 'filter', '#delivery-filter',
+      ['Filtra tus actividades', 'Mira todas o solo las pendientes.'],
+      ['Filter your activities', 'See them all or only the pending ones.']),
+    step('entregas', 'deliver', '[data-tour="learner-delivery"]',
+      ['Entrega tu trabajo', 'Cada actividad dice su fecha. Registra tu entrega y aquí verás el feedback.'],
+      ['Hand in your work', 'Each activity shows its due date. Submit it here and you will see the feedback.']),
+  ],
+  progreso: [
+    step('progreso', 'enrollment', '#learner-enrollment',
+      ['Tu formación', 'Elige la matrícula que quieres ver.'],
+      ['Your course', 'Choose the enrolment you want to see.']),
+    step('progreso', 'attendance', '[data-tour="progress-attendance"]',
+      ['Tu asistencia', 'Cuántos días has venido, con retrasos y ausencias justificadas.'],
+      ['Your attendance', 'How many days you attended, with late arrivals and justified absences.']),
+    step('progreso', 'competencies', '[data-tour="progress-competencies"]',
+      ['Tus competencias', 'Tu nivel en cada competencia del curso: 1, 2 o 3.'],
+      ['Your competencies', 'Your level in each course competency: 1, 2 or 3.']),
+    step('progreso', 'portfolio', '[data-tour="portfolio"]',
+      ['Tu portfolio', 'Enlaza tu repositorio de GitHub para que el equipo vea tus proyectos.'],
+      ['Your portfolio', 'Link your GitHub repository so the team can see your projects.']),
+  ],
+  asistente: [
+    step('asistente', 'chat', 'main [aria-label="Chat de EduGest"]',
+      ['Habla con el asistente', 'Responde con los documentos oficiales del curso y te dice de dónde sale cada respuesta.'],
+      ['Talk to the assistant', 'It answers from the official course documents and tells you where each answer comes from.']),
+    step('asistente', 'question', '#assistant-question',
+      ['Escribe tu pregunta', 'Por ejemplo: «¿Cuándo es la próxima entrega?» o «¿Qué pasa si falto un día?».'],
+      ['Type your question', 'For example: “When is the next deadline?” or “What happens if I miss a day?”.']),
+    step('asistente', 'send', 'main form:has(#assistant-question) button[type="submit"]',
+      ['Envía y comprueba', 'La respuesta trae citas. Si algo no está en los documentos, te lo dice.'],
+      ['Send and check', 'The answer comes with citations. If something is not in the documents, it says so.']),
+  ],
+  candidaturas: [
+    step('candidaturas', 'mode', 'main [aria-label="Modo de vista"]',
+      ['Lista o tablero', 'Trabaja con la lista de expedientes o cambia al tablero de etapas.'],
+      ['List or board', 'Work with the list of files or switch to the stage board.']),
+    step('candidaturas', 'board-switch', 'main [aria-label="Modo de vista"] button:last-child',
+      ['El tablero de etapas', 'En «Tablero» mueves las candidaturas entre etapas como tarjetas, valoras con criterios y votas.'],
+      ['The stage board', 'In «Board» you move applications between stages as cards, score them with criteria and vote.']),
+    step('candidaturas', 'search', '#application-search',
+      ['Busca y filtra', 'Por nombre, convocatoria o etapa.'],
+      ['Search and filter', 'By name, intake or stage.']),
+    step('candidaturas', 'list', '[data-tour="applications-list"]',
+      ['Abre un expediente', 'En la ficha verás el historial LMS, los requisitos y las próximas acciones.'],
+      ['Open a file', 'Its page shows the LMS history, requirements and next actions.']),
+    step('candidaturas', 'board-filters', '[aria-label="Filtrar el tablero"]',
+      ['Encuentra candidaturas', 'Busca por nombre o filtra por convocatoria, columna, marca o responsable.'],
+      ['Find applications', 'Search by name or filter by intake, column, mark or owner.']),
+    step('candidaturas', 'board-column', 'main section[aria-label^="1 ·"]',
+      ['Cada columna es una etapa', 'Las candidaturas entran solas en «Aspirantes» al inscribirse.'],
+      ['Each column is a stage', 'Applications land in «Applicants» on their own when people apply.']),
+    step('candidaturas', 'board-card', 'main section[aria-label^="1 ·"] li:first-child button',
+      ['Arrastra o abre la tarjeta', 'Muévela a otra columna o ábrela para valorar con los criterios (1 a 5), comentar y votar.'],
+      ['Drag or open the card', 'Move it to another column or open it to score the criteria (1 to 5), comment and vote.']),
+    step('candidaturas', 'board-admitted', 'main section[aria-label^="3 ·"]',
+      ['La decisión es de personas', 'A «Admitidos» solo se llega con la decisión firmada del equipo.'],
+      ['People make the decision', 'Only a signed team decision moves a card to «Admitted».']),
+  ],
+  programas: [
+    step('programas', 'program', '[data-tour="new-program"]',
+      ['Crea un programa', 'El programa es la formación: por ejemplo, «Desarrollo IA aplicada».'],
+      ['Create a programme', 'The programme is the course, for example “Applied AI development”.']),
+    step('programas', 'call', '[data-tour="new-call"]',
+      ['Abre una convocatoria', 'Fechas de solicitud y número de plazas de cada edición.'],
+      ['Open an intake', 'Application dates and number of places for each edition.']),
+    step('programas', 'calls', '[data-tour="calls"]',
+      ['Lo que le falta', 'Cada convocatoria te dice qué falta para publicarla: requisitos, cohorte o quién valora.'],
+      ['What is missing', 'Each intake tells you what it still needs before publishing: requirements, cohort or assessors.']),
+    step('programas', 'rules', 'main section[aria-labelledby^="rules-"]',
+      ['Reglas y criterios', 'Cuántas personas deben coincidir, el plazo para aceptar y los criterios de valoración (1 a 5).'],
+      ['Rules and criteria', 'How many people must agree, the time to accept a place and the scoring criteria (1 to 5).']),
+  ],
+  accesos: [
+    step('accesos', 'invite', '[data-tour="invite"]',
+      ['Invita al equipo', 'Crea la cuenta, elige el rol y su ámbito (programa, convocatoria o cohorte).'],
+      ['Invite the team', 'Create the account, choose the role and its scope (programme, intake or cohort).']),
+    step('accesos', 'search', '#access-text',
+      ['Encuentra a alguien', 'Busca por nombre o correo, o filtra por rol.'],
+      ['Find someone', 'Search by name or email, or filter by role.']),
+    step('accesos', 'staff', '[data-tour="staff"]',
+      ['Da o quita roles', 'Cada cambio queda registrado en la auditoría.'],
+      ['Grant or remove roles', 'Every change is recorded in the audit log.']),
+  ],
+}
+
 /**
  * The tour for one role: a welcome, one stop per section in their menu, then settings, assistant and help.
  * `menuLabel` gives the name the menu shows, so the card title always matches the highlighted item.
@@ -133,6 +279,7 @@ export function tourSteps(role: Role, menu: readonly View[], roleName: Text, men
       },
     },
     ...menu.map((view) => ({ id: `nav-${view}`, target: navTarget(view), ...SECTION_TEXT[view], ...(menuLabel ? { title: menuLabel(view) } : {}) })),
+    ...DASHBOARD_STEPS,
     {
       id: 'settings',
       target: '[data-tour="settings"]',
@@ -159,23 +306,24 @@ export function tourSteps(role: Role, menu: readonly View[], roleName: Text, men
   ]
 }
 
-export function tourKey(personId: string, role: Role) {
-  return `edugest.tour.v${TOUR_VERSION}.${personId}.${role}`
+/** `guide` is 'main' for the first-sign-in tour, or a section for its own short guide. */
+export function tourKey(personId: string, role: Role, guide: string = 'main') {
+  return guide === 'main' ? `edugest.tour.v${TOUR_VERSION}.${personId}.${role}` : `edugest.tour.v${TOUR_VERSION}.${personId}.${role}.${guide}`
 }
 
 /** Storage can be missing or blocked: then the tour simply does not open by itself. */
-export function shouldOfferTour(storage: Pick<Storage, 'getItem'> | null, personId: string, role: Role): boolean {
+export function shouldOfferTour(storage: Pick<Storage, 'getItem'> | null, personId: string, role: Role, guide = 'main'): boolean {
   try {
     if (!storage || storage.getItem(TOUR_DISABLED_KEY)) return false
-    return !storage.getItem(tourKey(personId, role))
+    return !storage.getItem(tourKey(personId, role, guide))
   } catch {
     return false
   }
 }
 
-export function rememberTourSeen(storage: Pick<Storage, 'setItem'> | null, personId: string, role: Role) {
+export function rememberTourSeen(storage: Pick<Storage, 'setItem'> | null, personId: string, role: Role, guide = 'main') {
   try {
-    storage?.setItem(tourKey(personId, role), new Date().toISOString())
+    storage?.setItem(tourKey(personId, role, guide), new Date().toISOString())
   } catch {
     // Not remembering only means the tour may open again next time.
   }

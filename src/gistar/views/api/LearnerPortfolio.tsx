@@ -66,7 +66,7 @@ export function LearnerPortfolio({ enrollmentId }: { enrollmentId: string }) {
 
   const portfolio = state && 'data' in state ? state.data : undefined
   return (
-    <Card title="Portfolio GitHub">
+    <Card tour="portfolio" title="Portfolio GitHub">
       <div className="grid gap-3">
         {!state && <p role="status">Cargando portfolio…</p>}
         {state && 'error' in state && <LearnerReadProblem message={state.error} retry={retry} />}
