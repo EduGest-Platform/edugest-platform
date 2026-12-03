@@ -131,5 +131,82 @@ export function teacherFigures(progress: Progress | null) {
     toReview: counts.length ? counts.reduce((sum, c) => sum + Math.max(0, c.on_time + c.late - c.reviewed), 0) : null,
     overdue: counts.length ? counts.reduce((sum, c) => sum + c.overdue, 0) : null,
     competencies: progress.competencies.suppressed ? [] : competencies,
+    attendance: attendanceBreakdown(totals),
+    submissions: progress.submissions.suppressed ? [] : submissionRows(progress.submissions.assignments),
   }
+}
+
+// ─── Extra statistics ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A bar whose value can be hidden by the server (fewer people than the minimum group): then it shows as hidden. */
+export type MaybeBar = { id: string; label: Words; value: number | null }
+
+const ROLE_NAMES: Record<string, Words> = {
+  admin: ['Administración', 'Administration'],
+  captacion: ['Captación', 'Recruitment'],
+  seleccion: ['Selección', 'Selection'],
+  docente: ['Docente', 'Teacher'],
+  coordinacion: ['Coordinación', 'Coordination'],
+}
+type StaffMember = Pick<Schemas['StaffMemberOut'], 'user_id' | 'display_name' | 'is_active' | 'roles'>
+
+/** Active people per role (a person with two roles counts in both) and the team list with their roles. */
+export function teamStats(people: readonly StaffMember[]) {
+  const active = people.filter((person) => person.is_active)
+  const byRole = Object.keys(ROLE_NAMES).map((role) => ({
+    id: role, label: ROLE_NAMES[role],
+    value: active.filter((person) => person.roles.some((assignment) => assignment.role === role)).length,
+  }))
+  const members = active.map((person) => ({
+    id: person.user_id, name: person.display_name,
+    roles: [...new Set(person.roles.map((assignment) => assignment.role))].map((role) => ROLE_NAMES[role] ?? [role, role] as Words),
+    scopes: person.roles.length,
+  }))
+  return { byRole, members, withoutRole: active.filter((person) => !person.roles.length).length }
+}
+
+const INTAKE_STAGES: { id: string; label: Words; stages: string[] }[] = [
+  { id: 'received', label: ['Recibidas', 'Received'], stages: ['enviada'] },
+  { id: 'requirements', label: ['Revisión de requisitos', 'Requirement review'], stages: ['requisitos_en_revision'] },
+  { id: 'interview', label: ['Convocadas a selección', 'Invited to selection'], stages: ['convocada', 'evaluacion_en_curso'] },
+  { id: 'decision', label: ['Pendientes de decisión', 'Awaiting decision'], stages: ['pendiente_decision_humana'] },
+  { id: 'admitted', label: ['Admitidas', 'Admitted'], stages: ['admitida'] },
+  { id: 'waiting', label: ['Lista de espera', 'Waiting list'], stages: ['lista_espera'] },
+  { id: 'not-admitted', label: ['No admitidas', 'Not admitted'], stages: ['no_admitida'] },
+]
+type CallSummary = Pick<Schemas['CallSummaryOut'], 'total' | 'suppressed' | 'by_stage'>
+
+/** Applications of one intake by stage, grouped into readable steps (where each one is now, not cumulative). A step with any hidden stage is hidden as a whole. */
+export function intakeStages(summary: CallSummary): { total: number | null; steps: MaybeBar[] } {
+  const count = new Map(summary.by_stage.map((row) => [row.stage, row.suppressed ? null : row.count ?? 0]))
+  return {
+    total: summary.suppressed ? null : summary.total ?? null,
+    steps: INTAKE_STAGES.map(({ id, label, stages }) => {
+      const values = stages.map((stage) => (count.has(stage) ? count.get(stage)! : 0))
+      return { id, label, value: values.some((value) => value === null) ? null : values.reduce((a, b) => a! + b!, 0) }
+    }),
+  }
+}
+
+type Totals = Schemas['CohortAttendance']
+/** Recorded days of the cohort, split by what happened. */
+export function attendanceBreakdown(totals: Totals): MaybeBar[] | null {
+  if (totals.suppressed) return null
+  const day = (value: number | null | undefined) => (value == null ? null : Math.round(value * 10) / 10)
+  return [
+    { id: 'attended', label: ['Asistidos', 'Attended'], value: day(totals.attended_days) },
+    { id: 'late', label: ['Con retraso', 'Late'], value: day(totals.late_days) },
+    { id: 'justified', label: ['Ausencia justificada', 'Justified absence'], value: day(totals.justified_absence_days) },
+    { id: 'unjustified', label: ['Ausencia sin justificar', 'Unjustified absence'], value: day(totals.unjustified_absence_days) },
+    { id: 'unrecorded', label: ['Sin registrar', 'Not recorded'], value: day(totals.unrecorded_days) },
+  ]
+}
+
+export type SubmissionRow = { id: string; title: string; dueAt: string; parts: [onTime: number, late: number, overdue: number, pending: number]; reviewed: number }
+/** Each activity's submissions: on time, late, not handed in after the deadline, and not due yet. */
+export function submissionRows(assignments: readonly Schemas['AssignmentStatus'][]): SubmissionRow[] {
+  return assignments.filter((a) => !!a.counts).map((a) => ({
+    id: a.assignment_id, title: a.title, dueAt: a.due_at, reviewed: a.counts!.reviewed,
+    parts: [a.counts!.on_time, a.counts!.late, a.counts!.overdue, a.counts!.pending],
+  }))
 }

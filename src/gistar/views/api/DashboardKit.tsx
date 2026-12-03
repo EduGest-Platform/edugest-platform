@@ -1,6 +1,6 @@
 import { ArrowRight, CircleAlert, Info, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { Attention, Bar, Words } from '../../dashboards'
+import type { Attention, Bar, MaybeBar, Words } from '../../dashboards'
 import type { View } from '../../types'
 
 /** Shared building blocks for the role dashboards: figures on top, what needs attention, then one or two charts. */
@@ -60,8 +60,9 @@ export function AttentionList({ items, english, onOpen, empty }: {
 }
 
 /** Single-series horizontal bars: one hue, the value written next to each bar, a plain list for screen readers. */
-export function BarChart({ title, bars, english, note }: { title: string; bars: Bar[]; english: boolean; note?: string }) {
-  const max = Math.max(1, ...bars.map((bar) => bar.value))
+export function BarChart({ title, bars, english, note, unit = '' }: { title: string; bars: (Bar | MaybeBar)[]; english: boolean; note?: string; unit?: string }) {
+  const max = Math.max(1, ...bars.map((bar) => bar.value ?? 0))
+  const hidden = english ? 'hidden' : 'oculto'
   const pick = ([es, en]: Words) => (english ? en : es)
   return (
     <section data-tour="dash-chart" aria-label={title} className="rounded-2xl border border-line bg-white p-5">
@@ -69,13 +70,14 @@ export function BarChart({ title, bars, english, note }: { title: string; bars: 
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
       <ul className="mt-4 grid gap-2.5">
         {bars.map((bar) => (
-          <li key={bar.id} className="grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3 text-sm" title={`${pick(bar.label)}: ${bar.value}`}>
+          <li key={bar.id} className="grid grid-cols-[11.5rem_1fr_3.5rem] items-center gap-3 text-sm"
+            title={bar.value === null ? `${pick(bar.label)}: ${english ? 'hidden to protect privacy (small group)' : 'oculto para proteger la privacidad (grupo pequeño)'}` : `${pick(bar.label)}: ${bar.value}${unit}`}>
             <span className="truncate text-muted">{pick(bar.label)}</span>
-            <span className="h-3 rounded-full bg-mist" aria-hidden>
-              <span className="block h-3 rounded-full bg-blue motion-safe:transition-[width] motion-safe:duration-500"
-                style={{ width: `${bar.value ? Math.max(4, (bar.value / max) * 100) : 0}%` }} />
+            <span className={`h-3 rounded-full ${bar.value === null ? 'bg-[repeating-linear-gradient(135deg,var(--color-line)_0_4px,transparent_4px_8px)]' : 'bg-mist'}`} aria-hidden>
+              {bar.value !== null && <span className="block h-3 rounded-full bg-blue motion-safe:transition-[width] motion-safe:duration-500"
+                style={{ width: `${bar.value ? Math.max(4, (bar.value / max) * 100) : 0}%` }} />}
             </span>
-            <span className="text-right font-semibold tabular-nums text-ink">{bar.value}</span>
+            <span className="text-right font-semibold tabular-nums text-ink">{bar.value === null ? <span className="text-xs font-normal text-muted">{hidden}</span> : `${bar.value.toLocaleString(english ? 'en-GB' : 'es-ES')}${unit}`}</span>
           </li>
         ))}
       </ul>
@@ -99,6 +101,61 @@ export function PlacesBar({ total, occupied, free, english }: { total: number; o
 }
 
 export const LEVEL_COLOURS = ['bg-[#c7d2fe]', 'bg-[#6d78ec]', 'bg-[#3a2fb8]'] as const
+
+type Segment = { label: string; className: string }
+/** Rows of stacked segments with a legend; each row also says its numbers in words for screen readers and on hover. */
+export function StackedRows({ title, note, legend, rows }: {
+  title: string; note?: string; legend: Segment[]; rows: { id: string; name: string; hint?: string; parts: number[] }[]
+}) {
+  return (
+    <section data-tour="dash-chart" aria-label={title} className="rounded-2xl border border-line bg-white p-5">
+      <h2 className="text-base font-bold text-heading">{title}</h2>
+      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-hidden>
+        {legend.map((item) => <li key={item.label} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-sm ${item.className}`} />{item.label}</li>)}
+      </ul>
+      <ul className="mt-4 grid gap-3">
+        {rows.map((row) => {
+          const total = Math.max(1, row.parts.reduce((a, b) => a + b, 0))
+          const spoken = row.parts.map((count, index) => `${legend[index].label}: ${count}`).join(', ')
+          return (
+            <li key={row.id} className="grid gap-1 text-sm">
+              <span className="flex justify-between gap-3"><span className="truncate text-ink">{row.name}</span>{row.hint && <span className="shrink-0 text-xs text-muted">{row.hint}</span>}</span>
+              <span className="sr-only">{spoken}</span>
+              <span className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-mist" title={spoken} aria-hidden>
+                {row.parts.map((count, index) => count > 0 && <span key={index} className={`h-3 ${legend[index].className}`} style={{ width: `${(count / total) * 100}%` }} />)}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** Who is on the team and what each person can do. */
+export function TeamList({ members, english }: { members: { id: string; name: string; roles: Words[] }[]; english: boolean }) {
+  return (
+    <section data-tour="dash-team" aria-labelledby="dash-team-title" className="rounded-2xl border border-line bg-white p-5">
+      <h2 id="dash-team-title" className="text-base font-bold text-heading">{english ? 'Team members and roles' : 'Equipo y roles'}</h2>
+      <ul className="mt-3 divide-y divide-line">
+        {members.map((member) => (
+          <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span className="flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-full bg-mist text-xs font-bold text-blue" aria-hidden>
+                {member.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}
+              </span>
+              <span className="font-medium text-ink">{member.name}</span>
+            </span>
+            <span className="flex flex-wrap gap-1">
+              {member.roles.map(([es, en]) => <span key={es} className="rounded-full bg-action-quiet px-2 py-0.5 text-xs font-semibold text-action-quiet-text">{english ? en : es}</span>)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 /** Level 1/2/3 per competency as stacked bars: one hue from light to dark, a legend, and counts on hover. */
 export function CompetencyChart({ rows, english }: { rows: { id: string; name: string; levels: [number, number, number]; notAssessed: number }[]; english: boolean }) {

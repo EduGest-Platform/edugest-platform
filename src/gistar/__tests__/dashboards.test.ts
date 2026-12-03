@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityByDay, adminFigures, daysUntil, selectionFigures, teacherFigures } from '../dashboards'
+import { activityByDay, adminFigures, intakeStages, attendanceBreakdown, daysUntil, selectionFigures, submissionRows, teacherFigures, teamStats } from '../dashboards'
 
 const today = new Date(2026, 11, 3)
 
@@ -60,4 +60,34 @@ describe('teacher dashboard', () => {
     expect(f).toMatchObject({ attendanceRate: null, enrollments: null, toReview: null, competencies: [] })
   })
   it('counts days to a date', () => { expect(daysUntil('2026-12-15', today)).toBe(12) })
+})
+
+describe('extra statistics', () => {
+  it('counts active people per role and lists each member with their roles once', () => {
+    const t = teamStats([
+      { user_id: 'a', display_name: 'Ana', is_active: true, roles: [{ role: 'docente' }, { role: 'docente' }] },
+      { user_id: 'b', display_name: 'Bea', is_active: true, roles: [{ role: 'captacion' }, { role: 'seleccion' }] },
+      { user_id: 'c', display_name: 'Ciro', is_active: false, roles: [{ role: 'admin' }] },
+    ] as never)
+    expect(Object.fromEntries(t.byRole.map((b) => [b.id, b.value]))).toEqual({ admin: 0, captacion: 1, seleccion: 1, docente: 1, coordinacion: 0 })
+    expect(t.members.map((m) => [m.name, m.roles.map((r) => r[0])])).toEqual([['Ana', ['Docente']], ['Bea', ['Captación', 'Selección']]])
+  })
+
+  it('groups the intake stages into readable steps and hides a step when any of its stages is hidden', () => {
+    const f = intakeStages({ total: 62, suppressed: false, by_stage: [
+      { stage: 'enviada', count: 28, suppressed: false }, { stage: 'requisitos_en_revision', count: 19, suppressed: false },
+      { stage: 'convocada', count: 12, suppressed: false }, { stage: 'evaluacion_en_curso', count: null, suppressed: true },
+      { stage: 'admitida', count: 4, suppressed: false },
+    ] })
+    expect(f.total).toBe(62)
+    expect(Object.fromEntries(f.steps.map((s) => [s.id, s.value]))).toMatchObject({ received: 28, requirements: 19, interview: null, admitted: 4, waiting: 0 })
+  })
+
+  it('splits attendance days and lists submissions by activity', () => {
+    expect(attendanceBreakdown({ suppressed: false, attended_days: 61.5, late_days: 0, justified_absence_days: 3, unjustified_absence_days: 1.5, unrecorded_days: 60.5 } as never)?.map((b) => b.value))
+      .toEqual([61.5, 0, 3, 1.5, 60.5])
+    expect(attendanceBreakdown({ suppressed: true } as never)).toBeNull()
+    expect(submissionRows([{ assignment_id: 'A', title: 'Proyecto', due_at: '2026-11-13', counts: { on_time: 5, late: 2, overdue: 1, pending: 3, reviewed: 4 } }, { assignment_id: 'B', title: 'X', due_at: '', counts: null }] as never))
+      .toEqual([{ id: 'A', title: 'Proyecto', dueAt: '2026-11-13', parts: [5, 2, 1, 3], reviewed: 4 }])
+  })
 })
