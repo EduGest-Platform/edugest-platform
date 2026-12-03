@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { disagreements, draftFrom, formatAverage, levelLabel, missing, toWrite, type ApplicationScores } from '../selectionScoring'
+import { disagreements, draftFrom, formatAverage, hasUnsavedScores, levelLabel, missing, toWrite, type ApplicationScores } from '../selectionScoring'
 
 const scale = [1, 2, 3, 4, 5].map((value, i) => ({ value, label: ['Muy bajo', 'Bajo', 'Adecuado', 'Bueno', 'Excelente'][i] }))
 const criteria = [
@@ -15,6 +15,15 @@ describe('selection scoring', () => {
     const draft = draftFrom(scores({ mine: [{ criterion_id: 'm', value: 4, comment: 'Clara' }] }))
     expect(draft).toEqual({ m: { value: 4, comment: 'Clara' }, d: { value: null, comment: '' } })
     expect(missing(criteria, draft).map((c) => c.name)).toEqual(['Disponibilidad'])
+  })
+
+  it('knows when the draft holds scores or comments not saved yet', () => {
+    const saved = scores({ mine: [{ criterion_id: 'm', value: 4, comment: 'Clara' }] })
+    const draft = draftFrom(saved)
+    expect(hasUnsavedScores(saved, draft)).toBe(false)
+    expect(hasUnsavedScores(saved, { ...draft, d: { value: 3, comment: '' } })).toBe(true)
+    expect(hasUnsavedScores(saved, { ...draft, m: { value: 4, comment: 'Clara y concreta' } })).toBe(true)
+    expect(hasUnsavedScores(saved, { ...draft, m: { value: 4, comment: 'Clara  ' } })).toBe(false)
   })
 
   it('sends only scored criteria, without empty comments', () => {

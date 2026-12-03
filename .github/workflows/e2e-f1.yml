@@ -70,6 +70,10 @@ jobs:
         env:
           WEB_URL: http://localhost:8443/
         run: node e2e/login-appearance.mjs
+      - name: Board card keeps unsaved criteria scores (KAN-48)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/board-card-scoring.mjs
       - name: Applicant status network recovery (KAN-42)
         env:
           WEB_URL: http://localhost:8443/
