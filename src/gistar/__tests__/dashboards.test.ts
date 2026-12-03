@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityByDay, adminFigures, intakeStages, attendanceBreakdown, daysUntil, selectionFigures, submissionRows, teacherFigures, teamStats } from '../dashboards'
+import { activityByDay, adminFigures, callsInScope, intakeStages, attendanceBreakdown, daysUntil, selectionFigures, submissionRows, teacherFigures, teamStats } from '../dashboards'
 
 const today = new Date(2026, 11, 3)
 
@@ -20,8 +20,17 @@ describe('admin dashboard', () => {
 
   it('counts audit actions per day for the last week, oldest first', () => {
     const bars = activityByDay([{ at: '2026-12-03T09:00:00Z' }, { at: '2026-12-03T10:00:00Z' }, { at: '2026-11-27T10:00:00Z' }, { at: '2026-11-20T10:00:00Z' }], today)
-    expect(bars).toHaveLength(7)
-    expect(bars.map((b) => b.value)).toEqual([1, 0, 0, 0, 0, 0, 2])
+    expect(bars.bars).toHaveLength(7)
+    expect(bars.bars.map((b) => b.value)).toEqual([1, 0, 0, 0, 0, 0, 2])
+    expect(bars.partial).toBe(false)
+  })
+
+  it('does not show days before a capped read as quiet days', () => {
+    // The endpoint's limit was reached and the oldest event returned is from Monday 1: that day may be cut and earlier
+    // days were not read at all, so they are unknown instead of zero.
+    const { bars, partial } = activityByDay([{ at: '2026-12-01T10:00:00Z' }, { at: '2026-12-03T09:00:00Z' }], today, 7, true)
+    expect(bars.map((b) => b.value)).toEqual([null, null, null, null, null, 0, 1])
+    expect(partial).toBe(true)
   })
 })
 
@@ -39,6 +48,27 @@ describe('selection dashboard', () => {
   })
   it('leaves places out when no intake overview could be read', () => {
     expect(selectionFigures([], [], today).places).toBeNull()
+  })
+
+  it('never shows a subtotal as the total when one of two intakes could not be read', () => {
+    const f = selectionFigures([], [{ plazas: 25, occupied: 10, free_places: 15, waiting: 3, in_selection: 4 }, null], today)
+    expect(f.places).toBeNull()
+    expect(f.waiting).toBeNull()
+    expect(f.unreadIntakes).toBe(1)
+  })
+
+  it('marks the counts as «at least» when the board returned its maximum of cards', () => {
+    const many = Array.from({ length: 500 }, (_, i) => card('aspirantes', { application_id: `A${i}` }))
+    expect(selectionFigures(many, [], today)).toMatchObject({ total: 500, truncated: true })
+    expect(selectionFigures([card('aspirantes')], [], today).truncated).toBe(false)
+  })
+
+  it('finds every intake of the selection scopes, with or without cards on the board', () => {
+    const calls = [{ id: 'C1', program_id: 'P-IA' }, { id: 'C2', program_id: 'P-IA' }, { id: 'C3', program_id: 'P-DATA' }]
+    expect(callsInScope(calls, [{ scope_type: 'call', scope_id: 'C2' }])).toEqual(['C2'])
+    expect(callsInScope(calls, [{ scope_type: 'program', scope_id: 'P-IA' }])).toEqual(['C1', 'C2'])
+    expect(callsInScope(calls, [{ scope_type: 'global', scope_id: null }])).toEqual(['C1', 'C2', 'C3'])
+    expect(callsInScope(calls, [])).toEqual([])
   })
 })
 

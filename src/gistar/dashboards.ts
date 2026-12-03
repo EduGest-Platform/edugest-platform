@@ -6,6 +6,8 @@ import { COLUMNS, type Column } from './board'
 export type Words = readonly [spanish: string, english: string]
 export type Attention = { id: string; text: Words; tone: 'warning' | 'info'; action?: 'programas' | 'accesos' | 'candidaturas' }
 export type Bar = { id: string; label: Words; value: number }
+/** A bar whose value may be unknown: hidden by the server for a small group, or not covered by a partial read. */
+export type MaybeBar = { id: string; label: Words; value: number | null }
 
 const DAY = 86_400_000
 const dayStart = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
@@ -22,6 +24,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 type Setup = Pick<Schemas['SetupOut'], 'programs' | 'calls'>
 type Person = Pick<Schemas['StaffMemberOut'], 'is_active'>
 type AuditEvent = Pick<Schemas['AuditEventOut'], 'at'>
+
+/** The audit endpoint returns at most this many recent events. */
+export const AUDIT_LIMIT = 500
 
 export function adminFigures(setup: Setup, people: readonly Person[], pendingRequests: number | null, audit: readonly AuditEvent[] | null, today: Date) {
   const open = setup.calls.filter((call) => call.estado === 'abierta')
@@ -49,31 +54,47 @@ export function adminFigures(setup: Setup, people: readonly Person[], pendingReq
     cohorts: cohorts.size,
     activeStaff: people.filter((person) => person.is_active).length,
     attention,
-    activity: audit ? activityByDay(audit, today) : null,
+    activity: audit ? activityByDay(audit, today, 7, audit.length >= AUDIT_LIMIT) : null,
   }
 }
 
-/** Actions recorded on each of the last seven days, oldest first. */
-export function activityByDay(events: readonly AuditEvent[], today: Date, days = 7): Bar[] {
+/**
+ * Actions recorded on each of the last seven days, oldest first. When the read hit the endpoint's limit, the days at or
+ * before the oldest event returned may be incomplete: they are left unknown (null) instead of being shown as quiet days.
+ */
+export function activityByDay(events: readonly AuditEvent[], today: Date, days = 7, limitReached = false): { bars: MaybeBar[]; partial: boolean } {
   const start = dayStart(today) - (days - 1) * DAY
+  const oldest = limitReached && events.length ? Math.min(...events.map((event) => dayStart(new Date(event.at)))) : null
   const counts = new Array<number>(days).fill(0)
   for (const event of events) {
     const at = new Date(event.at)
     const index = Math.round((dayStart(at) - start) / DAY)
     if (index >= 0 && index < days) counts[index] += 1
   }
-  return counts.map((value, index) => {
-    const date = new Date(start + index * DAY)
+  const bars = counts.map((value, index) => {
+    const day = start + index * DAY
+    const date = new Date(day)
     const es = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(date)
     const en = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(date)
-    return { id: date.toISOString().slice(0, 10), label: [es, en], value }
+    return { id: date.toISOString().slice(0, 10), label: [es, en] as Words, value: oldest !== null && day <= oldest ? null : value }
   })
+  return { bars, partial: bars.some((bar) => bar.value === null) }
 }
 
 // ─── Selection ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Card = Pick<Schemas['BoardCardOut'], 'application_id' | 'column' | 'name' | 'next_action_due' | 'votes' | 'quorum'>
 type Overview = Pick<Schemas['SelectionOverview'], 'plazas' | 'occupied' | 'free_places' | 'waiting' | 'in_selection'>
+/** The board returns at most this many cards (the most recent). */
+export const BOARD_LIMIT = 500
+type Scope = { scope_type: string; scope_id?: string | null }
+
+/** Intakes a selection person works on, from their own role scopes; null when a scope cannot be matched to intakes. */
+export function callsInScope(calls: readonly { id: string; program_id: string }[], scopes: readonly Scope[]): string[] {
+  return calls.filter((call) => scopes.some((scope) =>
+    scope.scope_type === 'global' || (scope.scope_type === 'program' && scope.scope_id === call.program_id)
+    || (scope.scope_type === 'call' && scope.scope_id === call.id))).map((call) => call.id)
+}
 
 const COLUMN_NAMES: Record<Column, Words> = {
   aspirantes: ['Aspirantes', 'Applicants'],
@@ -85,7 +106,11 @@ const COLUMN_NAMES: Record<Column, Words> = {
   recomendaciones: ['Recomendaciones', 'Referrals'],
 }
 
-export function selectionFigures(cards: readonly Card[], overviews: readonly Overview[], today: Date) {
+/**
+ * `overviews` has one entry per intake in the person's scope; null means that intake could not be read. Places and the
+ * waiting list are only added up when every intake was read: a subtotal is never shown as the total.
+ */
+export function selectionFigures(cards: readonly Card[], overviews: readonly (Overview | null)[], today: Date) {
   const inColumn = (column: Column) => cards.filter((card) => card.column === column).length
   const attention: Attention[] = []
   const overdue = cards.filter((card) => card.next_action_due && daysUntil(card.next_action_due, today) < 0).length
@@ -98,13 +123,18 @@ export function selectionFigures(cards: readonly Card[], overviews: readonly Ove
   if (needVotes) attention.push({ id: 'votes', tone: 'info', action: 'candidaturas',
     text: [`${plural(needVotes, 'candidatura espera', 'candidaturas esperan')} más votos para decidir.`,
       `${plural(needVotes, 'application needs', 'applications need')} more votes to decide.`] })
-  const sum = (pick: (overview: Overview) => number) => overviews.reduce((total, overview) => total + pick(overview), 0)
+  const read = overviews.filter((overview): overview is Overview => overview !== null)
+  const complete = overviews.length > 0 && read.length === overviews.length
+  const sum = (pick: (overview: Overview) => number) => read.reduce((total, overview) => total + pick(overview), 0)
   return {
     total: cards.length,
+    /** The board only returns the most recent cards: the counts are then «at least». */
+    truncated: cards.length >= BOARD_LIMIT,
+    unreadIntakes: overviews.length - read.length,
     interviewing: inColumn('entrevistados'),
     undecided: inColumn('entrevistados') + inColumn('tal_vez'),
-    places: overviews.length ? { total: sum((o) => o.plazas), occupied: sum((o) => o.occupied), free: sum((o) => o.free_places) } : null,
-    waiting: overviews.length ? sum((o) => o.waiting) : null,
+    places: complete ? { total: sum((o) => o.plazas), occupied: sum((o) => o.occupied), free: sum((o) => o.free_places) } : null,
+    waiting: complete ? sum((o) => o.waiting) : null,
     attention,
     byColumn: COLUMNS.map(({ id }) => ({ id, label: COLUMN_NAMES[id], value: inColumn(id) })),
   }
@@ -138,8 +168,6 @@ export function teacherFigures(progress: Progress | null) {
 
 // ─── Extra statistics ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A bar whose value can be hidden by the server (fewer people than the minimum group): then it shows as hidden. */
-export type MaybeBar = { id: string; label: Words; value: number | null }
 
 const ROLE_NAMES: Record<string, Words> = {
   admin: ['Administración', 'Administration'],

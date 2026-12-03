@@ -1,8 +1,9 @@
 import { CalendarCheck, ClipboardCheck, FolderKanban, GraduationCap, Hourglass, Inbox, Layers, MessagesSquare, ShieldAlert, Users, UsersRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../../../shared/api/client'
+import { useApiSession } from '../../../shared/api/session'
 import { useLanguage } from '../../components/AppearanceControls'
-import { intakeStages, adminFigures, selectionFigures, teacherFigures, teamStats } from '../../dashboards'
+import { AUDIT_LIMIT, BOARD_LIMIT, callsInScope, intakeStages, adminFigures, selectionFigures, teacherFigures, teamStats } from '../../dashboards'
 import { useGistar } from '../../store'
 import { Notice } from '../../ui'
 import { AttentionList, BarChart, CompetencyChart, Figure, FigureRow, PlacesBar, StackedRows, TeamList } from './DashboardKit'
@@ -65,7 +66,7 @@ export function AdminDashboard() {
       must(api.GET('/api/v1/admin/setup', { signal })),
       must(api.GET('/api/v1/admin/people', { signal })),
       maybe(api.GET('/api/v1/staff/access-requests', { params: { query: { pending_only: true, limit: 1 } }, signal })),
-      maybe(api.GET('/api/v1/audit-events', { params: { query: { limit: 500 } }, signal })),
+      maybe(api.GET('/api/v1/audit-events', { params: { query: { limit: AUDIT_LIMIT } }, signal })),
     ])
     const open = setup.calls.filter((call) => call.estado === 'abierta').map((call) => ({ id: call.id, name: call.nombre }))
     return {
@@ -87,8 +88,10 @@ export function AdminDashboard() {
       <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Todo en orden: no hay nada pendiente de configurar.', 'All good: nothing left to set up.']} />
       <StatsCarousel english={english} pages={[
         ...(f.activity ? [{ id: 'activity', title: english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días',
-          content: <BarChart english={english} bars={f.activity} title={english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días'}
-            note={english ? 'Actions recorded in the audit log each day.' : 'Acciones registradas en la auditoría cada día.'} /> }] : []),
+          content: <BarChart english={english} bars={f.activity.bars} title={english ? 'Activity in the last 7 days' : 'Actividad de los últimos 7 días'}
+            note={(english ? 'Actions recorded in the audit log each day.' : 'Acciones registradas en la auditoría cada día.')
+              + (f.activity.partial ? (english ? ` Only the latest ${AUDIT_LIMIT} actions were read: earlier days are marked «hidden» instead of shown as quiet.`
+                : ` Solo se leyeron las ${AUDIT_LIMIT} acciones más recientes: los días anteriores salen como «oculto», no como días sin actividad.`) : '')} /> }] : []),
         { id: 'team-roles', title: english ? 'Team by role' : 'Equipo por rol',
           content: <BarChart english={english} bars={f.team.byRole} title={english ? 'Team by role' : 'Equipo por rol'}
             note={english ? 'Active people with each role. Someone with two roles counts in both.' : 'Personas activas con cada rol. Quien tiene dos roles cuenta en los dos.'} /> },
@@ -104,28 +107,38 @@ export function AdminDashboard() {
 export function SelectionDashboard() {
   const english = useLanguage() === 'en'
   const { navigate } = useGistar()
-  const load = useRead('selection', async (signal) => {
-    const board = await must(api.GET('/api/v1/board', { signal }))
-    const calls = [...new Set(board.cards.map((card) => card.call_id))]
-    const overviews = await Promise.all(calls.map((id) => maybe(api.GET('/api/v1/calls/{call_id}/selection-overview', { params: { path: { call_id: id } }, signal }))))
-    return selectionFigures(board.cards, overviews.filter((o) => !!o), new Date())
+  const { me } = useApiSession()
+  const load = useRead(me ? `selection-${me.id}` : null, async (signal) => {
+    const [board, calls] = await Promise.all([must(api.GET('/api/v1/board', { signal })), must(api.GET('/api/v1/calls', { signal }))])
+    // Every intake of the person's selection scope, not only those with a card on the board (the board has a limit).
+    const scopes = (me?.roles ?? []).filter((role) => role.role === 'seleccion')
+    const ids = callsInScope(calls, scopes)
+    const overviews = await Promise.all(ids.map((id) => maybe(api.GET('/api/v1/calls/{call_id}/selection-overview', { params: { path: { call_id: id } }, signal }))))
+    return selectionFigures(board.cards, overviews, new Date())
   })
   if (load.status !== 'ready') return <Waiting load={load} english={english} />
   const f = load.data
   return (
     <div className="grid gap-4">
       <FigureRow>
-        <Figure icon={FolderKanban} value={f.total} label={english ? 'Applications' : 'Candidaturas'} onOpen={() => navigate('candidaturas')} />
+        <Figure icon={FolderKanban} value={f.truncated ? `${f.total}+` : f.total} label={english ? 'Applications' : 'Candidaturas'}
+          hint={f.truncated ? (english ? `The board shows the latest ${BOARD_LIMIT}` : `El tablero muestra las ${BOARD_LIMIT} más recientes`) : undefined} onOpen={() => navigate('candidaturas')} />
         <Figure icon={MessagesSquare} value={f.interviewing} label={english ? 'Interviewed' : 'Entrevistadas'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('candidaturas')} />
-        <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'} onOpen={() => navigate('candidaturas')} />
+        <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'}
+          hint={f.unreadIntakes ? (english ? `Not available: ${f.unreadIntakes} intake(s) could not be read` : `No disponible: no se pudo leer ${f.unreadIntakes === 1 ? '1 convocatoria' : `${f.unreadIntakes} convocatorias`}`) : undefined}
+          onOpen={() => navigate('candidaturas')} />
       </FigureRow>
       <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />
       <StatsCarousel english={english} pages={[
         { id: 'by-stage', title: english ? 'Applications by stage' : 'Candidaturas por etapa',
           content: <BarChart english={english} bars={f.byColumn} title={english ? 'Applications by stage' : 'Candidaturas por etapa'}
-            note={english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).'} /> },
-        ...(f.places ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <PlacesBar english={english} {...f.places} /> }] : []),
+            note={(english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).')
+              + (f.truncated ? (english ? ` Only the latest ${BOARD_LIMIT} applications.` : ` Solo las ${BOARD_LIMIT} candidaturas más recientes.`) : '')} /> },
+        ...(f.places ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <PlacesBar english={english} {...f.places} /> }]
+          : f.unreadIntakes ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <p className="text-sm text-muted">{english
+            ? 'Places are not shown: some intakes could not be read, and a partial sum would look like the total.'
+            : 'No mostramos las plazas: no se pudieron leer todas las convocatorias y una suma parcial parecería el total.'}</p> }] : []),
       ]} />
     </div>
   )
