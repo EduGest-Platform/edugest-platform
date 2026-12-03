@@ -67,7 +67,7 @@ try {
   await page.emulateMotion(390, 844, false)
   await page.emulateColorScheme('dark')
   await page.goto(web)
-  const themeButton = 'header button[aria-label="Modo noche"], header button[aria-label="Night mode"]'
+  const themeButton = '#header-controls button[aria-label="Modo noche"], #header-controls button[aria-label="Night mode"]'
   const toggleTheme = () => page.ev(`document.querySelector('${themeButton}')?.click()`)
   if (!await page.waitFor(`!!document.querySelector('${themeButton}')`)) throw new Error('Appearance controls unavailable')
   check('Header settings start collapsed', await page.ev(`!document.querySelector('#header-controls').open`))
@@ -80,7 +80,7 @@ try {
     matchMedia('(prefers-color-scheme: dark)').matches && localStorage.getItem('edugest.theme') === 'dark' &&
     document.documentElement.dataset.theme === 'light'`))
   check('Compact controls fit at mobile width with 32px targets', await page.ev(`(() => {
-    const controls = document.querySelector('header section')
+    const controls = document.querySelector('#header-controls section')
     const bounds = controls.getBoundingClientRect()
     return innerWidth === 390 && bounds.width <= 120 && bounds.left >= 0 && bounds.right <= innerWidth &&
       [...controls.querySelectorAll('button')].every(button => button.getBoundingClientRect().width >= 32)
@@ -98,8 +98,8 @@ try {
       await verifyContrast('main h1', `${theme} ${language} dashboard heading`)
       await verifyContrast('main .tabular-nums', `${theme} ${language} dashboard KPI value`)
       await verifyContrast('main section button', `${theme} ${language} dashboard shortcut`)
-      await verifyContrast('header section button[aria-pressed="true"]', `${theme} ${language} selected language`)
-      await verifyContrast('header section button[aria-pressed="false"]', `${theme} ${language} unselected language`)
+      await verifyContrast('#header-controls section button[aria-pressed="true"]', `${theme} ${language} selected language`)
+      await verifyContrast('#header-controls section button[aria-pressed="false"]', `${theme} ${language} unselected language`)
       await sleep(250)
       await verifyContrast('aside nav button[aria-current="page"]', `${theme} ${language} current tab`)
     }
@@ -119,7 +119,7 @@ try {
       await page.emulateMotion(width, 844, true)
       check(`${theme} teacher dashboard fits at ${width}px`, await page.ev(`(() => {
         const root = document.documentElement
-        const controls = document.querySelector('header section').getBoundingClientRect()
+        const controls = document.querySelector('#header-controls section').getBoundingClientRect()
         return root.scrollWidth === root.clientWidth && controls.right <= root.clientWidth
       })()`))
     }

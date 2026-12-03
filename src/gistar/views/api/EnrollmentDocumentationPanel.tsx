@@ -64,7 +64,7 @@ export function EnrollmentDocumentationPanel({ summary, onChanged }: { summary: 
 
   const Icon = summary.formalizada ? CircleCheck : CircleDashed
   return (
-    <section aria-labelledby={`docs-${summary.enrollment_id}`} className="grid gap-2 rounded-xl border border-line p-3">
+    <section data-tour="enrollment-docs" aria-labelledby={`docs-${summary.enrollment_id}`} className="grid gap-2 rounded-xl border border-line p-3">
       <h3 id={`docs-${summary.enrollment_id}`} className="flex items-center gap-2 font-semibold">
         <Icon className={summary.formalizada ? 'size-4 text-teal-700' : 'size-4 text-muted'} aria-hidden />
         {summary.formalizada ? 'Matrícula formalizada' : 'Matrícula sin formalizar'}
@@ -77,7 +77,7 @@ export function EnrollmentDocumentationPanel({ summary, onChanged }: { summary: 
       {done && <Notice live="polite">{done}</Notice>}
       {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
       {canManage && !confirming && (
-        <div><Button variant={summary.documentacion === 'pending' ? 'primary' : 'ghost'} onClick={() => { setConfirming(true); setDone('') }}>{action.button}</Button></div>
+        <div><Button data-tour="docs-accredit" variant={summary.documentacion === 'pending' ? 'primary' : 'ghost'} onClick={() => { setConfirming(true); setDone('') }}>{action.button}</Button></div>
       )}
       {canManage && confirming && (
         <div className="grid gap-2">
@@ -93,7 +93,7 @@ export function EnrollmentDocumentationPanel({ summary, onChanged }: { summary: 
       )}
       <div>
         {history === null
-          ? <Button variant="ghost" onClick={() => void loadHistory()}>Ver historial de la documentación</Button>
+          ? <Button data-tour="docs-history" variant="ghost" onClick={() => void loadHistory()}>Ver historial de la documentación</Button>
           : history.items.length === 0
             ? <p className="text-sm text-muted">Todavía no hay cambios en la documentación.</p>
             : (

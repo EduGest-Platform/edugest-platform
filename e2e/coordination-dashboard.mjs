@@ -32,11 +32,12 @@ try {
   await page.initScript(`(() => {
     const fetchRequest = window.fetch.bind(window);
     const intake = window.manualIntakeTest = {
-      delayCalls: false, rejectSubmission: false, dropConfirmedResponse: false, committedStatus: null, summaryReads: 0,
+      delayCalls: false, rejectSubmission: false, dropConfirmedResponse: false, committedStatus: null, summaryReads: 0, placesReads: [],
     };
     window.fetch = (request, options) => {
       const path = new URL(request.url ?? request, location.href).pathname;
       if (path.endsWith('/summary')) intake.summaryReads++;
+      if (path.endsWith('/places')) intake.placesReads.push(path);
       if (path === '/api/v1/manual-intake/calls' && intake.delayCalls) {
         intake.delayCalls = false;
         return new Promise(resolve => {
@@ -103,9 +104,14 @@ try {
   requireCheck('Small stage count stays hidden and an actual zero remains visible',
     await waitFor(page, stageCount('admitida', 'Oculta')) && await waitFor(page, stageCount('lista espera', '0')))
 
+  const placesHidden = `!['Plazas libres', 'Plazas ocupadas'].some(label => document.querySelector('main').innerText.includes(label))
+    && !window.manualIntakeTest.placesReads.includes('/api/v1/calls/' + document.querySelector('#coordination-call').value + '/places')`
+  requireCheck('A suppressed admitted count hides both place indicators and skips the API request',
+    await page.ev(placesHidden))
   requireCheck('Empty seeded call is selectable', await page.set('#coordination-call', 'CONV-IA-2026B'))
   requireCheck('Small call hides the whole breakdown', await page.waitText('El total y el desglose se ocultan')
     && await page.ev(`!document.querySelector('main dt') && document.querySelector('main').innerText.includes('Ocultas')`))
+  requireCheck('A suppressed intake also hides both place indicators and skips the API request', await page.ev(placesHidden))
 
   requireCheck('Data program can be selected', await page.set('#coordination-program', 'P-DATA'))
   requireCheck('Data totals replace IA totals', await waitFor(page, stageCount('enviada', '21'))

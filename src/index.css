@@ -97,6 +97,10 @@
   }
 }
 
+/* Statistics pages slide in from the side they were flipped to. */
+@keyframes stats-from-right { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes stats-from-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+
 @keyframes view-enter {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -142,3 +146,24 @@ html[data-theme="dark"] :focus-visible { outline-color: #b8acf6; }
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* Sidebar menu: scrolls on its own when it is taller than the screen, with a scrollbar that is visible on navy. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 35%) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 35%); border-radius: 9999px; }
+.sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 55%); }
+
+/* Sign out is the one red action in the top bar: easy to find, hard to confuse with the rest. */
+.sign-out { background-color: #fef3f2; color: #b42318; }
+.sign-out:hover { background-color: #fee4e2; }
+html[data-theme="dark"] .sign-out { background-color: rgb(180 35 24 / 22%); color: #fda29b; }
+html[data-theme="dark"] .sign-out:hover { background-color: rgb(180 35 24 / 32%); }
+
+/* Sign out in the navy sidebar: red, readable on navy in both themes. */
+.sign-out-navy { background-color: rgb(240 68 56 / 16%); color: #fecdca; }
+.sign-out-navy:hover { background-color: rgb(240 68 56 / 22%); color: #fff; }
+.sign-out-navy svg { color: #fda29b; }

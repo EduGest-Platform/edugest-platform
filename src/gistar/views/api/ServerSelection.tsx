@@ -190,7 +190,7 @@ export function ServerSelection({
   const targetCohort = cohort || onlyCohort
   const alreadyVoted = !!history?.my_vote_pending
   return (
-    <section className="grid gap-3">
+    <section data-tour="selection-deliberation" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">Deliberación humana</h4>
         <Button
@@ -238,7 +238,7 @@ export function ServerSelection({
         <SelectionScoringPanel key={`${applicationId}:${attempt}`} applicationId={applicationId} onState={setScoring} />
       )}
       {history && !alreadyVoted && (
-        <form onSubmit={submit} className="grid gap-3 rounded-xl bg-mist/60 p-3">
+        <form onSubmit={submit} data-tour="selection-vote" className="grid gap-3 rounded-xl bg-mist/60 p-3">
           <p className="font-semibold">Tu voto</p>
           <Field label="Propuesta humana" htmlFor="selection-decision">
             <select

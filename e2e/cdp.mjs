@@ -71,13 +71,17 @@ const send = (method, params = {}, sessionId) =>
   })
 
 /** Isolated browser context = a second browser with its own storage. */
-export async function newBrowser() {
+export async function newBrowser({ disableTour = true } = {}) {
   const { result: ctx } = await send('Target.createBrowserContext')
   const { result: t } = await send('Target.createTarget', { url: 'about:blank', browserContextId: ctx.browserContextId })
   const { result: a } = await send('Target.attachToTarget', { targetId: t.targetId, flatten: true })
   const s = a.sessionId
   await send('Runtime.enable', {}, s)
   await send('Page.enable', {}, s)
+  // The first-sign-in guided tour would cover the screens these journeys test.
+  if (disableTour) {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('edugest.tour.disabled', '1') } catch {}" }, s)
+  }
   await send('Page.bringToFront', {}, s)
   const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, s)).result?.result?.value
   const waitFor = async (expression, timeoutMs = 15000) => {

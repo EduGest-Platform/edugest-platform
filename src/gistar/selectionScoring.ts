@@ -9,6 +9,16 @@ export type Draft = Record<string, { value: number | null; comment: string }>
 /** A gap this wide on one criterion is worth talking about before voting. */
 export const DISAGREEMENT_GAP = 2
 
+/** Whether the draft differs from what the server has saved for this evaluator (a score or a comment changed). */
+export function hasUnsavedScores(scores: ApplicationScores, draft: Draft): boolean {
+  const saved = draftFrom(scores)
+  return scores.criteria.some((criterion) => {
+    const now = draft[criterion.id] ?? { value: null, comment: '' }
+    const before = saved[criterion.id]
+    return now.value !== before.value || now.comment.trim() !== before.comment.trim()
+  })
+}
+
 export function draftFrom(scores: ApplicationScores): Draft {
   const draft: Draft = {}
   for (const criterion of scores.criteria) {

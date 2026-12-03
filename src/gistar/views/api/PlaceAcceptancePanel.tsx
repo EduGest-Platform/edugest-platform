@@ -51,7 +51,7 @@ export function PlaceAcceptancePanel({ applicationId, place, deadline, onAccepte
   }
 
   return (
-    <section aria-labelledby={`place-${applicationId}`} className="grid gap-2 rounded-xl border border-line p-3">
+    <section data-tour="place-acceptance" aria-labelledby={`place-${applicationId}`} className="grid gap-2 rounded-xl border border-line p-3">
       <h3 id={`place-${applicationId}`} className="font-semibold">
         Aceptación de plaza: {done === 'expired' ? 'Plazo vencido' : overdue ? 'Plazo vencido sin respuesta' : text.label}
       </h3>
@@ -65,8 +65,8 @@ export function PlaceAcceptancePanel({ applicationId, place, deadline, onAccepte
       {canRecord && !done && !confirming && (
         <div>
           {overdue
-            ? <Button onClick={() => setConfirming(true)}>Registrar plazo vencido</Button>
-            : <Button onClick={() => setConfirming(true)}>Registrar plaza aceptada</Button>}
+            ? <Button data-tour="place-record" onClick={() => setConfirming(true)}>Registrar plazo vencido</Button>
+            : <Button data-tour="place-record" onClick={() => setConfirming(true)}>Registrar plaza aceptada</Button>}
         </div>
       )}
       {canRecord && !done && confirming && (

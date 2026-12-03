@@ -241,6 +241,7 @@ function CohortAttendance({ cohort, target }: { cohort: AcademicCohort; target?:
   }
   return (
     <Card
+      tour="attendance-summary"
       title={cohort.nombre}
       action={
         <Button
