@@ -36,5 +36,6 @@ def test_public_projection_filters_and_pagination(client):
 
 def test_closed_published_offers_remain_visible(client):
     response = client.get(BASE + '?admission_state=cerrada')
-    assert response.status_code == 200 and response.json()['total'] == 2
+    closed = sum(1 for row in seed_module.CALLS if row[7] == 'cerrada')
+    assert response.status_code == 200 and response.json()['total'] == closed
     assert all(row['admission_state'] == 'cerrada' for row in response.json()['items'])
