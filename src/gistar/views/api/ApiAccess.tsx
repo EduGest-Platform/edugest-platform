@@ -63,7 +63,7 @@ export function ApiAccess() {
         {problem && <Notice tone="warning" live="assertive">{problem}</Notice>}
         {notice && <Notice live="polite">{notice}</Notice>}
         {data?.can_create_people && <NewPerson data={data} onCreated={load} />}
-        <Card title={`Personal (${people.length})`}>
+        <Card tour="staff" title={`Personal (${people.length})`}>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <Field label="Buscar" htmlFor="access-text">
               <input id="access-text" className={`${inputCls} w-56`} placeholder="Nombre o correo" value={text}
@@ -260,7 +260,7 @@ function NewPerson({ data, onCreated }: { data: Data; onCreated: () => Promise<v
   }
 
   return (
-    <Card title="Invitar a una persona del equipo">
+    <Card tour="invite" title="Invitar a una persona del equipo">
       {created ? (
         <div className="grid gap-3">
           <Notice tone="warning">La contraseña solo se muestra ahora. Copia el borrador antes de cerrarlo. No se envía nada.</Notice>

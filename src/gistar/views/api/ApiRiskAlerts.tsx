@@ -223,7 +223,7 @@ function CohortAlerts({ cohortId, onBlockedChange }: { cohortId: string; onBlock
   }, [cohortId, filter, offset, attempt])
 
   return (
-    <Card title="Revisión de alertas" action={<Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Actualizar lista</Button>}>
+    <Card tour="risk-list" title="Revisión de alertas" action={<Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Actualizar lista</Button>}>
       <div className="grid gap-3">
         <Field label="Estado" htmlFor="risk-state">
           <select id="risk-state" className={inputCls} value={filter} onChange={event => {

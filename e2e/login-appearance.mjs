@@ -96,6 +96,39 @@ async function checkSignOutDuringDemoSwitch() {
   ))
 }
 
+async function checkGuidedTourFocus() {
+  const tour = await newBrowser({ disableTour: false })
+  await tour.emulateMotion(390, 844, true)
+  await tour.goto(web.href)
+  await tour.login('docente@gistar.example')
+  requireCheck('The first sign-in opens the guide and focuses its title',
+    await tour.waitFor("document.activeElement?.id === 'tour-title'"))
+  await tour.escape()
+  requireCheck('Escape after automatic opening focuses the main content',
+    await tour.waitFor("!document.getElementById('tour-title') && document.activeElement?.tagName === 'MAIN'"))
+
+  const trigger = 'button[aria-label="Ver la guía"]'
+  requireCheck('The mobile replay button can receive focus', await tour.ev(`(() => {
+    const button = document.querySelector(${JSON.stringify(trigger)})
+    button?.focus()
+    return !!button && document.activeElement === button
+  })()`))
+  await tour.enter()
+  requireCheck('Enter opens the guide from the mobile help button',
+    await tour.waitFor("document.activeElement?.id === 'tour-title'"))
+  requireCheck('The first guide step advances from the welcome screen',
+    await tour.click('Empezar', "document.querySelector('[aria-labelledby=tour-title]')"))
+  let helpShown = false
+  for (let step = 0; step < 30 && !helpShown; step++) {
+    helpShown = await tour.ev("document.getElementById('tour-title')?.textContent === '¿Necesitas ayuda?'")
+    if (!helpShown && !await tour.click('Siguiente', "document.querySelector('[aria-labelledby=tour-title]')")) break
+  }
+  requireCheck('The guide includes the help step on mobile', helpShown)
+  await tour.escape()
+  requireCheck('Escape returns focus to the same mobile replay button',
+    await tour.waitFor(`!document.getElementById('tour-title') && document.activeElement?.matches(${JSON.stringify(trigger)})`))
+}
+
 try {
   await page.emulateMotion(360, 844, false)
   await page.emulateColorScheme('dark')
@@ -153,6 +186,7 @@ try {
       document.documentElement.dataset.theme === 'dark'`))
   await checkSignOutDuringDemoSwitch()
   await checkAccountAfterHistoryNavigation()
+  await checkGuidedTourFocus()
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)

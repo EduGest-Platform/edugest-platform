@@ -1,5 +1,5 @@
-import { ChevronDown, CloudOff, LogOut, RotateCcw, Settings2 } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
 import { EN_MENU, EN_ROLES } from './navigationLabels'
@@ -33,6 +33,8 @@ import { ApplicantStatusPage } from './components/ApplicantStatusPage'
 import { statusKeyHash } from './applicantStatus'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
+import { OnboardingTour } from './components/OnboardingTour'
+import { SECTION_TOURS, rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
   dashboard: Dashboard,
@@ -84,6 +86,10 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const en = appearance.language === 'en'
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
+  /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
+  const [guide, setGuide] = useState<'main' | View | null>(null)
+  const tourTrigger = useRef<HTMLButtonElement | null>(null)
+  const mainContent = useRef<HTMLElement | null>(null)
   const allowedRoles = useMemo(() => (API_MODE && session.me ? uiRolesFor(session.me) : null), [session.me])
   const source = dataSourceFor(view, API_MODE, role)
   const Screen = (source === 'api' ? API_SCREENS[view] : view === 'tablero' ? undefined : SCREENS[view]) ?? Dashboard
@@ -96,6 +102,49 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   useEffect(() => {
     if (!session.me) setStaffPanelUser(null)
   }, [session.me])
+
+  // First sign-in (per person and role): show the guided tour once the dashboard is on screen.
+  const tourPerson = API_MODE ? session.me?.id : 'local'
+  const tourReady = !!tourPerson && (!allowedRoles || allowedRoles.includes(role))
+  useEffect(() => {
+    if (guide || !tourReady || !tourPerson || !shouldOfferTour(safeStorage(), tourPerson, role)) return
+    const timer = window.setTimeout(() => {
+      tourTrigger.current = null
+      setGuide('main')
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [guide, tourReady, tourPerson, role])
+
+  // First visit to a section (after the main tour): its short guide, once its parts have loaded on screen.
+  useEffect(() => {
+    const steps = SECTION_TOURS[view]
+    if (guide || !steps || !tourReady || !tourPerson) return
+    const storage = safeStorage()
+    if (shouldOfferTour(storage, tourPerson, role) || !shouldOfferTour(storage, tourPerson, role, view)) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const onScreen = steps.filter((item) => item.target && document.querySelector(item.target)).length
+      if (onScreen >= Math.min(2, steps.length)) {
+        window.clearInterval(timer)
+        tourTrigger.current = null
+        setGuide(view)
+      } else if (++tries > 15) window.clearInterval(timer)
+    }, 400)
+    return () => window.clearInterval(timer)
+  }, [view, guide, tourReady, tourPerson, role])
+
+  /** «Ver la guía» opens the guide of the section on screen, or the main tour where a section has none. */
+  const openTour = (trigger: HTMLButtonElement) => {
+    tourTrigger.current = trigger
+    setGuide(SECTION_TOURS[view] ? view : 'main')
+  }
+  const closeTour = () => {
+    if (tourPerson && guide) rememberTourSeen(safeStorage(), tourPerson, role, guide)
+    setGuide(null)
+    const trigger = tourTrigger.current
+    const focusTarget = trigger?.isConnected && trigger.getClientRects().length ? trigger : mainContent.current
+    focusTarget?.focus({ preventScroll: true })
+  }
 
   // The address decides whether the standalone application page is open (Back and Forward included).
   const [publicAccess, setPublicAccess] = useState(() => readPublicAccess(window.location.search))
@@ -140,8 +189,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       <aside className="bg-navy md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:py-6">
         <div className="flex items-center justify-between px-2 py-3 md:block md:px-3 md:py-0">
           <Logo />
-          <nav aria-label={en ? 'Help' : 'Ayuda'} lang={appearance.language} className="md:hidden">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" lang={appearance.language} className="flex items-center gap-1 md:hidden">
             <UserManualLink className="text-white hover:bg-white/10" />
+            <TourButton english={en} compact onClick={openTour} className="rounded-lg p-2 text-white hover:bg-white/10" />
           </nav>
         </div>
         <p className="mt-8 hidden px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
@@ -154,6 +204,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                 key={v}
                 type="button"
                 onClick={() => navigate(v)}
+                data-tour={`nav-${v}`}
                 aria-current={active ? 'page' : undefined}
                 className={`flex shrink-0 cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 ${
                   active ? 'bg-white/12 text-white ring-1 ring-inset ring-gold/70' : 'text-[#e9e5ff] hover:bg-white/6 hover:text-white'
@@ -169,8 +220,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
           <br />
           {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
-          <nav aria-label={en ? 'Help' : 'Ayuda'} className="mt-2">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" className="mt-2 grid justify-items-start gap-1">
             <UserManualLink look="quiet" className="text-[#8fb0c6] hover:text-white" />
+            <TourButton english={en} onClick={openTour} className="text-[#8fb0c6] hover:text-white" />
           </nav>
         </footer>
       </aside>
@@ -178,7 +230,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 border-b border-line bg-white/90 px-4 py-2 backdrop-blur md:px-8">
           <details className="group" id="header-controls" lang={appearance.language}>
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
+            <summary data-tour="settings" className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action-primary [&::-webkit-details-marker]:hidden">
               <span className="shrink-0 whitespace-nowrap"><SyntheticBadge label={en ? "DEMO · Synthetic data" : "DEMO · Datos sintéticos"} /></span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={roles[role]}>{roles[role]}</span>
               <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-action-quiet px-2.5 py-2 text-xs font-semibold text-action-quiet-text">
@@ -230,7 +282,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             </div>
           </details>
         </header>
-        <main key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
+        <main ref={mainContent} tabIndex={-1} key={`${session.me?.id ?? 'local'}-${role}-${view}`} className="motion-safe:animate-[view-enter_180ms_ease-out] mx-auto max-w-[1400px] px-5 pt-8 pb-24 md:px-8 md:pb-8">
           {API_MODE && source === 'local' && !HONEST_WITHOUT_SERVER.includes(view) && (
             <p lang={appearance.language} className="mb-5 flex items-center gap-2 rounded-xl border border-dashed border-line bg-white px-4 py-2.5 text-xs text-muted">
               <CloudOff className="size-3.5 shrink-0" aria-hidden />
@@ -247,6 +299,13 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           )}
         </main>
       </div>
+
+      {guide && (
+        <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}
+          steps={guide === 'main'
+            ? tourSteps(role, menuFor(role, API_MODE), { es: ROLES[role], en: EN_ROLES[role] }, (v) => ({ es: VIEWS[v].label, en: EN_MENU[v] }))
+            : SECTION_TOURS[guide] ?? []} />
+      )}
 
       {API_MODE && session.me?.person_id === null && staffPanelUser === session.me.id && (
         <StaffAccessPanel key={session.me.id} me={session.me} onClose={() => setStaffPanelUser(null)} />
@@ -267,5 +326,25 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         {toastMsg}
       </div>
     </div>
+  )
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+/** Opens the guided tour again, for whoever skipped it or wants a reminder. */
+function TourButton({ english, onClick, className, compact = false }: { english: boolean; onClick: (trigger: HTMLButtonElement) => void; className: string; compact?: boolean }) {
+  const label = english ? 'Guided tour' : 'Ver la guía'
+  return (
+    <button type="button" onClick={event => onClick(event.currentTarget)} aria-label={compact ? label : undefined} title={compact ? label : undefined}
+      className={`inline-flex items-center gap-1.5 rounded text-xs hover:underline ${className}`}>
+      <Compass className={compact ? 'size-4' : 'size-3.5'} aria-hidden />
+      {!compact && label}
+    </button>
   )
 }
