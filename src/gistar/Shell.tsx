@@ -193,8 +193,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
     return () => window.removeEventListener('popstate', follow)
   }, [])
 
-  // A coder who never applied (for example, enrolled directly) has no application to show: no empty «Mi candidatura».
-  const menu = menuFor(role, API_MODE).filter((v) => !(v === 'candidatura' && role === 'coder' && session.me && !session.me.application_ids.length))
+  const menu = menuFor(role, API_MODE)
 
   if (API_MODE && session.loading) return <p className="p-10 text-sm text-muted">{en ? 'Connecting…' : 'Conectando…'}</p>
   // KAN-42: the application form is its own page, signed in or not; it is never drawn inside the dashboard.

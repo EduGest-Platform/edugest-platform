@@ -61,9 +61,9 @@ describe('applicant selection outcome', () => {
     expect(html).not.toContain('Admitida')
   })
 
-  it('keeps the view available to coders in API mode after enrollment', () => {
-    expect(menuFor('coder', true)).toContain('candidatura')
-    expect(canOpen('coder', 'candidatura', true)).toBe(true)
+  it('does not offer «Mi candidatura» to coders, with or without the server', () => {
+    expect(menuFor('coder', true)).not.toContain('candidatura')
+    expect(canOpen('coder', 'candidatura', true)).toBe(false)
     expect(canOpen('coder', 'candidatura')).toBe(false)
   })
 })
