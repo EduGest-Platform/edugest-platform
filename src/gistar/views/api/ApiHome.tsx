@@ -10,6 +10,9 @@ import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
 import { TeacherSupport } from './TeacherSupport'
+import { AdminDashboard, SelectionDashboard, TeacherDashboard } from './RoleDashboards'
+import { useAcademicCohorts } from './ApiCohorts'
+import { pickCohort } from '../../teacherSupport'
 
 type Bilingual = readonly [spanish: string, english: string]
 
@@ -50,7 +53,22 @@ export function ApiHome() {
   const { me } = useApiSession()
   if (role === 'coordinacion') return <ApiCoordinationDashboard />
   if (!me) return <p role="status">Cargando tu sesión…</p>
-  return <PersonalHome me={me} role={role} onOpen={navigate} extra={role === 'docente' ? <TeacherSupport /> : null} />
+  const dashboard = role === 'admin' ? <AdminDashboard /> : role === 'seleccion' ? <SelectionDashboard /> : role === 'docente' ? <TeacherHome /> : null
+  return <PersonalHome me={me} role={role} onOpen={navigate} extra={dashboard} />
+}
+
+/** The teacher's figures follow the cohort chosen in «Apoyo de IA para tu cohorte». */
+function TeacherHome() {
+  const { cohorts } = useAcademicCohorts()
+  const { teacherCohort } = useGistar()
+  const cohort = pickCohort(cohorts, teacherCohort)
+  // The cohort selector lives in «Apoyo de IA para tu cohorte», so it comes first and the figures follow it.
+  return (
+    <div className="grid gap-5">
+      <TeacherSupport />
+      <TeacherDashboard cohortId={cohort?.id ?? null} cohortName={cohort?.nombre} />
+    </div>
+  )
 }
 
 /**

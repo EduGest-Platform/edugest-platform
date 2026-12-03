@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { activityByDay, adminFigures, daysUntil, selectionFigures, teacherFigures } from '../dashboards'
+
+const today = new Date(2026, 11, 3)
+
+const call = (over: Record<string, unknown>) => ({
+  id: 'C1', nombre: 'IA', estado: 'abierta', closes_on: '2026-12-15', published: true, requirements: 3, selectors: 2,
+  cohorts: [{ id: 'COH-1' }], ...over,
+}) as never
+
+describe('admin dashboard', () => {
+  it('counts programmes, open intakes, cohorts and active staff, and lists only real gaps', () => {
+    const f = adminFigures(
+      { programs: [{ id: 'P1' }, { id: 'P2' }] as never, calls: [call({}), call({ id: 'C2', nombre: 'Data', estado: 'cerrada', published: false, requirements: 0, selectors: 0, cohorts: [{ id: 'COH-1' }, { id: 'COH-2' }] })] },
+      [{ is_active: true }, { is_active: false }, { is_active: true }], 2, [], today)
+    expect([f.programs, f.openCalls, f.cohorts, f.activeStaff]).toEqual([2, 1, 2, 2])
+    expect(f.attention.map((a) => a.id)).toEqual(['unpublished-C2', 'requirements-C2', 'selectors-C2', 'closing-C1', 'access-requests'])
+    expect(f.attention.find((a) => a.id === 'closing-C1')?.text[0]).toBe('«IA» cierra en 12 días.')
+  })
+
+  it('counts audit actions per day for the last week, oldest first', () => {
+    const bars = activityByDay([{ at: '2026-12-03T09:00:00Z' }, { at: '2026-12-03T10:00:00Z' }, { at: '2026-11-27T10:00:00Z' }, { at: '2026-11-20T10:00:00Z' }], today)
+    expect(bars).toHaveLength(7)
+    expect(bars.map((b) => b.value)).toEqual([1, 0, 0, 0, 0, 0, 2])
+  })
+})
+
+describe('selection dashboard', () => {
+  const card = (column: string, over: Record<string, unknown> = {}) => ({ application_id: column, column, name: 'X', next_action_due: null, votes: [], quorum: 2, ...over }) as never
+  it('counts stages, adds up places and flags overdue actions and half-finished votes', () => {
+    const f = selectionFigures(
+      [card('aspirantes'), card('entrevistados', { next_action_due: '2026-12-01' }), card('entrevistados', { votes: [{ decision: 'admitir' }] }), card('tal_vez', { next_action_due: '2026-12-03' })],
+      [{ plazas: 25, occupied: 10, free_places: 15, waiting: 3, in_selection: 4 }, { plazas: 25, occupied: 5, free_places: 20, waiting: 1, in_selection: 2 }],
+      today)
+    expect([f.total, f.interviewing, f.undecided, f.waiting]).toEqual([4, 2, 3, 4])
+    expect(f.places).toEqual({ total: 50, occupied: 15, free: 35 })
+    expect(f.attention.map((a) => a.id)).toEqual(['overdue', 'today', 'votes'])
+    expect(f.byColumn.find((b) => b.id === 'entrevistados')?.value).toBe(2)
+  })
+  it('leaves places out when no intake overview could be read', () => {
+    expect(selectionFigures([], [], today).places).toBeNull()
+  })
+})
+
+describe('teacher dashboard', () => {
+  it('turns the cohort overview into attendance %, work to mark and competency levels', () => {
+    const f = teacherFigures({
+      attendance: { totals: { attendance_rate: 0.876, enrollments: 12, suppressed: false } },
+      submissions: { assignments: [{ counts: { on_time: 5, late: 2, reviewed: 4, overdue: 1, pending: 4 } }, { counts: null }] },
+      competencies: { suppressed: false, distribution: [{ codigo: 'C1', nombre: 'Python', counts: { level_1: 2, level_2: 5, level_3: 3, not_assessed: 2 } }] },
+    } as never)
+    expect(f).toMatchObject({ attendanceRate: 88, enrollments: 12, toReview: 3, overdue: 1 })
+    expect(f?.competencies[0].levels).toEqual([2, 5, 3])
+  })
+  it('hides figures the server suppresses for small groups', () => {
+    const f = teacherFigures({
+      attendance: { totals: { attendance_rate: 0.9, enrollments: 3, suppressed: true } },
+      submissions: { assignments: [] }, competencies: { suppressed: true, distribution: [] },
+    } as never)
+    expect(f).toMatchObject({ attendanceRate: null, enrollments: null, toReview: null, competencies: [] })
+  })
+  it('counts days to a date', () => { expect(daysUntil('2026-12-15', today)).toBe(12) })
+})
