@@ -55,7 +55,7 @@ check('El otro navegador ve la nueva candidatura', after === before + 1 && (awai
 
 // 5 · A abre la ficha y registra un contacto CRM
 await A.ev(`[...document.querySelectorAll('main tbody tr')].find(r => r.innerText.includes(${JSON.stringify(code)})).querySelector('button').click()`)
-await A.waitText('Historial CRM')
+await A.waitText('Historial LMS')
 await A.set('[aria-label="Resumen del evento"]', 'Llamada E2E: confirma asistencia a la jornada informativa')
 await A.click('Registrar en el historial', "document.querySelector('[role=dialog]')")
 check('Evento CRM registrado con autor', await A.waitText('Llamada E2E: confirma asistencia a la jornada informativa')

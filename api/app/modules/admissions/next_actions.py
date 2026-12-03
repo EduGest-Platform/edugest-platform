@@ -40,7 +40,7 @@ def rejection_reason(db: DB, call: Call, requested: NextActionCreate) -> str | N
     if requested.due_on < today():
         return "El plazo de la próxima acción no puede ser anterior a hoy"
     if requested.owner_user_id not in {user.id for user in eligible_owners(db, call)}:
-        return "La persona responsable no tiene permiso CRM en esta convocatoria"
+        return "La persona responsable no tiene permiso LMS en esta convocatoria"
     return None
 
 

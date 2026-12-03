@@ -1191,7 +1191,7 @@
         "type": "object"
       },
       "ApplicationSelfView": {
-        "description": "What an aspirant sees about their own application: no internal notes or CRM history.",
+        "description": "What an aspirant sees about their own application: no internal notes or LMS history.",
         "properties": {
           "call_id": {
             "title": "Call Id",
@@ -1249,7 +1249,7 @@
         "type": "object"
       },
       "ApplicationStatusOut": {
-        "description": "Read-only status of one application for the applicant: no internal notes, scores, CRM or staff names.",
+        "description": "Read-only status of one application for the applicant: no internal notes, scores, LMS history or staff names.",
         "properties": {
           "actualizada_at": {
             "format": "date-time",
@@ -6892,7 +6892,7 @@
             "type": "string"
           },
           "owner_user_id": {
-            "description": "Personal con permiso CRM en la convocatoria (ver crm-owners).",
+            "description": "Personal con permiso LMS en la convocatoria (ver crm-owners).",
             "format": "uuid",
             "title": "Owner User Id",
             "type": "string"
@@ -10285,7 +10285,7 @@
         "type": "object"
       },
       "SilenceEvidence": {
-        "description": "Why an application is (or is not) pending a silence review. Computed from CRM contacts, never stored as a state.",
+        "description": "Why an application is (or is not) pending a silence review. Computed from LMS contacts, never stored as a state.",
         "properties": {
           "alert_level": {
             "anyOf": [
@@ -12341,7 +12341,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Ficha del expediente con historial CRM",
+        "summary": "Ficha del expediente con historial LMS",
         "tags": [
           "admissions"
         ]
@@ -12669,7 +12669,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Registrar contacto, nota o recordatorio en el CRM",
+        "summary": "Registrar contacto, nota o recordatorio en el LMS",
         "tags": [
           "admissions"
         ]
@@ -20670,7 +20670,7 @@
             "description": "Successful Response"
           },
           "403": {
-            "description": "Sin permiso CRM sobre el ámbito"
+            "description": "Sin permiso LMS sobre el ámbito"
           },
           "422": {
             "content": {
@@ -20688,7 +20688,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Última próxima acción de cada candidatura en preselección del ámbito CRM",
+        "summary": "Última próxima acción de cada candidatura en preselección del ámbito LMS",
         "tags": [
           "admissions"
         ]
