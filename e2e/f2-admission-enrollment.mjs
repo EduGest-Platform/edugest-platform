@@ -30,12 +30,15 @@ async function request(path, expected, { method = 'GET', token, body } = {}) {
 }
 
 // KAN-48: a vote needs the voter's 1-5 scores on every criterion of the call, as a person would give them in the dossier.
-async function scoreEveryCriterion(token, applicationPath) {
+async function scoreEveryCriterion(token, applicationPath, roleLabel) {
   const scores = (await request(`${applicationPath}/selection-scores`, 200, { token })).data
-  if (!scores.criteria.length) return
+  if (!Array.isArray(scores.criteria) || scores.criteria.length === 0) {
+    throw new Error('F2 synthetic call requires active selection criteria for the rehearsal')
+  }
   await request(`${applicationPath}/selection-scores`, 200, {
     method: 'PUT', token, body: { scores: scores.criteria.map((criterion) => ({ criterion_id: criterion.id, value: 4 })) },
   })
+  console.log(`PASS · ${roleLabel} scored all active criteria before voting`)
 }
 
 async function login(email) {
@@ -112,14 +115,14 @@ try {
     await request(`${path}/events`, 403, { method: 'POST', token: outsider, body: { tipo: 'nota', resumen: 'Synthetic denied F2 note' } })
     const invited = (await request(`${path}/preselection-decisions`, 201, { method: 'POST', token: recruiter, body: { decision: 'convocada', reason } })).data
     check(invited.from_stage === 'enviada' && invited.to_stage === 'convocada', 'Human preselection invitation persisted')
-    await scoreEveryCriterion(selector, path)
+    await scoreEveryCriterion(selector, path, 'Selection')
     const first = (await request(`${path}/selection-decisions`, 202, { method: 'POST', token: selector, body: vote })).data
     check(first.state === 'pending' && first.quorum === 2 && first.votes.length === 1, 'One human approval remains pending')
     const pending = (await request(`${path}/selection-decisions`, 200, { token: selector })).data
     check(pending.items.length === 0 && pending.pending_votes.length === 1, 'No applied admission before quorum')
     const repeated = (await request(`${path}/selection-decisions`, 409, { method: 'POST', token: selector, body: vote })).data
     check(repeated.code === 'already_approved', 'Same person cannot satisfy the quorum twice')
-    await scoreEveryCriterion(coordinator, path)
+    await scoreEveryCriterion(coordinator, path, 'Coordination')
     const applied = (await request(`${path}/selection-decisions`, 201, { method: 'POST', token: coordinator, body: vote })).data
     check(applied.decision === 'admitida' && applied.cohort_id === cohort && !applied.enrollment_id,
       'Second distinct person admits; no enrollment until the place is accepted')
@@ -129,6 +132,11 @@ try {
 
   // KAN-49: the admission takes the place; selection records the accepted place, which creates the enrollment once.
   const dossierBeforeAcceptance = (await request(path, 200, { token: selector })).data
+  if (submitted.status === 201) {
+    if (dossierBeforeAcceptance.plaza !== 'pendiente_aceptacion') {
+      throw new Error('New F2 admission must have a reserved place pending acceptance')
+    }
+  }
   if (dossierBeforeAcceptance.plaza === 'pendiente_aceptacion') {
     const accepted = (await request(`${path}/place-acceptance`, 201, { method: 'POST', token: selector })).data
     check(!!accepted.enrollment_id && accepted.cohort_id === cohort, 'Selection records the accepted place and the enrollment is created')
