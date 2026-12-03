@@ -63,7 +63,7 @@ export async function openDemoSession(token: string, userId: string): Promise<Sc
     if (!response.ok) return detailText(body) ?? 'No se pudo cambiar de cuenta.'
     return body as Schemas['LoginOut']
   } catch {
-    return 'No se puede conectar con la API.'
+    return 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'
   }
 }
 

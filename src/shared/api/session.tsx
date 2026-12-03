@@ -103,7 +103,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       return null
     } catch {
       setApiDown(true)
-      return 'No se puede conectar con la API'
+      return 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'
     }
   }, [])
 

@@ -442,37 +442,37 @@ export function ApiAttendance() {
       />
       {/* Same layout as the other cohort screens: the cohort choice sits in its own card above the content. */}
       <div className="grid gap-4">
-      <Card action={<Button variant="ghost" onClick={() => navigate("calendario")}>{t("Abrir calendario", "Open calendar")}</Button>}>
-      {loading && <Notice live="polite">{t("Cargando cohortes…", "Loading cohorts…")}</Notice>}
-      {error && (
-        <Notice tone="warning" live="assertive">
-          {error}
-          <Button onClick={retry}>{t("Reintentar", "Retry")}</Button>
-        </Notice>
-      )}
-      {!loading && !error && !cohort && (
-        <Notice>{t("No hay cohortes académicas autorizadas.", "You do not have access to any academic cohorts.")}</Notice>
-      )}
-      {cohort && (
-          <Field label={t("Cohorte", "Cohort")} htmlFor="attendance-cohort">
-            <select
-              id="attendance-cohort"
-              className={inputCls}
-              value={cohort.id}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              {cohorts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-          </Field>
-      )}
-      </Card>
-      {cohort && (
+        <Card action={<Button variant="ghost" onClick={() => navigate("calendario")}>{t("Abrir calendario", "Open calendar")}</Button>}>
+          {loading && <Notice live="polite">{t("Cargando cohortes…", "Loading cohorts…")}</Notice>}
+          {error && (
+            <Notice tone="warning" live="assertive">
+              {error}
+              <Button onClick={retry}>{t("Reintentar", "Retry")}</Button>
+            </Notice>
+          )}
+          {!loading && !error && !cohort && (
+            <Notice>{t("No hay cohortes académicas autorizadas.", "You do not have access to any academic cohorts.")}</Notice>
+          )}
+          {cohort && (
+            <Field label={t("Cohorte", "Cohort")} htmlFor="attendance-cohort">
+              <select
+                id="attendance-cohort"
+                className={inputCls}
+                value={cohort.id}
+                onChange={(e) => setSelected(e.target.value)}
+              >
+                {cohorts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </Card>
+        {cohort && (
           <CohortAttendance key={cohort.id} cohort={cohort} target={attendanceTarget?.cohortId === cohort.id ? attendanceTarget : undefined} />
-      )}
+        )}
       </div>
     </div>
   )
