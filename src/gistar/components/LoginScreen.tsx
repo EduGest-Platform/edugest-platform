@@ -3,24 +3,30 @@ import { LogIn } from 'lucide-react'
 import { useApiSession } from '../../shared/api/session'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
-import { PublicBrand } from './PublicBrand'
-import { AppearanceControls, type AppearancePreferences } from './AppearanceControls'
-import { PublicAccessNavigation } from './PublicAccessNavigation'
-import { goToPublicAccess, readPublicAccess, type PublicAccessLocation } from './publicAccessLocation'
+import type { AppearancePreferences } from './AppearanceControls'
+import { PublicTopBar } from './PublicTopBar'
+import { goToPublicAccess, readPublicAccess, type PublicAccessLocation, type SignInProfile } from './publicAccessLocation'
+import { PublicLanding } from './PublicLanding'
 import { UserManualLink } from './UserManualLink'
 import { LoginAccountField, signInEmail } from './LoginAccountField'
 
 /** Synthetic demo accounts created by `python -m app.seed`. Password: GISTAR_DEMO_PASSWORD (default documented in api/README). */
-const DEMO_ACCOUNTS = [
+const TEAM_ACCOUNTS = [
   ['admin@gistar.example', 'Administración', 'Administration'],
   ['captacion.ia@gistar.example', 'Captación · programa IA', 'Recruitment · AI programme'],
   ['captacion.data@gistar.example', 'Captación · programa Data', 'Recruitment · Data programme'],
   ['seleccion.ia@gistar.example', 'Selección · convocatoria IA 2027A', 'Selection · AI intake 2027A'],
   ['docente@gistar.example', 'Docente · COH-IA y COH-DATA', 'Teacher · COH-IA and COH-DATA'],
   ['coordinacion@gistar.example', 'Coordinación (agregados)', 'Coordination (aggregates)'],
-  ['aspirante-01@example.test', 'Aspirante (persona A-001)', 'Applicant (person A-001)'],
-  ['coder-01@example.test', 'Coder (persona E-001)', 'Learner (person E-001)'],
 ] as const
+const STUDENT_ACCOUNTS = [
+  ['coder-01@example.test', 'Coder (persona E-001)', 'Learner (person E-001)'],
+  ['aspirante-01@example.test', 'Aspirante (persona A-001)', 'Applicant (person A-001)'],
+] as const
+const ACCOUNTS: Record<SignInProfile, readonly (readonly [string, string, string])[]> = {
+  equipo: TEAM_ACCOUNTS,
+  alumnado: STUDENT_ACCOUNTS,
+}
 
 export function LoginScreen({ appearance }: { appearance: AppearancePreferences }) {
   const { language } = appearance
@@ -28,7 +34,8 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
   const { login, apiDown, notice } = useApiSession()
   const [location, setLocation] = useState(() => readPublicAccess(window.location.search))
   const { view: tab } = location
-  const [account, setAccount] = useState<string>(DEMO_ACCOUNTS[1][0])
+  const profile: SignInProfile = location.profile ?? 'equipo'
+  const [account, setAccount] = useState<string>(ACCOUNTS[profile][0][0])
   const [otherEmail, setOtherEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -36,7 +43,12 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
 
   useEffect(() => {
     function restoreAccess() {
-      setLocation(readPublicAccess(window.location.search))
+      const restored = readPublicAccess(window.location.search)
+      setLocation(restored)
+      if (restored.view === 'login') {
+        setAccount(ACCOUNTS[restored.profile ?? 'equipo'][0][0])
+        setError(null)
+      }
     }
     window.addEventListener('popstate', restoreAccess)
     return () => window.removeEventListener('popstate', restoreAccess)
@@ -46,6 +58,10 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
     // The application form is its own page: the shell opens it when the address says so.
     goToPublicAccess(next)
     setLocation(next)
+    if (next.view === 'login') {
+      setAccount(ACCOUNTS[next.profile ?? 'equipo'][0][0])
+      setError(null)
+    }
   }
 
   const submit = async (e: FormEvent) => {
@@ -57,28 +73,9 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
   }
 
   return (
-    <main className="min-h-screen bg-canvas px-4 py-6 sm:py-10">
-      <div className={`mx-auto ${tab === 'catalogo' ? 'max-w-4xl' : 'max-w-xl'}`}>
-        <div className="mb-6 flex flex-wrap items-center gap-2.5">
-          <span className="mr-auto"><PublicBrand language={language} /></span>
-          <div className="ml-auto flex"><AppearanceControls {...appearance} /></div>
-        </div>
-        {tab === 'login' && (
-          <section lang={language} aria-labelledby="public-welcome" className="mb-6 rounded-2xl bg-navy px-6 py-7 text-white sm:px-8">
-            <h1 id="public-welcome" className="text-2xl font-bold tracking-tight sm:text-3xl">{en ? 'Find your next course' : 'Encuentra tu próxima formación'}</h1>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/90">
-              {en ? 'Browse open course listings, compare dates and apply for a place.'
-                : 'Consulta las convocatorias publicadas, compara fechas y solicita plaza en la formación que te interesa.'}
-            </p>
-            <Button
-              variant="ghost"
-              className="mt-5"
-              onClick={() => navigateAccess({ view: 'catalogo' })}
-            >
-              {en ? 'Explore the catalogue' : 'Explorar el catálogo'}
-            </Button>
-          </section>
-        )}
+    <div className="min-h-screen bg-canvas">
+      <PublicTopBar appearance={appearance} view={tab} onNavigate={(view) => navigateAccess({ view })} />
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         {notice && !apiDown && (
           <Notice tone="warning" live="polite">
             {notice}
@@ -87,14 +84,27 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
         {apiDown && <Notice tone="warning" live="assertive">{en
           ? 'Unable to connect to the server. Try again in a few minutes.'
           : 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'}</Notice>}
-        <div className="mb-4">
-          <PublicAccessNavigation language={language} view={tab} onNavigate={(view) => navigateAccess({ view })} />
-        </div>
-        {tab === 'login' ? (
-          <section lang={language}>
-            <Card title={en ? 'Sign in' : 'Iniciar sesión'}>
+        {tab === 'inicio' ? (
+          <section lang={language}><PublicLanding english={en} onNavigate={navigateAccess} /></section>
+        ) : tab === 'login' ? (
+          <section lang={language} aria-labelledby="sign-in-title" className="mx-auto grid max-w-xl gap-4">
+            <h1 id="sign-in-title" className="text-2xl font-bold text-heading">{en ? 'Sign in' : 'Iniciar sesión'}</h1>
+            <div role="group" aria-label={en ? 'Who is signing in' : 'Quién inicia sesión'} className="grid gap-2 sm:grid-cols-2">
+              {([
+                ['equipo', en ? 'Somos F5 team' : 'Equipo de Somos F5', en ? 'Recruitment, selection, teaching and administration' : 'Captación, selección, formación y administración'],
+                ['alumnado', en ? 'Students and applicants' : 'Estudiantes y aspirantes', en ? 'Your progress, submissions and application' : 'Tu progreso, tus entregas y tu solicitud'],
+              ] as const).map(([id, title, text]) => (
+                <button key={id} type="button" data-login-profile={id} aria-pressed={profile === id}
+                  onClick={() => navigateAccess({ view: 'login', profile: id })}
+                  className={`grid gap-0.5 rounded-xl border p-3 text-left ${profile === id ? 'border-action-primary bg-white ring-1 ring-action-primary' : 'border-line bg-white hover:bg-mist'}`}>
+                  <span className="font-semibold text-heading">{title}</span>
+                  <span className="text-xs text-muted">{text}</span>
+                </button>
+              ))}
+            </div>
+            <Card>
               <form onSubmit={submit} aria-describedby={error ? 'login-error' : undefined} className="grid gap-4">
-                <LoginAccountField accounts={DEMO_ACCOUNTS} english={en} choice={account} typed={otherEmail}
+                <LoginAccountField accounts={ACCOUNTS[profile]} english={en} choice={account} typed={otherEmail}
                   onChoice={(value) => { setAccount(value); setError(null) }}
                   onTyped={(value) => { setOtherEmail(value); setError(null) }} />
                 <Field label={en ? 'Password' : 'Contraseña'} htmlFor="lg-pass">
@@ -135,7 +145,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
         ) : tab === 'catalogo' ? (
           <PublicCatalog onApply={(course) => navigateAccess({ view: 'inscripcion', callId: course.id })} />
         ) : null}
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }

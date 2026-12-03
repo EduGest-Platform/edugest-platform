@@ -36,14 +36,20 @@ try {
   const closedOffer = (await closedResponse.json()).items[0]
   if (!closedOffer) throw new Error('Seed must include a closed published offer')
   const page = await newBrowser()
+  await page.emulateMotion(390, 844, false)
   await page.goto(web)
   requireCheck('API login entry remains available', await page.waitText('Iniciar sesión'))
   requireCheck('Public welcome introduces the catalogue', await page.waitText('Encuentra tu próxima formación'))
-  for (const label of ['ES', 'EN', 'Modo noche']) {
+  requireCheck('The narrow header shows appearance controls above the menu', await page.ev(`(() => {
+    const controls = document.querySelector('[aria-label="Preferencias de apariencia"]')
+    const menu = document.querySelector('nav[aria-label="Acceso público"]')
+    return !!controls && !!menu && controls.getBoundingClientRect().bottom <= menu.getBoundingClientRect().top
+  })()`))
+  for (const label of ['ES', 'EN', 'Modo noche', 'Inicio', 'Ver formaciones', 'Quiero inscribirme', 'Consultar mi solicitud', 'Iniciar sesión']) {
     await page.tab()
-    requireCheck(`Keyboard reaches the ${label} appearance control`, await page.ev(`(() => {
+    requireCheck(`Keyboard reaches ${label} in visual order`, await page.ev(`(() => {
       const control = document.activeElement;
-      return control?.closest('[aria-label="Preferencias de apariencia"]')
+      return control?.closest('header')
         && (control.getAttribute('aria-label') ?? control.textContent.trim()) === ${JSON.stringify(label)} && control.matches(':focus-visible')
     })()`))
   }
