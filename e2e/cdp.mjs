@@ -175,7 +175,21 @@ export async function newBrowser() {
     },
     rows: () => ev(`document.querySelectorAll('main tbody tr').length`),
     login: async (email) => {
-      if (!await waitFor("!!document.querySelector('#lg-email') && !!document.querySelector('#lg-pass')")) {
+      // The public area opens on its landing page: sign-in is its own view, split into team and students.
+      if (!await waitFor("!!document.querySelector('#lg-email') || !!document.querySelector('nav[aria-label=\"Acceso público\"], nav[aria-label=\"Public access\"]')")) {
+        throw new Error('Public area did not load.')
+      }
+      const profile = email.endsWith('@example.test') ? 'alumnado' : 'equipo'
+      if (!await ev(`!!document.querySelector('[data-login-profile="${profile}"][aria-pressed="true"]')`)) {
+        await ev(`(() => {
+          const url = new URL(location.href)
+          url.searchParams.set('vista', 'acceso')
+          if (${JSON.stringify(profile)} === 'alumnado') url.searchParams.set('perfil', 'alumnado'); else url.searchParams.delete('perfil')
+          history.pushState(null, '', url)
+          dispatchEvent(new PopStateEvent('popstate'))
+        })()`)
+      }
+      if (!await waitFor(`!!document.querySelector('#lg-email option[value="${email}"]') && !!document.querySelector('#lg-pass')`)) {
         throw new Error('Synthetic login form did not load.')
       }
       await page.set('#lg-email', email)
