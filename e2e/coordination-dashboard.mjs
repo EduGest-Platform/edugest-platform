@@ -179,6 +179,43 @@ try {
       && document.querySelector('[data-intake-result]')?.textContent.includes('confirmar')
       && !document.querySelector('[data-intake-result]')?.textContent.includes('Candidatura registrada con el código')`))
   requireCheck('The refreshed totals include the committed application exactly once', await waitFor(page, total(52)))
+  // KAN-280 / KAN-75: verify the manual from the signed-in Help landmark, regardless of its position.
+  const manual = await newBrowser()
+  await manual.goto(web.href)
+  await manual.login('coordinacion@gistar.example')
+  requireCheck('Coordination Home is ready before checking the manual', await manual.waitText('Seguimiento de convocatorias'))
+  let manualHref
+  for (const width of [1280, 390]) {
+    await manual.emulateMotion(width, 800, true)
+    const href = await manual.ev('(() => {' +
+      'const links = [...document.querySelectorAll(\'nav[aria-label="Ayuda"] a\')].filter(link => {' +
+      'const rect = link.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 &&' +
+      'getComputedStyle(link).visibility !== "hidden" && rect.right > 0 && rect.left < innerWidth &&' +
+      'rect.bottom > 0 && rect.top < innerHeight; });' +
+      'if (links.length !== 1) return null; const [link] = links; const url = new URL(link.href);' +
+      'return url.origin === location.origin && url.pathname.endsWith("/user-manual.html") &&' +
+      'link.getAttribute("hreflang") === "es" && link.target === "_blank" &&' +
+      'link.relList.contains("noopener") && link.tabIndex === 0 ? link.href : null; })()')
+    requireCheck('One visible, keyboard-reachable Spanish manual link at ' + width + ' px', href &&
+      (!manualHref || href === manualHref))
+    manualHref = href
+  }
+  await manual.goto(manualHref)
+  requireCheck('The manual route serves a Spanish document with a usable index',
+    await waitFor(manual, '(() => {' +
+      'const links = [...document.querySelectorAll(\'nav[aria-label="Índice"] a[href^="#"]\')];' +
+      'return document.documentElement.lang === "es" && document.querySelector("h1")?.textContent.trim() === "Manual de usuario"' +
+      ' && links.length > 1 && links.every(link => !!document.getElementById(link.hash.slice(1))); })()'))
+  requireCheck('The manual fits the mobile viewport', await manual.ev(
+    'document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
+  await manual.ev('document.querySelector(\'nav[aria-label="Índice"] a\').focus()')
+  await manual.tab()
+  requireCheck('Keyboard Tab reaches the next index link', await manual.ev(
+    'document.activeElement?.matches(\'nav[aria-label="Índice"] a[href="#orientacion"]\')'))
+  await manual.enter()
+  requireCheck('Enter follows the index link to the corresponding section',
+    await waitFor(manual, 'location.hash === "#orientacion" && !!document.getElementById("orientacion")'))
+
   requireCheck('No uncaught browser exceptions', errors.length === 0)
 } catch (error) {
   check('Coordination dashboard journey completes', false, error instanceof Error ? error.message : 'Unknown error')
