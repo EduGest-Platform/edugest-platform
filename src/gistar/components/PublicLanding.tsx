@@ -18,8 +18,8 @@ export function PublicLanding({ english, onNavigate }: { english: boolean; onNav
           {t('Encuentra tu próxima formación', 'Find your next course')}
         </h1>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-white/90">
-          {t('Consulta las convocatorias abiertas, solicita plaza y sigue tu solicitud en un solo lugar.',
-            'Browse open intakes, apply for a place and follow your application in one place.')}
+          {t('Consulta las convocatorias abiertas y solicita plaza sin crear cuenta.',
+            'Browse open intakes and apply for a place without creating an account.')}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button variant="ghost" onClick={() => onNavigate({ view: 'catalogo' })}>
@@ -39,8 +39,8 @@ export function PublicLanding({ english, onNavigate }: { english: boolean; onNav
               'See the courses, their dates and places, and apply. You do not need an account.')}
             action={t('Ver formaciones', 'Browse courses')} onClick={() => onNavigate({ view: 'catalogo' })} />
           <PathCard icon={<ClipboardCheck className="size-5" aria-hidden />} title={t('Ya envié mi solicitud', 'I have already applied')}
-            text={t('Consulta en qué punto está con el código y el correo que usaste.',
-              'Check where it stands with the code and the email you used.')}
+            text={t('El enlace con código y correo solo está disponible en la demo local. Si tu solicitud está vinculada a una cuenta, inicia sesión; si no, consulta al equipo de admisión.',
+              'The link using your code and email is only available in the local demo. If your application is linked to an account, sign in; otherwise contact the admissions team.')}
             action={t('Consultar mi solicitud', 'Check my application')} onClick={() => onNavigate({ view: 'estado' })} />
           <PathCard icon={<GraduationCap className="size-5" aria-hidden />} title={t('Soy estudiante', 'I am a student')}
             text={t('Entra para ver tu progreso, tus entregas, tu asistencia y el asistente del curso.',
@@ -59,8 +59,8 @@ export function PublicLanding({ english, onNavigate }: { english: boolean; onNav
           <Step n={1} title={t('Elige una formación', 'Choose a course')}
             text={t('Compara las convocatorias abiertas y sus fechas.', 'Compare the open intakes and their dates.')} />
           <Step n={2} title={t('Envía tu solicitud', 'Send your application')}
-            text={t('Recibes un código para seguir tu solicitud.', 'You get a code to track your application.')} />
-          <Step n={3} title={t('Sigue tu estado', 'Follow its status')}
+            text={t('Recibes un código de referencia para tu solicitud.', 'You receive a reference code for your application.')} />
+          <Step n={3} title={t('El equipo revisa tu solicitud', 'The team reviews your application')}
             text={t('El equipo revisa cada solicitud; la admisión la decide siempre una persona.',
               'The team reviews every application; a person always decides admission.')} />
         </ol>

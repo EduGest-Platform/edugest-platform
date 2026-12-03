@@ -74,6 +74,32 @@ class AutomationCycleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "batch limit"):
             self.evaluate((self.candidate,) * (MAX_CYCLE_TASKS + 1))
 
+    def test_split_at_batch_limit_preserves_the_last_task_and_retry_keys(self):
+        # Caller-defined batches only: this does not assert persistence or scheduling.
+        candidates = tuple(
+            replace(self.candidate, task=replace(self.candidate.task, application_id=f"application-{index:03d}"))
+            for index in range(MAX_CYCLE_TASKS + 1)
+        )
+        with self.assertRaisesRegex(ValueError, "batch limit"):
+            self.evaluate(candidates)
+
+        first_batch, tail = candidates[:MAX_CYCLE_TASKS], candidates[MAX_CYCLE_TASKS:]
+        first = self.evaluate(first_batch)
+        last = self.evaluate(tail)
+        self.assertEqual(len(first), MAX_CYCLE_TASKS)
+        self.assertEqual(len(last), 1)
+        self.assertEqual(last[0].key[1], tail[0].task.application_id)
+
+        full_engine_plan = propose([item.task for item in candidates], self.policy, self.now)
+        planned = {item.key for item in first + last}
+        self.assertEqual(len(planned), MAX_CYCLE_TASKS + 1)
+        self.assertEqual(planned, {item.key for item in full_engine_plan})
+
+        # A caller that replays both batches later must see the same idempotency keys.
+        retry_time = self.now + timedelta(hours=1)
+        replay = self.evaluate(tail, now=retry_time) + self.evaluate(first_batch, now=retry_time)
+        self.assertEqual(planned, {item.key for item in replay})
+
     def test_blank_version_and_naive_time_are_invalid(self):
         with self.assertRaises(ValueError):
             self.evaluate(catalogue=replace(self.catalogue, version=" "))
