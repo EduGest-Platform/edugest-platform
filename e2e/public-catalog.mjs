@@ -40,6 +40,7 @@ try {
   await page.goto(web)
   requireCheck('API login entry remains available', await page.waitText('Iniciar sesión'))
   requireCheck('Public welcome introduces the catalogue', await page.waitText('Encuentra tu próxima formación'))
+  requireCheck('The landing page labels status links as local-demo only', await page.waitText('El enlace con código y correo solo está disponible en la demo local.'))
   requireCheck('The narrow header shows appearance controls above the menu', await page.ev(`(() => {
     const controls = document.querySelector('[aria-label="Preferencias de apariencia"]')
     const menu = document.querySelector('nav[aria-label="Acceso público"]')

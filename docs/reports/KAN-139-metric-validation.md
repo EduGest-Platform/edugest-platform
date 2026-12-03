@@ -29,3 +29,21 @@
 **ES** — Registrar en [KAN-139](https://anasfady87-1789923749606.atlassian.net/browse/KAN-139) la fecha, la persona de la Fundación que valida, las opciones aceptadas y los puntos pendientes. Usar los [escenarios hipotéticos de KAN-205](KAN-205-scenario-results.md) para explicar las diferencias entre medidas. Los resultados sin evidencia suficiente quedan como no medidos. Los resultados medidos por debajo del objetivo se comunican con su valor observado.
 
 **EN** — Record the date, Foundation approver, agreed choices and open points in [KAN-139](https://anasfady87-1789923749606.atlassian.net/browse/KAN-139). Use the [KAN-205 hypothetical scenarios](KAN-205-scenario-results.md) to explain how the measures differ. Report results with insufficient evidence as unmeasured. Report measured results below target at their observed value.
+
+## Acta para completar con la Fundación / Foundation decision record
+
+**Estado / Status: PENDIENTE / PENDING.** Completar solo después de la validación. Cada decisión aceptada debe enlazar su evidencia o el acuerdo en Jira. / Fill in only after validation. Link each accepted decision to its evidence or Jira decision.
+
+| Decisión / Decision | Acuerdo, referencia o motivo de aplazamiento / Decision, reference or reason for deferral |
+| --- | --- |
+| Fecha, persona que valida por la Fundación y enlace al acuerdo / Date, Foundation approver and decision link | — |
+| Indicador principal y fórmula exacta; qué queda como indicador secundario / Primary measure and exact formula; which measure stays secondary | — |
+| Unidad por actividad: candidatura o lote. Si es lote, tamaño y regla de reparto si se acuerda / Unit by activity: application or batch. For batches, size and any agreed allocation rule | — |
+| Versión de catálogo, actividades incluidas y excluidas, convocatorias y periodo / Catalogue version, included and excluded activities, calls and observation window | — |
+| Base manual comparable, fuente y tratamiento del trabajo residual y los fallos / Comparable manual baseline, source, and treatment of residual work and failures | — |
+| Evidencia de finalización admitida, control de duplicados y recuento de candidaturas elegibles / Accepted completion evidence, duplicate handling, and eligible application count | — |
+| Qué queda pendiente, responsable y fecha de revisión / Open points, owner and review date | — |
+
+**ES** — Probad antes una comparación manual/asistida con un caso sintético para confirmar que ambos recorridos terminan con el mismo resultado y que se captura el trabajo humano residual. Ese piloto comprueba el procedimiento; no satisface el mínimo de 100 candidaturas elegibles ni autoriza a comunicar un ahorro. Si no se acuerda una unidad común, presentad candidatura y lote por separado.
+
+**EN** — Pilot one synthetic manual/assisted comparison to confirm both paths reach the same result and that residual staff work is captured. This pilot checks the method; it does not meet the minimum of 100 eligible applications or authorize a savings claim. If no common unit is agreed, report application and batch activities separately.
