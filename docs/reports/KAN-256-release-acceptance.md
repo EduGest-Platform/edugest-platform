@@ -62,6 +62,24 @@ done
 | Ejecución pendiente o ausente / Pending or missing run | Identificar el workflow y conservar el resultado como pendiente o `NOT_RUN`. / Identify the workflow and keep the outcome pending or `NOT_RUN`. |
 | Ejecución fallida o cancelada / Failed or cancelled run | Enlazar la ejecución y registrar el check bloqueante para ese SHA. / Link the run and record the blocking check for that SHA. |
 
+### Disponibilidad de la evidencia hasta la defensa / Evidence availability through the defense
+
+**ES** — En el CI en verde del SHA elegido, comprueba los resúmenes de web, API y restauración sintética. Registra el nombre, ID y caducidad de cada artefacto. Comprueba que el nombre lleva el SHA completo del candidato. La fecha de subida del primero no se deduce de cuándo terminó el workflow. F1 se acredita con su propia ejecución, no con los artefactos de CI.
+
+**EN** — On the selected SHA's successful CI run, check the web, API and synthetic restore summaries. Record each artifact's name, ID and expiration, and verify that the name contains the candidate's full SHA. Do not infer the earliest upload from the workflow's completion time. F1 is documented by its own run, not by CI artifacts.
+
+```sh
+ci_run='<CI run ID for the candidate push on dev>'
+gh api --paginate "repos/{owner}/{repo}/actions/runs/$ci_run/artifacts" \
+  --jq '.artifacts[] | [.name, .id, .expired, .expires_at] | @tsv'
+```
+
+| Comprobación / Check | Acción / Action |
+| --- | --- |
+| Hay un artefacto ausente, caducado o de otro SHA / Artifact missing, expired or for a different SHA | Registra la evidencia como no disponible; no uses artefactos de otro SHA. / Record the evidence as unavailable; do not substitute a different SHA's artifacts. |
+| La primera caducidad cae antes de acabar la defensa, o aún no hay hora confirmada / The earliest expiry precedes the end of the defense, or the time is unconfirmed | Antes de que caduque, conserva solo los resúmenes técnicos permitidos en el espacio del equipo autorizado. Registra enlaces, SHA de origen, ejecución y fecha de copia. Si no está autorizado, anota el bloqueo; no amplíes el acceso. / Before expiry, preserve only approved technical summaries in the authorized team space. Record links, source SHA, run and copy date. If unauthorized, record the blocker without broadening access. |
+| Hay copia o evidencia disponible para todo el periodo / Evidence or approved copy covers the full window | Verifica que el equipo puede abrirla. La disponibilidad no sustituye el ensayo humano ni la validación del entorno. / Verify team access. Availability does not replace the human rehearsal or environment validation. |
+
 **Estado / Status:** revisión técnica completada para esta base. La conformidad con el briefing y la aceptación de producto quedan para revisión de Elizabeth y Yohanna. / Technical reconciliation complete for this baseline. Elizabeth and Yohanna still need to review briefing conformance and product acceptance.
 
 [Alcance y fechas / Scope and dates](KAN-211-scope-freeze-proposal.md) · [Plan de proyecto / Project plan](../../projectplan.md)
