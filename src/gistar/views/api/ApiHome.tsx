@@ -9,6 +9,9 @@ import { useGistar } from '../../store'
 import type { Role, View } from '../../types'
 import { Card, PageTitle } from '../../ui'
 import { ApiCoordinationDashboard } from './ApiCoordinationDashboard'
+import {
+  AdminIndicatorsCard, ApplicantProgressCard, LearnerIndicatorsCard, RecruitmentIndicatorsCard, SelectionIndicatorsCard,
+} from './RoleIndicators'
 import { TeacherSupport } from './TeacherSupport'
 
 type Bilingual = readonly [spanish: string, english: string]
@@ -44,13 +47,26 @@ const PURPOSE: Partial<Record<View, Bilingual>> = {
   documentos: ['Los documentos con los que responde el asistente.', 'The documents the assistant answers from.'],
 }
 
+/** What each role's home asks of the person, above the shortcuts. Coordination has its own home. */
+function indicatorsFor(role: Role): ReactNode {
+  switch (role) {
+    case 'docente': return <TeacherSupport />
+    case 'seleccion': return <SelectionIndicatorsCard />
+    case 'fundacion': return <RecruitmentIndicatorsCard />
+    case 'coder': return <LearnerIndicatorsCard />
+    case 'aspirante': return <ApplicantProgressCard />
+    case 'admin': return <AdminIndicatorsCard />
+    default: return null
+  }
+}
+
 /** The home of the signed-in account in server mode. */
 export function ApiHome() {
   const { role, navigate } = useGistar()
   const { me } = useApiSession()
   if (role === 'coordinacion') return <ApiCoordinationDashboard />
   if (!me) return <p role="status">Cargando tu sesión…</p>
-  return <PersonalHome me={me} role={role} onOpen={navigate} extra={role === 'docente' ? <TeacherSupport /> : null} />
+  return <PersonalHome me={me} role={role} onOpen={navigate} extra={indicatorsFor(role)} />
 }
 
 /**
