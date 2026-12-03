@@ -2,6 +2,12 @@
 # Contexto de build: la raíz del repositorio (ver infra/compose.yaml).
 FROM node:22-alpine AS build
 WORKDIR /app
+# Reintentos y esperas más largas para el registro npm (KAN-221): F1 se detuvo en esta instalación por un tiempo de
+# espera del registro. npm y pnpm leen estas variables; solo afectan a esta etapa de compilación.
+ENV NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000 \
+    NPM_CONFIG_FETCH_TIMEOUT=300000
 # Misma versión de pnpm que .mise.toml y el CI.
 RUN npm install -g pnpm@10.34.3
 COPY package.json pnpm-lock.yaml ./
