@@ -25,9 +25,9 @@ async function waitFor(page, expression) {
 }
 
 async function login(page, email) {
-  requireCheck('The demo sign-in form is ready', await waitFor(page,
-    "!!document.querySelector('#lg-email') && !!document.querySelector('#lg-pass')"))
+  // page.login opens «Iniciar sesión» from the landing page and picks the team or student profile.
   await page.login(email)
+  requireCheck('The demo sign-in form signed in', await waitFor(page, "!document.querySelector('#lg-email')"))
 }
 
 async function applyAttendancePeriod(page, from, to) {

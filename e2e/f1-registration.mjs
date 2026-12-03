@@ -67,6 +67,8 @@ try {
     return demo?.candidaturas?.some((application) => application.nombre_ficticio === ${JSON.stringify(localOnlyName)}) === true
   })()`)
   requireCheck('Local-only application survives reload', seededLocalApplication && retainedLocalApplication)
+  // Sign-in is its own view of the public area (team profile by default).
+  await staff.goto(new URL('?vista=acceso', web).href)
   await checkTabOrder(staff, '#lg-email', '#lg-pass')
   await staff.login('captacion.ia@gistar.example')
   requireCheck('Staff login succeeded', await waitFor(staff, "!!document.querySelector('nav') && !document.querySelector('#lg-email')"))
@@ -219,7 +221,7 @@ try {
 
   // Independent staff session: search must not expose this other-program application.
   const foreign = await newBrowser()
-  await foreign.goto(web)
+  await foreign.goto(new URL('?vista=acceso', web).href)
   requireCheck('Foreign staff sign-in form is ready', await waitFor(foreign,
     "!!document.querySelector('#lg-email option[value=\"captacion.data@gistar.example\"]') && !!document.querySelector('#lg-pass')",
   ))

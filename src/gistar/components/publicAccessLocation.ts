@@ -1,6 +1,9 @@
 import type { PublicAccessView } from './PublicAccessNavigation'
 
-export type PublicAccessLocation = { view: PublicAccessView; callId?: string }
+/** Who is signing in: the Somos F5 team or students and applicants. Each sees only its own demo accounts. */
+export type SignInProfile = 'equipo' | 'alumnado'
+
+export type PublicAccessLocation = { view: PublicAccessView; callId?: string; profile?: SignInProfile }
 
 export function readPublicAccess(search: string): PublicAccessLocation {
   const params = new URLSearchParams(search)
@@ -11,17 +14,21 @@ export function readPublicAccess(search: string): PublicAccessLocation {
       return { view: 'estado' }
     case 'inscripcion':
       return { view: 'inscripcion', callId: params.get('convocatoria') || undefined }
+    case 'acceso':
+      return { view: 'login', profile: params.get('perfil') === 'alumnado' ? 'alumnado' : 'equipo' }
     default:
-      return { view: 'login' }
+      return { view: 'inicio' }
   }
 }
 
-export function publicAccessUrl(currentUrl: string, { view, callId }: PublicAccessLocation): URL {
+export function publicAccessUrl(currentUrl: string, { view, callId, profile }: PublicAccessLocation): URL {
   const url = new URL(currentUrl)
-  if (view === 'login') url.searchParams.delete('vista')
-  else url.searchParams.set('vista', view)
+  if (view === 'inicio') url.searchParams.delete('vista')
+  else url.searchParams.set('vista', view === 'login' ? 'acceso' : view)
   if (view === 'inscripcion' && callId) url.searchParams.set('convocatoria', callId)
   else url.searchParams.delete('convocatoria')
+  if (view === 'login' && profile === 'alumnado') url.searchParams.set('perfil', 'alumnado')
+  else url.searchParams.delete('perfil')
   // The private status key lives in the fragment of the status page only; leaving it drops the key.
   if (view !== 'estado') url.hash = ''
   return url

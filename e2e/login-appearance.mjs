@@ -13,6 +13,42 @@ function requireCheck(label, ok) {
   if (!ok) throw new Error(label)
 }
 
+async function checkAccountAfterHistoryNavigation() {
+  const historyPage = await newBrowser()
+  await historyPage.initScript(`(() => {
+    const fetchOriginal = window.fetch.bind(window)
+    window.submittedEmails = []
+    window.fetch = async (input, init) => {
+      const request = new Request(input, init)
+      if (request.method !== 'POST' || new URL(request.url).pathname !== '/api/v1/auth/login') {
+        return fetchOriginal(request)
+      }
+      window.submittedEmails.push((await request.json()).email)
+      return Response.json({ detail: 'Synthetic sign-in rejected.' }, { status: 401 })
+    }
+  })()`)
+  await historyPage.goto(new URL('?vista=acceso', web).href)
+  requireCheck('Student sign-in can be selected from Team sign-in', await historyPage.waitFor(
+    "document.querySelector('[data-login-profile=equipo]')?.getAttribute('aria-pressed') === 'true'",
+  ) && await historyPage.click('Estudiantes y aspirantes'))
+  for (const [direction, profile, expectedEmail, count] of [
+    ['back', 'equipo', 'admin@gistar.example', 1],
+    ['forward', 'alumnado', 'coder-01@example.test', 2],
+  ]) {
+    await historyPage.ev(`history.${direction}()`)
+    requireCheck(`Browser ${direction} restores the visible profile and its account`, await historyPage.waitFor(`
+      document.querySelector('[data-login-profile=${profile}]')?.getAttribute('aria-pressed') === 'true' &&
+      document.querySelector('#lg-email')?.value === ${JSON.stringify(expectedEmail)}
+    `))
+    requireCheck(`Sign-in after browser ${direction} submits the displayed account`,
+      await historyPage.set('#lg-pass', 'synthetic-password') &&
+      await historyPage.waitFor("document.querySelector('form button[type=submit]')?.disabled === false") &&
+      await historyPage.click('Entrar', 'document.querySelector("form")') &&
+      await historyPage.waitFor(`window.submittedEmails.length === ${count} &&
+        window.submittedEmails.at(-1) === document.querySelector('#lg-email').value`))
+  }
+}
+
 async function checkSignOutDuringDemoSwitch() {
   const demoPage = await newBrowser()
   const targetId = '00000000-0000-4000-8000-000000000357'
@@ -63,7 +99,8 @@ async function checkSignOutDuringDemoSwitch() {
 try {
   await page.emulateMotion(360, 844, false)
   await page.emulateColorScheme('dark')
-  await page.goto(web.href)
+  // Sign-in is its own view of the public area; the bare address opens the landing page.
+  await page.goto(new URL('?vista=acceso', web).href)
   requireCheck('The public login exposes appearance preferences', await page.waitText('Iniciar sesión') &&
     await page.click('EN') && await page.waitText('Demo account') && await page.waitText('Password'))
   requireCheck('Public sign-in starts light even with the OS in dark mode',
@@ -115,6 +152,7 @@ try {
     await page.ev(`document.querySelector('#coordination-call')?.value === ${JSON.stringify(selectedIntake)} &&
       document.documentElement.dataset.theme === 'dark'`))
   await checkSignOutDuringDemoSwitch()
+  await checkAccountAfterHistoryNavigation()
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)
