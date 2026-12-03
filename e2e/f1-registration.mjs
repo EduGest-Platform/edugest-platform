@@ -120,6 +120,42 @@ try {
     `document.querySelectorAll('main tbody tr').length === 1 && document.querySelector('main tbody tr').innerText.includes(${JSON.stringify(email)})`,
   ))
 
+  // KAN-254: at 320 CSS px the accessible trigger is on the card, not the mounted desktop table.
+  const [desktopWidth, desktopHeight] = await staff.ev('[innerWidth, innerHeight]')
+  const mobileDossierButton = 'main ul[aria-label="Expedientes"] li button'
+  await staff.emulateMotion(320, 720, true)
+  try {
+    requireCheck('320 px displays the synthetic dossier card, not the desktop table', await waitFor(staff, `
+      innerWidth === 320 &&
+      [...document.querySelectorAll('main ul[aria-label="Expedientes"] li')]
+        .some(card => card.getClientRects().length && card.innerText.includes(${JSON.stringify(email)})) &&
+      document.querySelector('main tbody tr')?.getClientRects().length === 0
+    `))
+    requireCheck('Application list has no page overflow at 320 px', await staff.ev(
+      'document.documentElement.scrollWidth <= document.documentElement.clientWidth',
+    ))
+    requireCheck('Visible mobile dossier button can receive focus', await staff.ev(`(() => {
+      const button = document.querySelector(${JSON.stringify(mobileDossierButton)})
+      if (!button?.getClientRects().length || button.disabled || button.textContent.trim() !== 'Abrir ficha') return false
+      button.focus()
+      return document.activeElement === button
+    })()`))
+    await staff.enter()
+    requireCheck('Enter opens the correct mobile dossier and moves focus inside', await waitFor(staff, `(() => {
+      const dialog = document.querySelector('[role=dialog]')
+      return dialog?.contains(document.activeElement) && dialog.innerText.includes(${JSON.stringify(email)})
+    })()`))
+    await staff.escape()
+    requireCheck('Escape closes the mobile dossier and restores card focus', await waitFor(staff,
+      `!document.querySelector('[role=dialog]') && document.activeElement?.matches(${JSON.stringify(mobileDossierButton)})`,
+    ))
+  } finally {
+    await staff.emulateMotion(desktopWidth, desktopHeight, false)
+  }
+  requireCheck('Desktop dossier table is visible again', await waitFor(staff,
+    "document.querySelector('main tbody tr')?.getClientRects().length === 1",
+  ))
+
   const dossierButton = "document.querySelector('main tbody tr button')"
   requireCheck('Dossier trigger can receive focus', await staff.ev(`(() => {
     const button = ${dossierButton}
