@@ -4,8 +4,8 @@ import { useLanguage, useTranslation } from './AppearanceControls'
 const LOOKS = {
   /** A button-like link with an underline, for the login screen and the mobile header. */
   standard: 'gap-2 rounded-lg px-3 py-2 text-sm font-medium underline underline-offset-4',
-  /** Quiet text with no underline, for the sidebar footer next to the version notes. */
-  quiet: 'gap-1.5 rounded text-xs hover:underline',
+  /** Underlined text for the sidebar footer next to the version notes. */
+  quiet: 'gap-1.5 rounded py-1 text-xs underline underline-offset-2',
   /** Just the book icon, for the crowded phone bar; the name stays in aria-label. */
   icon: 'rounded-lg p-2',
 }

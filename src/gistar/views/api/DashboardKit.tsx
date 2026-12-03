@@ -90,11 +90,8 @@ export function PlacesBar({ total, occupied, free, english }: { total: number; o
   const share = total ? Math.min(100, Math.round((occupied / total) * 100)) : 0
   return (
     <section data-tour="dash-chart" aria-label={english ? 'Places' : 'Plazas'} className="rounded-2xl border border-line bg-white p-5">
-      <h2 className="text-base font-bold text-heading">{english ? 'Places in your intakes' : 'Plazas de tus convocatorias'}</h2>
+      <h2 className="text-base font-bold text-heading">{english ? 'Places in published intakes' : 'Plazas en convocatorias publicadas'}</h2>
       <p className="mt-0.5 text-xs text-muted">{english ? `${occupied} of ${total} taken · ${free} free` : `${occupied} de ${total} ocupadas · ${free} libres`}</p>
-      <p className="mt-0.5 text-xs text-muted">{english
-        ? 'Covers your published intakes and any intake with applications on your board.'
-        : 'Cuenta tus convocatorias publicadas y las que tienen candidaturas en tu tablero.'}</p>
       <div className="mt-4 h-4 overflow-hidden rounded-full bg-mist" aria-hidden>
         <div className="h-4 rounded-full bg-blue motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${share}%` }} />
       </div>

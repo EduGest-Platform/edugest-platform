@@ -71,13 +71,18 @@ describe('selection dashboard', () => {
     expect(callsInScope(calls, [])).toEqual([])
   })
 
-  it('also reads an intake withdrawn from the public catalogue when it has applications on the board', () => {
-    // C1 is published and in scope; C9 was withdrawn from the catalogue (not in /calls) but the team still sees its cards.
-    const published = [{ id: 'C1', program_id: 'P-IA' }]
-    expect(callsInScope(published, [{ scope_type: 'program', scope_id: 'P-IA' }], ['C9', 'C1', 'C9'])).toEqual(['C1', 'C9'])
-    // If that withdrawn intake cannot be read, nothing is added up.
-    const f = selectionFigures([], [{ plazas: 25, occupied: 10, free_places: 15, waiting: 3, in_selection: 4 }, null], today)
-    expect([f.places, f.waiting, f.unreadIntakes]).toEqual([null, null, 1])
+  it('counts withdrawn applications on the board but limits places and waiting totals to the published catalogue', () => {
+    const published = { id: 'C1', program_id: 'P-IA' }
+    const withdrawn = { id: 'C9', program_id: 'P-IA' }
+    const ids = callsInScope([published], [{ scope_type: 'program', scope_id: published.program_id }])
+    expect(ids).toEqual([published.id])
+    const overviews = new Map([
+      [published.id, { plazas: 25, occupied: 10, free_places: 15, waiting: 3, in_selection: 4 }],
+      [withdrawn.id, { plazas: 10, occupied: 3, free_places: 7, waiting: 1, in_selection: 1 }],
+    ])
+    const withdrawnCard = card('lista_espera', { call_id: withdrawn.id })
+    const f = selectionFigures([withdrawnCard], ids.map((id) => overviews.get(id) ?? null), today)
+    expect(f).toMatchObject({ total: 1, places: { total: 25, occupied: 10, free: 15 }, waiting: 3 })
   })
 })
 

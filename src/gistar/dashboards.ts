@@ -89,16 +89,11 @@ type Overview = Pick<Schemas['SelectionOverview'], 'plazas' | 'occupied' | 'free
 export const BOARD_LIMIT = 500
 type Scope = { scope_type: string; scope_id?: string | null }
 
-/**
- * Intakes a selection person works on: the published ones (public catalogue) that match their role scopes, plus any
- * intake that has cards on their board even if it was withdrawn from the catalogue. An intake withdrawn and without
- * cards cannot be seen from here, so the dashboard labels its places as «published intakes or with applications».
- */
-export function callsInScope(calls: readonly { id: string; program_id: string }[], scopes: readonly Scope[], boardCallIds: readonly string[] = []): string[] {
-  const published = calls.filter((call) => scopes.some((scope) =>
+/** Published catalogue intakes that match the person's selection scopes. */
+export function callsInScope(publishedCalls: readonly { id: string; program_id: string }[], scopes: readonly Scope[]): string[] {
+  return publishedCalls.filter((call) => scopes.some((scope) =>
     scope.scope_type === 'global' || (scope.scope_type === 'program' && scope.scope_id === call.program_id)
     || (scope.scope_type === 'call' && scope.scope_id === call.id))).map((call) => call.id)
-  return [...new Set([...published, ...boardCallIds])]
 }
 
 const COLUMN_NAMES: Record<Column, Words> = {

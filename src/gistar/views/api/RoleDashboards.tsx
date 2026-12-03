@@ -110,9 +110,9 @@ export function SelectionDashboard() {
   const { me } = useApiSession()
   const load = useRead(me ? `selection-${me.id}` : null, async (signal) => {
     const [board, calls] = await Promise.all([must(api.GET('/api/v1/board', { signal })), must(api.GET('/api/v1/calls', { signal }))])
-    // Every intake of the person's selection scope, not only those with a card on the board (the board has a limit).
+    // Places and waiting-list totals are for published intakes. The board may also contain unpublished intakes.
     const scopes = (me?.roles ?? []).filter((role) => role.role === 'seleccion')
-    const ids = callsInScope(calls, scopes, board.cards.map((card) => card.call_id))
+    const ids = callsInScope(calls, scopes)
     const overviews = await Promise.all(ids.map((id) => maybe(api.GET('/api/v1/calls/{call_id}/selection-overview', { params: { path: { call_id: id } }, signal }))))
     return selectionFigures(board.cards, overviews, new Date())
   })
@@ -126,8 +126,9 @@ export function SelectionDashboard() {
         <Figure icon={MessagesSquare} value={f.interviewing} label={english ? 'Interviewed' : 'Entrevistadas'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Hourglass} value={f.undecided} label={english ? 'To decide' : 'Por decidir'} hint={english ? 'Interviewed or «Maybe»' : 'Entrevistadas o «Tal vez»'} onOpen={() => navigate('candidaturas')} />
         <Figure icon={Users} value={f.waiting} label={english ? 'Waiting list' : 'Lista de espera'}
-          hint={f.unreadIntakes ? (english ? `Not available: ${f.unreadIntakes} intake(s) could not be read` : `No disponible: no se pudo leer ${f.unreadIntakes === 1 ? '1 convocatoria' : `${f.unreadIntakes} convocatorias`}`)
-            : (english ? 'Published intakes or with applications' : 'Convocatorias publicadas o con candidaturas')}
+          hint={f.unreadIntakes
+            ? (english ? 'Some published intakes could not be read' : 'No se pudieron leer todas las convocatorias publicadas')
+            : (english ? 'Published intakes only' : 'Solo convocatorias publicadas')}
           onOpen={() => navigate('candidaturas')} />
       </FigureRow>
       <AttentionList items={f.attention} english={english} onOpen={navigate} empty={['Nada pendiente hoy: no hay acciones vencidas ni votos a medias.', 'Nothing due today: no overdue actions or half-finished votes.']} />
@@ -136,10 +137,12 @@ export function SelectionDashboard() {
           content: <BarChart english={english} bars={f.byColumn} title={english ? 'Applications by stage' : 'Candidaturas por etapa'}
             note={(english ? 'Where each application is on the stage board (Applications → Board).' : 'En qué columna del tablero de etapas está cada candidatura (Candidaturas → Tablero).')
               + (f.truncated ? (english ? ` Only the latest ${BOARD_LIMIT} applications.` : ` Solo las ${BOARD_LIMIT} candidaturas más recientes.`) : '')} /> },
-        ...(f.places ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <PlacesBar english={english} {...f.places} /> }]
-          : f.unreadIntakes ? [{ id: 'places', title: english ? 'Places' : 'Plazas', content: <p className="text-sm text-muted">{english
-            ? 'Places are not shown: some intakes could not be read, and a partial sum would look like the total.'
-            : 'No mostramos las plazas: no se pudieron leer todas las convocatorias y una suma parcial parecería el total.'}</p> }] : []),
+        ...(f.places || f.unreadIntakes ? [{
+          id: 'places', title: english ? 'Places in published intakes' : 'Plazas en convocatorias publicadas',
+          content: f.places ? <PlacesBar english={english} {...f.places} /> : <p className="text-sm text-muted">{english
+            ? 'Places are unavailable because some published intakes could not be read.'
+            : 'Las plazas no están disponibles porque no se pudieron leer todas las convocatorias publicadas.'}</p>,
+        }] : []),
       ]} />
     </div>
   )

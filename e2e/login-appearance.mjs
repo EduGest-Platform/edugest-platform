@@ -129,6 +129,39 @@ async function checkGuidedTourFocus() {
     await tour.waitFor(`!document.getElementById('tour-title') && document.activeElement?.matches(${JSON.stringify(trigger)})`))
 }
 
+async function checkSidebarFocus() {
+  await page.emulateMotion(1200, 560, true)
+  await page.tab()
+  requireCheck('The first desktop menu item has room for its focus outline', await page.ev(`(() => {
+    const menu = document.querySelector('aside .sidebar-scroll')
+    const first = menu.firstElementChild
+    menu.scrollTop = 0
+    first.focus()
+    const style = getComputedStyle(first)
+    return first.matches(':focus-visible') && first.getBoundingClientRect().top - menu.getBoundingClientRect().top
+      >= parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+  })()`))
+  requireCheck('The last desktop menu item can scroll into view without moving the manual link', await page.ev(`(() => {
+    const menu = document.querySelector('aside .sidebar-scroll')
+    const manual = document.querySelector('aside footer a[href$="user-manual.html"]')
+    const top = manual.getBoundingClientRect().top
+    menu.scrollTop = menu.scrollHeight
+    return menu.lastElementChild.getBoundingClientRect().bottom <= menu.getBoundingClientRect().bottom
+      && top === manual.getBoundingClientRect().top
+  })()`))
+  for (const [width, height, location] of [[1200, 560, 'footer'], [390, 844, '[data-tour="help"]']]) {
+    await page.emulateMotion(width, height, true)
+    requireCheck(`The ${width}px layout exposes one focusable manual link`, await page.ev(`(() => {
+      const links = [...document.querySelectorAll('aside a[href$="user-manual.html"]')]
+        .filter(link => link.getClientRects().length > 0)
+      const link = links[0]
+      link?.focus()
+      return links.length === 1 && !!link.closest(${JSON.stringify(location)}) &&
+        link.matches(':focus-visible') && document.activeElement === link && link.target === '_blank'
+    })()`))
+  }
+}
+
 try {
   await page.emulateMotion(360, 844, false)
   await page.emulateColorScheme('dark')
@@ -187,6 +220,7 @@ try {
   await checkSignOutDuringDemoSwitch()
   await checkAccountAfterHistoryNavigation()
   await checkGuidedTourFocus()
+  await checkSidebarFocus()
   requireCheck('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Public sign-in appearance', false, error.message)
