@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import {
-  DISAGREEMENT_GAP, disagreements, draftFrom, formatAverage, levelLabel, missing, toWrite, type ApplicationScores, type Draft,
+  DISAGREEMENT_GAP, disagreements, draftFrom, formatAverage, hasUnsavedScores, levelLabel, missing, toWrite, type ApplicationScores, type Draft,
 } from '../../selectionScoring'
 import { Button, Notice, inputCls } from '../../ui'
 
@@ -13,9 +13,11 @@ export type ScoringState = { required: boolean; complete: boolean }
  * Scoring before the vote (KAN-48): each evaluator rates every criterion of the call from 1 to 5, on their own.
  * The team's scores and averages appear only after giving yours, so nobody anchors on someone else's numbers.
  */
-export function SelectionScoringPanel({ applicationId, onState }: {
+export function SelectionScoringPanel({ applicationId, onState, onDirty }: {
   applicationId: string
   onState: (state: ScoringState) => void
+  /** Told whenever the evaluator has scores or comments not saved yet, so closing can warn before losing them. */
+  onDirty?: (dirty: boolean) => void
 }) {
   const [scores, setScores] = useState<ApplicationScores>()
   const [draft, setDraft] = useState<Draft>({})
@@ -28,6 +30,11 @@ export function SelectionScoringPanel({ applicationId, onState }: {
     setDraft(draftFrom(data))
     onState({ required: data.criteria.length > 0, complete: data.complete })
   }
+
+  // A failed save keeps the draft (and the warning); a successful one replaces it with what the server saved.
+  const unsaved = !!scores && hasUnsavedScores(scores, draft)
+  useEffect(() => { onDirty?.(unsaved) }, [unsaved, onDirty])
+  useEffect(() => () => onDirty?.(false), [onDirty])
 
   useEffect(() => {
     const controller = new AbortController()
