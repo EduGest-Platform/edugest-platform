@@ -138,23 +138,6 @@ export function LearnerIndicatorsCard() {
   )
 }
 
-async function loadPendingAccessRequests(signal: AbortSignal) {
-  const { data } = await api.GET('/api/v1/staff/access-requests', { params: { query: { pending_only: true, limit: 1 } }, signal })
-  if (!data) throw new Error('access-requests')
-  return data.total
-}
-
-export function AdminIndicatorsCard() {
-  const t = useTranslation()
-  const { read, retry } = useRead(loadPendingAccessRequests)
-  return (
-    <IndicatorCard title={t('Qué necesita tu atención', 'What needs your attention')} failed={read.status === 'error'} onRetry={retry}
-      actionLabel={t('Abrir personas y accesos', 'Open people and access')} actionView="accesos"
-      note={t('Un permiso con privilegios solo se aplica cuando Administración lo aprueba.', 'A privileged permission is only applied once Administration approves it.')}
-      tiles={[{ label: t('Solicitudes de acceso por aprobar', 'Access requests to approve'), value: figure(read, read.status === 'ready' ? read.data : undefined) }]} />
-  )
-}
-
 /** Free and taken places of one intake, next to the totals coordination already sees. Hidden when the read is not allowed. */
 export function PlacesKpis({ callId }: { callId: string }) {
   const t = useTranslation()
