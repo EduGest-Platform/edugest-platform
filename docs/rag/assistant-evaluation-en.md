@@ -102,6 +102,8 @@ This evaluation measures the assistant. The project's other AI pieces have their
 
 - The model card (ES/EN) is generated with `python -m ml.dropout.model_card --artifacts ml/artifacts/demo`, from the real metrics and hashes of the training run on synthetic data.
 - It is decision support: it abstains when data is missing, its signals are not causes, and a low risk does not prove there is no risk. It never decides about a person.
+- How it reaches the platform: only through a manual import (`api/scripts/import_risk_alerts.py`, KAN-66), with an explicit mapping to enrollments of synthetic people. Each score enters as an alert pending teacher review, without changing the enrollment. There is no automatic connection.
+- Scheduled run: a GitHub Actions workflow (`.github/workflows/synthetic-dropout-scoring.yml`, KAN-65) trains, evaluates and scores on Mondays with a fixed seed and only publishes totals per synthetic cohort. With the same code it always gives the same result: it shows the process can be automated, it does not monitor new data.
 
 **70% automation target (provided by Yohanna, KAN-199, KAN-205).** Documentation: `evals/automation/README.md` and `docs/reports/KAN-205-scenario-results.md`.
 
