@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "api"))
 
 from app.modules.automation.engine import Policy, Task, TaskKind, propose
 from metrics import PRESELECTION_TASK_TYPES, Occurrence, evaluate
+from run_metrics import build_report
 
 
 class RuleTests(unittest.TestCase):
@@ -17,6 +18,45 @@ class RuleTests(unittest.TestCase):
         self.now = datetime(2026, 11, 16, tzinfo=timezone.utc)
         self.policy = Policy("synthetic-call", "v1", timedelta(days=7), enabled=True)
         self.task = Task("synthetic-call", "synthetic-001", "task-1", TaskKind.INTERVIEW, self.now)
+
+    def test_engine_proposals_never_count_as_completed_automation(self):
+        # KAN-121 / KAN-160: use the actual engine actions as runner input.
+        policy = replace(self.policy, reminder_lead=timedelta(hours=1))
+        cases = (
+            (TaskKind.REQUIREMENTS, self.now, ("synthetic-document",), "human_review"),
+            (TaskKind.RESPONSE, self.now - policy.response_grace, (), "human_review"),
+            (TaskKind.INFORMATION_SESSION, self.now + timedelta(minutes=30), (), "simulated_reminder"),
+            (TaskKind.DOCUMENTATION, self.now, (), "simulated_reminder"),
+            (TaskKind.EXERCISES, self.now, (), "simulated_reminder"),
+        )
+        for kind, due_at, missing, action in cases:
+            with self.subTest(kind=kind):
+                task = Task("synthetic-call", "synthetic-case", "synthetic-task", kind, due_at,
+                            missing_requirements=missing)
+                proposal, = propose([task], policy, self.now)
+                self.assertEqual(proposal.action.value, action)
+                identity = {
+                    "application_id": task.application_id, "task_id": task.task_id,
+                    "task_type": kind.value,
+                }
+                occurrence = {**identity, "eligible": True, "automated": True, "evidence_id": "synthetic-proposal"}
+                payload = {
+                    "schema_version": 1, "synthetic_only": True, "scenario_id": "synthetic-proposal-check",
+                    "catalogue": {"version": "synthetic-test-v1", "unit": "per_task_occurrence",
+                                  "approval": "hypothetical_not_approved", "manual_minutes": {kind.value: 10}},
+                    "occurrences": [occurrence],
+                    "evidence": [{**identity, "id": "synthetic-proposal", "kind": proposal.action.value}],
+                }
+                with self.assertRaisesRegex(ValueError, "not completion evidence"):
+                    build_report(payload)
+
+                payload["evidence"] = []
+                occurrence.update(automated=False, evidence_id=None)
+                report = build_report(payload)
+                self.assertEqual(report["metric"]["eligible_task_count"], 1)
+                self.assertEqual(report["metric"]["automated_task_count"], 0)
+                self.assertEqual(report["metric"]["estimated_saved_minutes"], 0)
+                self.assertFalse(report["production_evidence_authenticated"])
 
     def test_disabled_by_default(self):
         self.assertEqual(propose([self.task], Policy("synthetic-call", "v1", timedelta(days=7)), self.now), ())

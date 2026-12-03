@@ -1,16 +1,19 @@
 """KAN-131: base seed integrity and non-destructive CLI reruns on disposable PostgreSQL."""
 
 import sys
+from datetime import timedelta
+from uuid import UUID
 
 from sqlalchemy import func, select
 
 from app import seed as seed_module
 from app.core.db import Base, utcnow
-from app.modules.admissions.models import Application, ApplicationEvent
+from app.modules.admissions.models import MANUAL_ORIGINS, Application, ApplicationEvent
+from app.modules.attendance.models import AttendanceRecord, AttendanceSession
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
-from tests.conftest import CAPT_IA, login, new_application
+from tests.conftest import CAPT_IA, DOCENTE, SEL_IA, login, new_application
 
 
 def identities(db):
@@ -138,6 +141,68 @@ def test_normal_cli_rerun_preserves_later_intake_contacts_and_manual_changes(cli
     assert dossier.status_code == 200
     assert dossier.json()["stage"] == "enviada"
     assert contact.json()["id"] in {event["id"] for event in dossier.json()["events"]}
+
+
+def test_seed_rerun_keeps_manual_origins_withdrawal_and_full_day(client, db, monkeypatch):
+    """KAN-79: exercise the missing examples without changing the shared seed."""
+    monkeypatch.setattr(sys, "argv", ["app.seed"])
+    seed_module.main()
+    selection = login(client, SEL_IA)
+    recruitment = login(client, CAPT_IA)
+    teacher = login(client, DOCENTE)
+    cases = {}
+    for origin in MANUAL_ORIGINS:
+        body = new_application(email=f"seed.kan79.{origin.replace('_', '-')}@example.test")
+        del body["acepta_datos_sinteticos"]
+        body.update(origin_channel=origin, confirma_datos_sinteticos=True)
+        response = client.post("/api/v1/manual-intake/applications", json=body, headers=selection)
+        assert response.status_code == 201, response.text
+        cases[origin] = response.json()["id"]
+
+    withdrawn_id = cases["correo"]
+    withdrawal = client.post(
+        f"/api/v1/applications/{withdrawn_id}/preselection-decisions",
+        json={"decision": "retirada_expresa", "reason": "La persona sintética no continúa."},
+        headers=recruitment,
+    )
+    assert withdrawal.status_code == 201, withdrawal.text
+
+    cohort = db.get(Cohort, "COH-IA")
+    # The IA seed schedules Mondays and Thursdays; use a past Saturday in its window.
+    day = cohort.inicio + timedelta(days=(5 - cohort.inicio.weekday()) % 7)
+    assert day <= cohort.fin and day < utcnow().date()
+    slot = client.post(
+        f"/api/v1/cohorts/{cohort.id}/attendance-sessions",
+        json={"session_date": day.isoformat(), "shift": "completa"}, headers=teacher,
+    )
+    assert slot.status_code == 201, slot.text
+    assert slot.json()["duration_fraction"] == 1
+    slot_id = UUID(slot.json()["id"])
+    enrollment_id = db.scalars(
+        select(Enrollment.id).where(Enrollment.cohort_id == cohort.id, Enrollment.estado == "activa")
+        .order_by(Enrollment.id)
+    ).first()
+    assert enrollment_id is not None
+    record = client.put(
+        f"/api/v1/attendance-sessions/{slot_id}/records/{enrollment_id}",
+        json={"status": "presente", "modality": "presencial"}, headers=teacher,
+    )
+    assert record.status_code == 200, record.text
+    before = identities(db)
+
+    seed_module.main()
+
+    assert identities(db) == before
+    for origin, identifier in cases.items():
+        application = db.get(Application, UUID(identifier))
+        assert application.origin_channel == origin
+        assert application.stage == ("retirada" if identifier == withdrawn_id else "enviada")
+    full_day = db.get(AttendanceSession, slot_id)
+    assert (full_day.session_date, full_day.shift, full_day.duration_fraction) == (day, "completa", 1)
+    saved = db.scalars(select(AttendanceRecord).where(AttendanceRecord.session_id == slot_id)).one()
+    assert (saved.enrollment_id, saved.status, saved.modality, saved.version) == (
+        enrollment_id, "presente", "presencial", 1,
+    )
 
 
 def test_cli_bootstraps_an_empty_test_database_and_a_second_run_reuses_all_ids(db, monkeypatch):

@@ -45,7 +45,7 @@ It is stricter than the search measurement: finding the document is not enough, 
 | Held-out bank | h01, h04, h07, h08 (end in "no source") | h05 | 1 |
 | Conversations | None observed | None observed | 0 |
 
-**Conclusion, limited to this evidence:** with 34 synthetic questions and 10 conversations, most failures are retrieval failures and end in "no source", not in an invented answer. There was one writing error (h05) in the held-out bank. This does not show the assistant is safe in general: it is a small sample, with synthetic data and questions written by the team. The thresholds are not lowered to improve these figures: that would tune them to the held-out bank, which exists precisely to avoid it.
+**Conclusion, limited to this evidence:** with 33 of the 34 planned synthetic questions run and 10 conversations (16 turns), most failures are retrieval failures and end in "no source", not in an invented answer. There was one writing error (h05) in the held-out bank. This does not show the assistant is safe in general: it is a small sample, with synthetic data and questions written by the team. The thresholds are not lowered to improve these figures: that would tune them to the held-out bank, which exists precisely to avoid it.
 
 ## Prompt injection and sensitive data (KAN-266)
 
@@ -105,9 +105,9 @@ This evaluation measures the assistant. The project's other AI pieces have their
 - How it reaches the platform: only through a manual import (`api/scripts/import_risk_alerts.py`, KAN-66), with an explicit mapping to enrollments of synthetic people. Each score enters as an alert pending teacher review, without changing the enrollment. There is no automatic connection.
 - Scheduled run: a GitHub Actions workflow (`.github/workflows/synthetic-dropout-scoring.yml`, KAN-65) trains, evaluates and scores on Mondays with a fixed seed and only publishes totals per synthetic cohort. With the same code it always gives the same result: it shows the process can be automated, it does not monitor new data.
 
-**70% automation target (provided by Yohanna, KAN-199, KAN-205).** Documentation: `evals/automation/README.md` and `docs/reports/KAN-205-scenario-results.md`.
+**70% automation target (provided by Yohanna, KAN-199, KAN-205).** Documentation: [runner method](../../evals/automation/README.md), [KAN-205 results and limits](../reports/KAN-205-scenario-results.md), and [pending validation in KAN-139](../reports/KAN-139-metric-validation.md).
 
-- The metric runner was executed on two **hypothetical** synthetic scenarios: 0% (all manual) and 66.67% (2,000 of 3,000 assumed minutes).
+- The metric runner was executed on two **hypothetical** synthetic scenarios: 0% (all manual) and 66.67% (2,000 of 3,000 assumed minutes). The mixed scenario marks 150 of 200 hypothetical tasks as completed (75%); that percentage counts tasks, not minutes.
 - **The 70% target is not demonstrated**, and neither is zero real saving: it has not been measured with the product.
 - Can be said: "we have the runner and its method; measuring it needs real data and an approved catalogue". Must not be said: "we save 70%", nor present 66.67% as a result.
 
