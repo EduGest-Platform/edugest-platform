@@ -97,6 +97,10 @@
   }
 }
 
+/* Statistics pages slide in from the side they were flipped to. */
+@keyframes stats-from-right { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes stats-from-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+
 @keyframes view-enter {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
