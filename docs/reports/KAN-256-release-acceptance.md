@@ -38,6 +38,18 @@ Para la revisión humana del prefiltro, las excepciones y la decisión, usar el 
 | Guion y ensayo / Checklist and rehearsal | [#310](https://github.com/EduGest-Platform/edugest-platform/pull/310) · Incluido en [#311](https://github.com/EduGest-Platform/edugest-platform/pull/311) / Included in #311 | Ensayo humano pendiente / Presenter rehearsal pending · [Acta / Record](KAN-221-demo-rehearsal.md) |
 | Carga sintética y sus límites / Synthetic seed and its limits | [#312](https://github.com/EduGest-Platform/edugest-platform/pull/312) · Incluido en #311 / Included in #311 | Verificación del seed candidato pendiente / Candidate seed verification pending · [Informe / Report](KAN-79-synthetic-seed-coverage.md) |
 
+### Integración de #425 en dev / #425 integration into dev
+
+**ES** — El paquete [#425](https://github.com/EduGest-Platform/edugest-platform/pull/425) entró en `dev@f73a15b4d5eca37e57062bb507c6fbd31829d624` el 03/12/2026. Para ese push pasaron el [job API de CI](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660056/job/144511465366) (incluida la restauración sintética) y [F1 push a dev](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660038) (incluido el recorrido de entrevista). El resultado de un job no acredita el CI completo: consultar el [workflow CI del mismo push](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660056). Esta referencia no selecciona el candidato.
+
+**EN** — The [#425 bundle](https://github.com/EduGest-Platform/edugest-platform/pull/425) reached `dev@f73a15b4d5eca37e57062bb507c6fbd31829d624` on 3 Dec 2026. The [API CI job](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660056/job/144511465366) passed, including synthetic restore, and [F1](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660038) passed, including the interview journey. A passing job does not establish full CI success; check the [CI workflow for the same push](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47178660056). This entry does not select a candidate.
+
+| Pendiente / Still pending | Dónde registrarlo / Where to record it |
+| --- | --- |
+| SHA final y checks del mismo push / Final SHA and checks from the same push | [KAN-211](KAN-211-scope-freeze-proposal.md) y esta matriz / and this matrix |
+| Ensayo humano en el entorno autorizado / Presenter rehearsal in the authorized environment | [Acta KAN-221](KAN-221-demo-rehearsal.md), con tiempos y resultado por etapa / with timings and stage outcomes |
+| Aceptación de Producto y gate del entorno / Product acceptance and environment gate | [KAN-256](https://anasfady87-1789923749606.atlassian.net/browse/KAN-256) y/and [KAN-73](https://anasfady87-1789923749606.atlassian.net/browse/KAN-73) |
+
 ### Verificar CI y F1 en el SHA candidato / Verify CI and F1 on the candidate SHA
 
 **ES** — Desde el repositorio, consultar las ejecuciones del SHA completo que se quiere aceptar. Usar ejecuciones de integración (`push` a `dev`) para evaluar ese candidato. Registrar el enlace de CI y el de F1 solo cuando ambos tengan el mismo `headSha` y hayan terminado en `success`. Un resultado de una rama hija sirve como evidencia de esa rama.
