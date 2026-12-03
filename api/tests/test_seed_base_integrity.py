@@ -14,6 +14,7 @@ from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
 from tests.conftest import ADMIN, CAPT_IA, DOCENTE, SEL_IA, login, new_application
+from tests.test_selection_decisions import decide, make_application
 
 
 def identities(db):
@@ -25,15 +26,24 @@ def identities(db):
 
 def test_every_open_intake_feeds_a_cohort_so_admission_can_enroll(client, db):
     """An open intake that accepts applications must have a cohort to admit into (never «cohort_not_in_call»)."""
-    for call_id, program_id, *_rest in seed_module.CALLS:
-        if _rest[5] != "abierta":
-            continue
-        cohorts = list(db.scalars(select(Cohort).where(Cohort.call_id == call_id)))
-        assert cohorts and all(cohort.program_id == program_id for cohort in cohorts), call_id
+    for call in db.scalars(select(Call).where(Call.estado == "abierta")):
+        cohorts = list(db.scalars(select(Cohort).where(Cohort.call_id == call.id)))
+        assert cohorts and all(cohort.program_id == call.program_id for cohort in cohorts), call.id
     # One of the new Somos F5 intakes, seen the way selection sees it: its cohort is offered as the destination.
     overview = client.get("/api/v1/calls/CONV-AI4I-2027A/selection-overview", headers=login(client, ADMIN))
     assert overview.status_code == 200, overview.text
     assert [cohort["id"] for cohort in overview.json()["cohorts"]] == ["COH-AI4I-2027A"]
+
+
+def test_new_public_intake_can_admit_into_its_seeded_cohort(client, db):
+    call_id, cohort_id = "CONV-AI4I-2027A", "COH-AI4I-2027A"
+    offer = client.get(f"/api/v1/public/courses/{call_id}")
+    assert offer.status_code == 200 and offer.json()["admission_state"] == "abierta"
+    db.get(Call, call_id).selection_quorum = 1  # Exercise the final decision with one voter in this test.
+    application = make_application(db, call_id=call_id)
+    response = decide(client, login(client, ADMIN), application.id, cohort_id=cohort_id)
+    assert response.status_code == 201, response.text
+    assert response.json()["cohort_id"] == cohort_id
 
 
 def test_seed_catalog_keeps_call_program_and_cohort_bindings(db):
