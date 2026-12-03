@@ -36,30 +36,28 @@ try {
   const closedOffer = (await closedResponse.json()).items[0]
   if (!closedOffer) throw new Error('Seed must include a closed published offer')
   const page = await newBrowser()
+  await page.emulateMotion(390, 844, false)
   await page.goto(web)
   requireCheck('API login entry remains available', await page.waitText('Iniciar sesión'))
   requireCheck('Public welcome introduces the catalogue', await page.waitText('Encuentra tu próxima formación'))
-  // The navigation bar reads left to right: public menu, then language and night mode.
-  for (let step = 0; step < 8 && !(await page.ev(`document.activeElement?.textContent.trim() === 'Iniciar sesión'`)); step++) {
+  requireCheck('The narrow header shows appearance controls above the menu', await page.ev(`(() => {
+    const controls = document.querySelector('[aria-label="Preferencias de apariencia"]')
+    const menu = document.querySelector('nav[aria-label="Acceso público"]')
+    return !!controls && !!menu && controls.getBoundingClientRect().bottom <= menu.getBoundingClientRect().top
+  })()`))
+  for (const label of ['ES', 'EN', 'Modo noche', 'Inicio', 'Ver formaciones', 'Quiero inscribirme', 'Consultar mi solicitud', 'Iniciar sesión']) {
     await page.tab()
-  }
-  for (const label of ['ES', 'EN', 'Modo noche']) {
-    await page.tab()
-    requireCheck(`Keyboard reaches the ${label} appearance control`, await page.ev(`(() => {
+    requireCheck(`Keyboard reaches ${label} in visual order`, await page.ev(`(() => {
       const control = document.activeElement;
-      return control?.closest('[aria-label="Preferencias de apariencia"]')
+      return control?.closest('header')
         && (control.getAttribute('aria-label') ?? control.textContent.trim()) === ${JSON.stringify(label)} && control.matches(':focus-visible')
     })()`))
   }
-  // After the navigation bar comes the landing page's main action.
-  let reachedCatalogue = false
-  for (let step = 0; step < 8 && !reachedCatalogue; step++) {
-    await page.tab()
-    reachedCatalogue = await page.ev(`document.activeElement?.textContent.trim() === 'Explorar el catálogo'`)
-  }
-  requireCheck('Keyboard reaches the catalogue action with a visible focus outline', reachedCatalogue && await page.ev(`(() => {
+  await page.tab()
+  requireCheck('Keyboard reaches the catalogue action with a visible focus outline', await page.ev(`(() => {
     const action = document.activeElement;
-    return action.matches(':focus-visible') && getComputedStyle(action).outlineStyle !== 'none'
+    return action?.textContent.trim() === 'Explorar el catálogo'
+      && action.matches(':focus-visible') && getComputedStyle(action).outlineStyle !== 'none'
   })()`))
   await page.blockUrls(['*/api/v1/public/courses*'])
   requireCheck('Public catalogue entry is available without login', await page.click('Explorar el catálogo'))

@@ -59,7 +59,7 @@ export function PublicLanding({ english, onNavigate }: { english: boolean; onNav
           <Step n={1} title={t('Elige una formación', 'Choose a course')}
             text={t('Compara las convocatorias abiertas y sus fechas.', 'Compare the open intakes and their dates.')} />
           <Step n={2} title={t('Envía tu solicitud', 'Send your application')}
-            text={t('Unos 10 minutos. Recibes un código para seguirla.', 'About 10 minutes. You get a code to follow it.')} />
+            text={t('Recibes un código para seguir tu solicitud.', 'You get a code to track your application.')} />
           <Step n={3} title={t('Sigue tu estado', 'Follow its status')}
             text={t('El equipo revisa cada solicitud; la admisión la decide siempre una persona.',
               'The team reviews every application; a person always decides admission.')} />
