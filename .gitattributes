@@ -149,3 +149,6 @@
 # Shell scripts must keep LF line endings (they run inside Linux containers)
 *.sh text eol=lf
 
+
+# README screenshots are small and must render without Git LFS.
+docs/images/*.webp !filter !diff !merge -text

@@ -4,7 +4,20 @@
 >
 > English: Reference commands only; check environment and credentials; no production migration without approval.
 
-## Estado / Current evidence (19/11/2026, KAN-86)
+## Comprobado el / Checked on 04/12/2026
+
+Windows 10, PowerShell y Git Bash, `dev` `66a3ef50`, datos sintéticos / synthetic data.
+
+| Comando / Command | Resultado / Result |
+|---|---|
+| `docker compose ... up -d --build --wait db api web` | PASS (imágenes con capas en caché / cached layers) |
+| Todos los servicios / all services + `bash infra/smoke-test.sh` | PASS |
+| `alembic upgrade head`, `alembic check`, `app.seed`, ingest, uvicorn `/health` con / with `127.0.0.1` | PASS |
+| Las mismas con / the same with `localhost` | 130 s por conexión en este equipo / per connection on this machine |
+
+El estado de las pruebas completas es el del CI del commit. / For full test results, see the CI run of the commit.
+
+## Histórico / Earlier evidence (19/11/2026, KAN-86)
 
 Verified on Windows 10 Pro (Git Bash and PowerShell), Node 24.18.0, pnpm 10.34.3, Python venv created with `uv`, PostgreSQL 16 + pgvector in the local Docker container. Base `dev` `6a55b66`. Synthetic data only. No password or connection string is written here: they live in the git-ignored `infra/.env` and `api/.env` (templates: `*.env.example`).
 
@@ -58,11 +71,7 @@ uv pip install -p .venv -e ".[dev]"
 
 **Tests (API).** `pytest` migrates `base → head` and empties its database on every run. Point `GISTAR_TEST_DATABASE_URL` at a database **only you** use: two runs on the same test database break each other.
 
-```bash
-set -a; . ./.env; set +a          # bash: load api/.env without printing it
-export GISTAR_ENVIRONMENT=local
-.venv/Scripts/python -m pytest -p no:cacheprovider --basetemp="$PWD/.pytest-tmp"   # pyproject already adds -q; another -q hides the summary
-```
+Los comandos para PowerShell y bash están en la [guía de la API](api/README.md#tests): hay que definir la base de pruebas y la contraseña de prueba solo para esa terminal. / PowerShell and bash commands are in the [API guide](api/README.md#tests): set the test database and the test password for that terminal only.
 
 - Windows with Git Bash: `--basetemp="$PWD/.pytest-tmp"` keeps pytest temporary files under the current `api/` working directory instead of the system temp folder. The complete suite takes more than 10 minutes.
 - Before a PR that adds a migration: `python -m scripts.check_alembic_heads` (run from `api/`). It fails when two branches left more than one Alembic head; CI runs it too. / Antes de un PR con migración, ejecutar esa comprobación desde `api/`: falla si hay más de una cabeza de Alembic; el CI también la ejecuta.

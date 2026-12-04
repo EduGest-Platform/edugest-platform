@@ -1,88 +1,199 @@
 # EduGest API
 
-FastAPI + SQLAlchemy 2 + Alembic sobre **PostgreSQL** (nunca SQLite: las pruebas usan la misma base que producción).
-Datos **exclusivamente sintéticos**. La autorización se comprueba en el servidor por **rol + ámbito**.
+FastAPI + SQLAlchemy 2 + Alembic on **PostgreSQL** (never SQLite: tests use the same database engine as production).
+**Synthetic data only.** Authorisation is checked on the server by **role and scope**.
 
-## Arranque local
+## Run it locally
 
-Pasos completos y límites operativos / Complete setup and operating boundaries: [instalación local / local installation](../docs/deploy/local-installation.md).
+A local installation has its own database and password. It is not connected to the hosted demo.
+
+- **Just want to try the application?** Use the three Docker steps in the [main README](../README.md#run-it-locally).
+- **Want to work on the code, or use your own Gemini key?** Follow the steps below.
+- **Prefer an AI assistant to do it?** Use the [ready-made prompt](#let-an-ai-assistant-set-it-up).
+
+You need Git, Docker Desktop (running), Python 3.12, Node 22 and pnpm 10. Ports 5432, 8000 and 5173 must be free.
+
+### 1. Settings files
+
+From the repository root, copy the templates **only if the files do not exist yet**:
+
+```powershell
+Copy-Item infra/.env.example infra/.env
+Copy-Item api/.env.example api/.env
+```
+
+On macOS or Linux, use `cp` instead of `Copy-Item`.
+
+| File | What to set |
+| --- | --- |
+| `infra/.env` | `GISTAR_DB_PASSWORD` (long, random, letters and digits) and `GISTAR_DEMO_PASSWORD` (your sign-in password) |
+| `api/.env` | The same database password in both database URLs, and the same `GISTAR_DEMO_PASSWORD` |
+
+Keep `127.0.0.1` in the database URLs. With `localhost`, each connection can take minutes on some Windows machines.
+
+### 2. Database
+
+From the repository root:
+
+```bash
+docker compose --env-file infra/.env -f infra/compose.yaml up -d --wait db
+```
+
+### 3. API
+
+PowerShell:
+
+```powershell
+cd api
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.seed
+.\.venv\Scripts\python.exe -m app.modules.knowledge.ingest
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --reload --no-access-log
+```
+
+macOS or Linux:
 
 ```bash
 cd api
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env              # pon la contraseña de infra/.env en GISTAR_DATABASE_URL (ver infra/.env.example)
-# En .env, configura GISTAR_DEMO_PASSWORD con un valor seguro, no vacío y distinto por entorno antes de continuar.
-# In .env, set GISTAR_DEMO_PASSWORD to a strong, non-empty, environment-specific value before continuing.
-alembic upgrade head
-python -m app.seed                # carga ../src/gistar/seed.json (idempotente; --reset para recargar)
-uvicorn app.main:app --host 127.0.0.1 --reload --no-access-log  # http://localhost:8000/docs
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m app.seed
+.venv/bin/python -m app.modules.knowledge.ingest
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --reload --no-access-log
 ```
 
-Web contra la API (desde la raíz): `VITE_GISTAR_API_URL=http://localhost:8000 pnpm dev`.
-Alternativa con contenedores: `docker compose -f infra/compose.yaml up --build` (validado 11/11/2026; requiere `infra/.env`, ver `infra/.env.example`). El contenedor aplica migraciones y seed idempotente al arrancar; los puertos 5432 y 8000 se publican solo en `127.0.0.1`.
+Check [http://localhost:8000/health](http://localhost:8000/health); it answers `{"status":"ok","database":"ok"}`. The interactive documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-## Pruebas
+- `app.seed` can be run again safely. It does not change existing accounts.
+- Without `app.modules.knowledge.ingest`, the assistant has no documents to quote.
+
+### 4. Web app
+
+In a second terminal, from the repository root.
+
+PowerShell:
+
+```powershell
+pnpm install --frozen-lockfile
+$env:VITE_GISTAR_API_URL = 'http://localhost:8000'
+pnpm dev --host localhost --port 5173 --strictPort
+```
+
+macOS or Linux:
 
 ```bash
-# Preparar GISTAR_TEST_DATABASE_URL en el entorno sin imprimir su valor.
-# Prepare the isolated test DB environment variable without printing its value.
-python -m pytest
+pnpm install --frozen-lockfile
+VITE_GISTAR_API_URL=http://localhost:8000 pnpm dev --host localhost --port 5173 --strictPort
 ```
 
-En PowerShell: lee la variable de `api/.env` y expórtala antes de `pytest` (sin imprimirla).
+Open [http://localhost:5173](http://localhost:5173) and sign in with an account from the table below. For other addresses or ports, see the [installation guide](../docs/deploy/local-installation.md).
 
-La base de pruebas se migra de `base` a `head` en cada sesión y se vacía y re-siembra en cada test.
+### Optional: AI-written answers
 
-## Contrato
+Without a key, the assistant searches by keywords and quotes the document text. For semantic search and written answers, add your own key to `api/.env` (never to Git), run the ingest step again and restart the API:
 
-`python scripts/export_openapi.py` → `contracts/openapi.json`; después `pnpm gen:api` en la raíz para regenerar
-`src/shared/api/schema.gen.ts`. `tests/test_contract.py` falla si el contrato versionado no coincide con la API.
+```dotenv
+GISTAR_RAG_EMBED=true
+GISTAR_LLM_ENABLED=true
+GEMINI_API_KEY=your-own-key
+```
 
-## Configuración de despliegue / Deployment configuration
+The Docker setup does not pass these three settings to the API.
 
-**ES:** Sin `GISTAR_ENVIRONMENT`, la API asume `production` y falla si faltan secretos. `GISTAR_ENVIRONMENT=local` es solo para desarrollo en localhost. Antes de exponer la API, configura `staging` o `production`, una `GISTAR_DEMO_PASSWORD` única de al menos 20 caracteres y `GISTAR_DATABASE_URL` para la base de ese entorno. La API rechaza el arranque si se conserva la contraseña demo o la URL de base de datos por defecto. Guarda los valores reales en los secretos del proveedor, nunca en Git.
+## Let an AI assistant set it up
 
-**EN:** Without `GISTAR_ENVIRONMENT`, the API assumes `production` and fails when secrets are missing. `GISTAR_ENVIRONMENT=local` is for localhost development only. Before exposing the API, set `staging` or `production`, a unique `GISTAR_DEMO_PASSWORD` of at least 20 characters, and the environment's `GISTAR_DATABASE_URL`. The API refuses to start with the default demo password or database URL. Keep real values in the provider's secret store, never in Git.
+Open the cloned repository with a coding assistant that can run commands, and paste this prompt:
 
-## Cuentas sintéticas (contraseña: `GISTAR_DEMO_PASSWORD` configurada en `.env`)
+```text
+Set up EduGest on this computer, for local use only.
 
-La plantilla deja `GISTAR_DEMO_PASSWORD` vacía: debes definirla **antes del seed y del arranque**. Una variable vacía no usa el valor por defecto del código; generaría cuentas con contraseña vacía que el login no acepta. No publiques la contraseña ni el archivo `.env`. Si ya cargaste el seed con un valor vacío, cambiar `.env` no actualiza las cuentas existentes: coordina la corrección del seed local sintético antes de continuar.
+1. Read README.md and api/README.md and follow the "Run it locally" steps for my operating system.
+2. First check that Git, Docker (running), Python 3.12, Node 22 and pnpm 10 are available, and that ports
+   5432, 8000 and 5173 are free. If something is missing, tell me and stop. Do not install system software
+   or stop other programs without asking me.
+3. Create infra/.env and api/.env from their templates only if they do not exist. Do not ask me for
+   passwords in the chat: leave GISTAR_DEMO_PASSWORD empty, ask me to type a new one into both files
+   myself, and wait. Generate the database password with a command that writes it into the files without
+   printing it. Keep 127.0.0.1 in the database URLs. Never print, commit or upload these files.
+4. Do not delete existing Docker containers or volumes, and do not touch any remote environment.
+5. Start the database, the API and the web app. Then verify that http://localhost:8000/health answers
+   "ok" and that I can sign in at http://localhost:5173 as admin@gistar.example.
+6. Finish by telling me what is running, how to stop it and anything that failed.
+```
 
-**EN:** The template leaves `GISTAR_DEMO_PASSWORD` empty. Set it **before seeding and startup**; an empty variable overrides the code fallback and creates accounts whose empty password the login rejects. Never publish the password or `.env`. Changing `.env` does not update already seeded accounts; coordinate correction of the local synthetic seed if it was loaded with an empty value.
+## Demo accounts
 
-| Cuenta | Rol · ámbito |
-|---|---|
+All accounts are synthetic and share the password in `GISTAR_DEMO_PASSWORD`.
+
+| Account | Role and scope |
+| --- | --- |
 | `admin@gistar.example` | admin · global |
-| `captacion.ia@gistar.example` | captacion · programa P-IA |
-| `captacion.data@gistar.example` | captacion · programa P-DATA |
-| `seleccion.ia@gistar.example` | seleccion · convocatoria CONV-IA-2027A |
-| `docente@gistar.example` | docente · cohortes COH-IA y COH-DATA (sin acceso a admisión) |
-| `coordinacion@gistar.example` | coordinacion · global (solo agregados) |
-| `aspirante-01@example.test` | persona A-001, sin rol interno |
-| `coder-01@example.test` | persona E-001 matriculada en COH-IA, sin rol interno |
+| `captacion.ia@gistar.example` | captacion · programme P-IA |
+| `captacion.data@gistar.example` | captacion · programme P-DATA |
+| `seleccion.ia@gistar.example` | seleccion · intake CONV-IA-2027A |
+| `seleccion.ofertas@gistar.example` | seleccion · the open intakes of the new courses |
+| `docente@gistar.example` | docente · cohorts COH-IA and COH-DATA; limited admissions actions (preselection, requirement exceptions, withdrawals) for the intakes that feed them, never the admission decision |
+| `coordinacion@gistar.example` | coordinacion · global; aggregated academic figures, preselection, admission decisions and places |
+| `aspirante-01@example.test` | person A-001, no internal role |
+| `coder-01@example.test` | person E-001 enrolled in COH-IA, no internal role |
 
-## Migraciones: orden real de la cadena / Alembic chain order
+Set `GISTAR_DEMO_PASSWORD` **before** the first seed. An empty value creates accounts that cannot sign in, and changing it later does not update them.
 
-**ES.** Los números de fichero no siguen el orden de ejecución. No existe la `0002`, y la `0005` se re-colgó de la `0007` al integrar ramas. El orden real es:
+## Tests
 
-`0001 → 0003 → 0004 → 0006 → 0007 → 0005 → 0008 → 0009 → 0010 → 0011`
+`pytest` migrates its database from `base` to `head` and **empties it**. Use only a database that nobody else uses; the template points to `gistar_test`.
 
-No se renumera: cambiar `revision` en una base ya migrada (staging) rompería `alembic upgrade`. Una migración nueva siempre cuelga del *head* actual (`alembic heads`), sin fijarse en el número más alto. El CI aplica `downgrade base` + `upgrade head` en cada ejecución de tests.
+The tests expect the built-in test password, not the one in your `api/.env`. Set it for that terminal only, as shown below, and close the terminal before starting the API again.
 
-**EN.** File numbers do not follow execution order. There is no `0002`, and `0005` was re-parented onto `0007` when branches were merged. The real order is the chain above. We do not renumber, because changing `revision` on an already migrated database (staging) would break `alembic upgrade`. A new migration always hangs from the current head (`alembic heads`), whatever the highest number is. CI runs `downgrade base` + `upgrade head` on every test run.
+PowerShell, inside `api/`:
 
-## Límite de intentos de inicio de sesión / Login attempt limit
+```powershell
+$env:GISTAR_TEST_DATABASE_URL = (Select-String -Path .env -Pattern '^GISTAR_TEST_DATABASE_URL=(.+)$').Matches[0].Groups[1].Value
+$env:GISTAR_DEMO_PASSWORD = 'gistar-demo-2026'
+.\.venv\Scripts\python.exe -m pytest
+```
 
-**ES.** Tras `GISTAR_LOGIN_MAX_FAILURES` (5) fallos para la misma cuenta en `GISTAR_LOGIN_WINDOW_MINUTES` (15) minutos, `/auth/login` responde `429` con `Retry-After`, aunque la contraseña sea correcta. Por cliente el límite es 4 veces mayor. Un acceso correcto reinicia el contador de la cuenta. Los contadores viven en memoria, con claves SHA-256 sin correo ni IP en claro: vale para una sola instancia. Con varias instancias hay que moverlos a base de datos o a una caché compartida. Detrás de un proxy (Render), `GISTAR_TRUSTED_PROXY_HOPS=1` (en `render*.yaml`) hace que la IP por cliente sea la entrada **más a la derecha** de `X-Forwarded-For`, la que añade el proxy. Las de la izquierda las escribe el cliente y nunca se usan. Con 0 (local) se ignora la cabecera. **Pendiente de verificar en staging**, y de nuevo si cambia la cadena de proxies: enviar `X-Forwarded-For: 1.2.3.4` y confirmar que la entrada de más a la derecha es tu IP pública. Si Render añade más saltos, sube el valor.
+macOS or Linux, inside `api/`:
 
-**EN.** After `GISTAR_LOGIN_MAX_FAILURES` (5) failures for the same account within `GISTAR_LOGIN_WINDOW_MINUTES` (15) minutes, `/auth/login` answers `429` with `Retry-After`, even when the password is correct. The per-client limit is 4 times higher. A successful login clears the account counter. Counters are kept in memory under SHA-256 keys, with no e-mail or IP in clear text, so this only covers a single instance. With several instances they must move to the database or a shared cache. Behind a proxy (Render), `GISTAR_TRUSTED_PROXY_HOPS=1` (in `render*.yaml`) makes the per-client IP the **right-most** `X-Forwarded-For` entry, the one the proxy appends. Entries to its left are client-written and never used. With 0 (local), the header is ignored. **To verify on staging**, and again whenever the proxy chain changes: send `X-Forwarded-For: 1.2.3.4` and confirm the right-most entry is your public IP. If Render adds more hops, raise the value.
+```bash
+export GISTAR_TEST_DATABASE_URL="$(grep '^GISTAR_TEST_DATABASE_URL=' .env | cut -d= -f2-)"
+export GISTAR_DEMO_PASSWORD=gistar-demo-2026
+.venv/bin/python -m pytest
+```
 
-## Estructura
+The complete suite takes more than 10 minutes.
+
+## Contract
+
+Inside `api/`, run `.\.venv\Scripts\python.exe scripts/export_openapi.py` (macOS or Linux: `.venv/bin/python scripts/export_openapi.py`) to write `contracts/openapi.json`; then run `pnpm gen:api` at the root to regenerate `src/shared/api/schema.gen.ts`. `tests/test_contract.py` fails if the versioned contract does not match the API.
+
+## Deployment configuration
+
+Without `GISTAR_ENVIRONMENT`, the API assumes `production` and fails when secrets are missing. `GISTAR_ENVIRONMENT=local` is for localhost development only. Before exposing the API, set `staging` or `production`, a unique `GISTAR_DEMO_PASSWORD` of at least 20 characters, and the environment's `GISTAR_DATABASE_URL`. The API refuses to start with the default demo password or database URL. Keep real values in the provider's secret store, never in Git.
+
+## Migrations
+
+File numbers do not always follow execution order: there is no `0002`, and `0005` was re-parented onto `0007` when branches were merged. Nothing is renumbered, because changing `revision` on an already migrated database would break `alembic upgrade`.
+
+A new migration always hangs from the current head (`alembic heads`), whatever the highest number is. Before a pull request that adds one, run `python -m scripts.check_alembic_heads` inside `api/` with the virtual environment's Python; it fails if there is more than one head, and CI runs it too.
+
+## Login attempt limit
+
+After `GISTAR_LOGIN_MAX_FAILURES` (5) failures for the same account within `GISTAR_LOGIN_WINDOW_MINUTES` (15) minutes, `/auth/login` answers `429` with `Retry-After`, even when the password is correct. The per-client limit is 4 times higher. A successful login clears the account counter.
+
+Counters are kept in memory under SHA-256 keys, with no e-mail or IP in clear text, so this only covers a single instance. With several instances they must move to the database or a shared cache.
+
+Behind a proxy (Render), `GISTAR_TRUSTED_PROXY_HOPS=1` (in `render*.yaml`) makes the per-client IP the **right-most** `X-Forwarded-For` entry, the one the proxy appends. Entries to its left are client-written and never used. With `0` (local), the header is ignored. **To verify on staging**, and again whenever the proxy chain changes: send `X-Forwarded-For: 1.2.3.4` and confirm the right-most entry is your public IP. If Render adds more hops, raise the value.
+
+## Structure
 
 ```
-app/core/      config, db, seguridad (scrypt + token opaco), authz (rol+ámbito), auditoría, deps
-app/modules/   identity · catalog · admissions · learning · audit   (un APIRouter por dominio)
-alembic/       migraciones revisadas (0001 incluye trigger de solo inserción en audit_event)
-tests/         pytest contra PostgreSQL: auth, inscripción, RBAC negativo, CRM, auditoría, contrato
+app/core/      configuration, database, security (scrypt + opaque token), authorisation, audit, dependencies
+app/modules/   one folder per domain: identity, catalog, admissions, preselection, selection, learning,
+               attendance, competencies, submissions, assistant, knowledge, risk, audit and others
+alembic/       reviewed migrations (0001 includes the insert-only trigger on audit_event)
+tests/         pytest against PostgreSQL: authentication, applications, permissions, CRM, audit, contract
 ```

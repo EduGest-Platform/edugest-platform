@@ -1,185 +1,376 @@
 <p align="center">
-  <img src="public/favicon.svg" alt="Logo de EduGest" width="88" height="88">
+  <img src="public/favicon.svg" alt="EduGest logo" width="88" height="88">
 </p>
 
-# EduGest · Plataforma de Gestión Educativa
+<h1 align="center">EduGest · Education Management Platform</h1>
 
-**ES** — EduGest centraliza el recorrido del alumnado, desde el catálogo de cursos y la inscripción hasta la preselección, la admisión, la matrícula y el seguimiento académico. El equipo docente puede consultar asistencia, entregas y competencias. Un asistente documental ofrece respuestas con citas, y el trabajo de aprendizaje automático explora señales de riesgo de abandono para orientar el acompañamiento.
+<p align="center">From the course catalogue to admission, enrolment and academic follow-up, in one place.</p>
 
-EduGest es un **proyecto pedagógico** del Bootcamp de IA y Big Data de 1.250 horas de la Fundación Somos F5 (2026). Usa exclusivamente datos sintéticos. Las decisiones de admisión, exclusión y baja corresponden a personas autorizadas.
+<p align="center">
+  <a href="#try-it">Demo</a> ·
+  <a href="#demo-in-pictures">Screenshots</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#team">Team</a>
+</p>
 
-**EN** — EduGest is an education management platform covering the learner journey from the course catalogue and applications to preselection, admission, enrolment and academic follow-up. Teachers can consult attendance, submissions and competencies. A document assistant provides cited answers, and the machine learning work explores dropout risk indicators to inform learner support.
+EduGest is an **educational project** from Fundación Somos F5's 1,250-hour AI and Big Data Bootcamp (2026). It uses **synthetic data only**. Admission, exclusion and withdrawal decisions are always made by authorised people.
 
-EduGest is an **educational project** from Fundación Somos F5’s 1,250-hour AI and Big Data Bootcamp (2026). It uses synthetic data only. Authorised people make admission, exclusion and withdrawal decisions.
+## Try it
 
-| Área / Area | Tecnologías / Technologies |
-| --- | --- |
-| Web | ![React](https://img.shields.io/badge/React-19-087ea4?style=flat-square) ![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-007b89?style=flat-square) |
-| API | ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-00796b?style=flat-square) ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2-a32128?style=flat-square) ![OpenAPI](https://img.shields.io/badge/OpenAPI-397500?style=flat-square) |
-| Datos / Data | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169e1?style=flat-square) ![pgvector](https://img.shields.io/badge/pgvector-4169e1?style=flat-square) ![Alembic](https://img.shields.io/badge/Alembic-5f6368?style=flat-square) |
-| Pruebas e infraestructura / Testing and infrastructure | ![Vitest](https://img.shields.io/badge/Vitest-557400?style=flat-square) ![pytest](https://img.shields.io/badge/pytest-146d91?style=flat-square) ![Chromium](https://img.shields.io/badge/Chromium-3169bf?style=flat-square) ![Docker Compose](https://img.shields.io/badge/Docker_Compose-1768ba?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2457a6?style=flat-square) |
+| | Hosted demo | On your computer |
+| --- | --- | --- |
+| Where | [edugest-web-staging.onrender.com](https://edugest-web-staging.onrender.com/) | [Run it locally](#run-it-locally) |
+| Sign-in | **On request only:** [ask the team for a demo on LinkedIn](#team) | You choose your own password |
+| What you can see | The public pages without signing in; the rest during your demo | Every role and journey, with your own synthetic data |
 
-## Cómo empezar / Getting started
+> [!IMPORTANT]
+> The hosted demo database is on Render's free plan, which **ends on 19 December 2026**. After that date the hosted demo will stop working. Local installations are not affected.
 
-### Demo local / Local demo
+The hosted demo runs on a free plan, so the first page load can take a while. Your local installation is completely separate from it: it has its own database and password.
 
-**ES** — Con Git, Node 22 y pnpm 10, clona el repositorio y levanta la web en modo demo. Sin `VITE_GISTAR_API_URL`, la demo usa datos sintéticos en el navegador y permite explorar los perfiles con «Ver como».
+## Highlights
 
-**EN** — With Git, Node 22 and pnpm 10, clone the repository and start the demo. Without `VITE_GISTAR_API_URL`, the demo uses synthetic data in the browser and lets you explore roles with “View as”.
+- **Apply without an account:** anyone can browse the open courses and send an application.
+- **Access by role and scope:** the server checks who you are and which programme, intake or cohort you may see.
+- **People decide:** admission, exclusion and withdrawal are never automatic.
+- **An assistant that cites its sources:** it answers from the course documents and says when there is no source.
+- **Audit log:** it records who did what and when, and entries cannot be modified.
+
+## Demo in pictures
+
+Screenshots of a local installation with synthetic data. Click an image to enlarge it, or a title to fold its block.
+
+<details open>
+<summary><h3>Applying for a course</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/02-catalogue.webp"><img src="docs/images/02-catalogue.webp" alt="Public course catalogue" width="100%"></a><br><sub>Public course catalogue</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/04-application-form.webp"><img src="docs/images/04-application-form.webp" alt="Application without creating an account" width="100%"></a><br><sub>Application without creating an account</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/05-sign-in.webp"><img src="docs/images/05-sign-in.webp" alt="Sign-in for staff and learners" width="100%"></a><br><sub>Sign-in for staff and learners</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Admissions and selection</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/06-selection-home.webp"><img src="docs/images/06-selection-home.webp" alt="Selection dashboard" width="100%"></a><br><sub>Selection dashboard</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/07-applications.webp"><img src="docs/images/07-applications.webp" alt="Application list" width="100%"></a><br><sub>Application list</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/08-board-mode.webp"><img src="docs/images/08-board-mode.webp" alt="Board mode, by stage" width="100%"></a><br><sub>Board mode, by stage</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Application record and teamwork</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/09-application-record.webp"><img src="docs/images/09-application-record.webp" alt="Application record, step by step" width="100%"></a><br><sub>Application record, step by step</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/10-program-board.webp"><img src="docs/images/10-program-board.webp" alt="Programme discussion board" width="100%"></a><br><sub>Programme discussion board</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/11-calendar.webp"><img src="docs/images/11-calendar.webp" alt="Cohort calendar" width="100%"></a><br><sub>Cohort calendar</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Teaching</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/12-teacher-home.webp"><img src="docs/images/12-teacher-home.webp" alt="Teacher dashboard" width="100%"></a><br><sub>Teacher dashboard</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/17-attendance.webp"><img src="docs/images/17-attendance.webp" alt="Attendance" width="100%"></a><br><sub>Attendance</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/14-analytics.webp"><img src="docs/images/14-analytics.webp" alt="Group analytics" width="100%"></a><br><sub>Group analytics</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Learning follow-up</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/15-competencies.webp"><img src="docs/images/15-competencies.webp" alt="Competencies" width="100%"></a><br><sub>Competencies</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/16-submissions.webp"><img src="docs/images/16-submissions.webp" alt="Submissions and feedback" width="100%"></a><br><sub>Submissions and feedback</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/22-learner-progress.webp"><img src="docs/images/22-learner-progress.webp" alt="Learner progress" width="100%"></a><br><sub>Learner progress</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Document assistant</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/19-assistant.webp"><img src="docs/images/19-assistant.webp" alt="Cited answers from course documents" width="100%"></a><br><sub>Cited answers from course documents</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/20-assistant-documents.webp"><img src="docs/images/20-assistant-documents.webp" alt="Documents the assistant can use" width="100%"></a><br><sub>Documents the assistant can use</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/21-learner-home.webp"><img src="docs/images/21-learner-home.webp" alt="Learner dashboard" width="100%"></a><br><sub>Learner dashboard</sub></td>
+  </tr>
+</table>
+
+</details>
+
+<details open>
+<summary><h3>Administration</h3></summary>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/images/23-admin-home.webp"><img src="docs/images/23-admin-home.webp" alt="Administration dashboard" width="100%"></a><br><sub>Administration dashboard</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/24-people-and-access.webp"><img src="docs/images/24-people-and-access.webp" alt="People and access" width="100%"></a><br><sub>People and access</sub></td>
+    <td width="33%" valign="top"><a href="docs/images/25-audit.webp"><img src="docs/images/25-audit.webp" alt="Audit log" width="100%"></a><br><sub>Audit log</sub></td>
+  </tr>
+</table>
+
+</details>
+
+## Run it locally
+
+You need Git and Docker Desktop (**running**), with ports 5432, 8000 and 8443 free (and 5000 if you start every service, including MLflow).
+
+**1. Get the code**
 
 ```bash
-git clone --branch dev https://github.com/EduGest-Platform/edugest-platform.git
+git clone https://github.com/EduGest-Platform/edugest-platform.git
 cd edugest-platform
-pnpm install --frozen-lockfile
-pnpm dev --port 5173
 ```
 
-Abre / Open [http://localhost:5173](http://localhost:5173).
+**2. Create your settings file**
 
-### Web, API y PostgreSQL / Web, API and PostgreSQL
+PowerShell:
 
-**ES** — Instala Docker con Compose. En un entorno nuevo, copia `infra/.env.example` a `infra/.env` y configura valores locales para `GISTAR_DB_PASSWORD` y `GISTAR_DEMO_PASSWORD`. El contenedor de la API aplica las migraciones y carga la semilla sintética al arrancar.
+```powershell
+Copy-Item infra/.env.example infra/.env
+```
 
-**EN** — Install Docker with Compose. For a new environment, copy `infra/.env.example` to `infra/.env` and set local values for `GISTAR_DB_PASSWORD` and `GISTAR_DEMO_PASSWORD`. The API container applies migrations and loads the synthetic seed at startup.
+macOS / Linux:
 
 ```bash
-docker compose --env-file infra/.env -f infra/compose.yaml up -d --build --wait db api web
+cp infra/.env.example infra/.env
 ```
 
-- Web / Web app · [http://localhost:8443](http://localhost:8443)
-- API interactiva / Interactive API docs · [http://localhost:8000/docs](http://localhost:8000/docs)
-- Instalación paso a paso en PowerShell y POSIX, cuentas sintéticas y pruebas / Step-by-step PowerShell and POSIX setup, synthetic accounts and testing · [Guía de instalación / Installation guide](docs/deploy/local-installation.md)
+Open `infra/.env` and set:
 
-### Comandos habituales / Common commands
+```dotenv
+GISTAR_DB_PASSWORD=<a-long-random-value-letters-and-digits>
+GISTAR_DEMO_PASSWORD=<a-new-password-you-use-nowhere-else>
+GISTAR_DEMO_CHAIN=true
+```
 
-| Comando / Command | Uso / Purpose |
+Replace the values between `<` and `>`; `infra/.env.example` shows a command to generate a random one. `GISTAR_DEMO_CHAIN=true` adds the teacher activity data used for the end-to-end demo. Never commit `infra/.env`.
+
+**3. Start it**
+
+```bash
+docker compose -f infra/compose.yaml up -d --build --wait db api web
+```
+
+**4. Sign in** at [http://localhost:8443](http://localhost:8443) with `admin@gistar.example` and your `GISTAR_DEMO_PASSWORD`. The other [demo accounts](#demo-accounts) use the same password.
+
+The interactive API documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+To stop it: `docker compose -f infra/compose.yaml down`. Adding `-v` also **erases the local database**.
+
+Without Docker, or if you want an AI assistant to set it up for you, see the [API guide](api/README.md#run-it-locally).
+
+<details>
+<summary><h3>Troubleshooting</h3></summary>
+
+| Symptom | What to do |
 | --- | --- |
-| `pnpm test` / `pnpm build` | Pruebas web y compilación / Web tests and build |
-| `pnpm gen:api` | Regenerar los tipos TypeScript desde OpenAPI / Regenerate TypeScript types from OpenAPI |
-| `pnpm e2e:local` / `pnpm e2e:api` | Recorridos Chromium en modo demo o servidor / Chromium journeys in demo or server mode |
+| `failed to connect to the docker API` | Start Docker Desktop and wait until it is ready. |
+| `Set GISTAR_DEMO_PASSWORD in infra/.env` | Fill in both passwords in `infra/.env`. |
+| A port is already in use | Stop whatever is using 5432, 8000 or 8443. |
+| The API does not start after changing `GISTAR_DB_PASSWORD` | The existing database keeps the first password. Restore it, or erase the local data with `down -v`. |
+| A new `GISTAR_DEMO_PASSWORD` is rejected | Accounts are created once. Erase the local data with `down -v` and start again. |
+| `infra/smoke-test.sh` fails on MLflow | The command above does not start MLflow. Run `docker compose -f infra/compose.yaml up -d --build --wait` (all services). |
 
-Los E2E necesitan la web en ejecución. Consulta las URLs y los datos de prueba en la guía F1. / E2E tests need a running web app. See the F1 guide for URLs and test data. [Guía F1 / F1 guide](docs/incrementos/F1-cimientos.md)
+</details>
 
-## Arquitectura / Architecture
+<details>
+<summary><h3>Demo accounts</h3></summary>
+
+All accounts are synthetic and share the password you set in `GISTAR_DEMO_PASSWORD`. With `GISTAR_DEMO_CHAIN=true` there are also `seleccion.data@gistar.example` and `laura@gistar.example` (two roles), and the teacher gets two more cohorts.
+
+| Account | Role and scope |
+| --- | --- |
+| `admin@gistar.example` | Administration, everything |
+| `captacion.ia@gistar.example` | Recruitment, AI programme |
+| `captacion.data@gistar.example` | Recruitment, Data programme |
+| `seleccion.ia@gistar.example` | Selection, AI intake 2027A |
+| `seleccion.ofertas@gistar.example` | Selection, the new open courses |
+| `docente@gistar.example` | Teacher of the demo cohorts; some preselection and withdrawal actions, never the admission decision |
+| `coordinacion@gistar.example` | Coordination: aggregated figures, preselection and admission decisions |
+| `coder-01@example.test` | Learner |
+| `aspirante-01@example.test` | Applicant |
+
+</details>
+
+## Known limitations
+
+- The interface offers English and Spanish, but some screens and the sample content are still in Spanish only.
+- AI-written answers need your own Gemini API key and a [local installation without Docker](api/README.md#run-it-locally).
+- The connectors panel and the profile change requests are demonstrations: nothing is connected or sent.
+- Email and Zoom are switched off unless you configure them.
+- This is an educational project with synthetic data; it is not meant to hold real personal data.
+
+## About the project
+
+<details>
+<summary><h3>Technology</h3></summary>
+
+| Area | Tools |
+| --- | --- |
+| Web | React 19, Vite 8, TypeScript, Tailwind CSS 4 |
+| API | Python 3.12, FastAPI, SQLAlchemy 2, OpenAPI |
+| Data | PostgreSQL 16, pgvector, Alembic |
+| Testing and infrastructure | Vitest, pytest, Chromium journeys, Docker Compose, GitHub Actions |
+
+</details>
+
+<details>
+<summary><h3>Architecture</h3></summary>
 
 ```mermaid
 flowchart LR
     Web["Web · React + Vite"] -->|HTTP / JSON| API["API · FastAPI"]
     API -->|SQLAlchemy| DB[("PostgreSQL + pgvector")]
-    Alembic["Alembic"] -->|migraciones / migrations| DB
-    Contract["OpenAPI"] -->|tipos generados / generated types| Web
+    Alembic["Alembic"] -->|migrations| DB
+    Contract["OpenAPI"] -->|generated types| Web
 ```
 
-**ES** — La web consume FastAPI mediante un cliente tipado a partir de OpenAPI. En modo servidor, FastAPI comprueba los permisos por rol y ámbito. Las vistas que siguen en modo demo lo indican en pantalla.
-
-**EN** — The web app calls FastAPI through an OpenAPI-typed client. In server mode, FastAPI checks role and scope permissions. Views that still use demo data are labelled in the interface.
-
-[Arquitectura y contratos / Architecture and contracts](docs/02-arquitectura-y-contratos.md) · [Contrato OpenAPI / OpenAPI contract](contracts/openapi.json)
-
-## Cómo funciona EduGest / How EduGest works
-
-### Del catálogo a la matrícula / From catalogue to enrolment
+The web app calls FastAPI through a client typed from the OpenAPI contract. In server mode, FastAPI checks role and scope permissions on every protected request; the catalogue and the application form are public. Views that still use demo data say so on screen.
 
 ```mermaid
 flowchart TD
-    Catalog["Catálogo público<br/>Public catalogue"] --> Apply["Inscripción sin cuenta<br/>Apply without an account"]
-    Apply --> Preselection["Preselección y revisión de requisitos<br/>Preselection and requirements review"]
-    Preselection -->|Invitación / Invitation| Selection["Evaluación y deliberación<br/>Assessment and deliberation"]
-    Selection --> Decision{"Decisión humana<br/>Human decision"}
-    Decision -->|Admitida / Admitted| Enrolment["Matrícula en una cohorte<br/>Cohort enrolment"]
-    Decision -->|En espera / Waitlisted| Waitlist["Lista de espera<br/>Waiting list"]
-    Decision -->|No admitida / Not admitted| Outcome["Resultado de selección<br/>Selection outcome"]
-    Waitlist -->|Plaza disponible y nueva revisión / Seat available and reviewed again| Decision
+    Request["Protected request"] --> Session{"Valid session?"}
+    Session -->|No| SignIn["401 · Sign in"]
+    Session -->|Yes| Permission{"Allowed permission and scope?"}
+    Permission -->|No| Forbidden["403 · Access denied"]
+    Permission -->|Yes| Process["FastAPI runs the operation"]
 ```
 
-### Seguimiento académico / Academic follow-up
+</details>
+
+<details>
+<summary><h3>How it works</h3></summary>
+
+**From catalogue to enrolment**
 
 ```mermaid
 flowchart TD
-    Cohort["Matrícula en una cohorte<br/>Cohort enrolment"] --> Attendance["Registro de asistencia<br/>Attendance records"]
-    Cohort --> Deliveries["Entregas y revisión docente<br/>Submissions and teacher review"]
-    Cohort --> Competencies["Evaluación de competencias<br/>Competency assessment"]
-    Attendance --> Progress["Consulta del progreso<br/>Progress overview"]
+    Catalog["Public catalogue"] --> Apply["Apply without an account"]
+    Apply --> Preselection["Preselection and requirements review"]
+    Preselection -->|Invitation| Selection["Assessment and deliberation"]
+    Selection --> Decision{"Human decision"}
+    Decision -->|Admitted| Enrolment["Cohort enrolment"]
+    Decision -->|Waitlisted| Waitlist["Waiting list"]
+    Decision -->|Not admitted| Outcome["Selection outcome"]
+    Waitlist -->|Seat available and reviewed again| Decision
+```
+
+**Academic follow-up**
+
+```mermaid
+flowchart TD
+    Cohort["Cohort enrolment"] --> Attendance["Attendance records"]
+    Cohort --> Deliveries["Submissions and teacher review"]
+    Cohort --> Competencies["Competency assessment"]
+    Attendance --> Progress["Progress overview"]
     Deliveries --> Progress
     Competencies --> Progress
-    Progress --> Support["Acompañamiento por el equipo docente<br/>Support from teaching staff"]
+    Progress --> Support["Support from teaching staff"]
 ```
 
-### Consulta al asistente documental / Asking the document assistant
+**Document assistant**
 
 ```mermaid
 flowchart TD
-    Question["Pregunta sobre el curso<br/>Course question"] --> Scope{"¿Sesión y ámbito autorizados?<br/>Valid session and scope?"}
-    Scope -->|No| Denied["Acceso denegado<br/>Access denied"]
-    Scope -->|Sí / Yes| Search["Consulta de fuentes autorizadas y vigentes<br/>Search authorised, current sources"]
-    Search --> Found{"¿Hay evidencia suficiente?<br/>Enough evidence?"}
-    Found -->|Sí / Yes| Write["Gemini redacta solo con esos fragmentos<br/>Gemini writes only from those passages"]
-    Write --> Check{"¿Citas válidas y respaldo?<br/>Valid citations and support?"}
-    Check -->|Sí / Yes| Cited["Respuesta redactada con citas<br/>Written answer with citations"]
-    Check -->|No| Literal["Fragmento literal con su cita<br/>Literal passage with its citation"]
-    Found -->|No| NoSource["Indica que no consta y a quién preguntar<br/>Reports no source and who to ask"]
+    Question["Course question"] --> Scope{"Valid session and scope?"}
+    Scope -->|No| Denied["Access denied"]
+    Scope -->|Yes| Search["Search authorised, current sources"]
+    Search --> Found{"Enough evidence?"}
+    Found -->|Yes| Write["Gemini writes only from those passages"]
+    Write --> Check{"Valid citations and support?"}
+    Check -->|Yes| Cited["Written answer with citations"]
+    Check -->|No| Literal["Literal passage with its citation"]
+    Found -->|No| NoSource["Says there is no source and who to ask"]
 ```
 
-[Cómo funciona el asistente / How the assistant works](docs/rag/assistant-ask-es.md) · [Tecnologías y orquestación / Technology and orchestration](docs/adr/0005-stack-ia-asistente-es.md) · [Documentos desde la web / Documents from the web](docs/rag/assistant-documents-web-es.md)
+The AI-written answers need your own Gemini API key and a [local installation without Docker](api/README.md#run-it-locally), because the Docker setup does not pass the key to the API. Without it, the assistant quotes the document text and cites it.
 
-### Acceso a los datos en modo servidor / Data access in server mode
+</details>
 
-```mermaid
-flowchart TD
-    Request["Solicitud desde la web<br/>Request from the web app"] --> Session{"¿Sesión válida?<br/>Valid session?"}
-    Session -->|No| SignIn["401 · Iniciar sesión<br/>Sign in"]
-    Session -->|Sí / Yes| Permission{"¿Permiso y ámbito correctos?<br/>Allowed permission and scope?"}
-    Permission -->|No| Forbidden["403 · Acceso denegado<br/>Access denied"]
-    Permission -->|Sí / Yes| Process["FastAPI ejecuta la operación autorizada<br/>FastAPI runs the authorised operation"]
+<details>
+<summary><h3>Development</h3></summary>
+
+For web work only, Node 22 and pnpm 10 are enough. Without `VITE_GISTAR_API_URL` the app runs in demo mode, with synthetic data in the browser and a role switcher.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev --port 5173
 ```
 
-[Manuales por rol / Role manuals](docs/manuals/KAN-220-roles.md) · [Estados y permisos / States and permissions](docs/data/state-boundaries.md)
-
-## Carpetas / Repository layout
-
-| Ruta / Path | Contenido / Contents |
+| Command | Purpose |
 | --- | --- |
-| `src/gistar/` | Pantallas, componentes y dominio web / Web views, components and domain |
-| `src/shared/api/` y / and `contracts/` | Cliente, tipos generados y contrato OpenAPI / Client, generated types and OpenAPI contract |
-| `api/app/`, `api/alembic/`, `api/tests/` | Módulos FastAPI, migraciones y pruebas / FastAPI modules, migrations and tests |
-| `ml/` y / and `evals/` | Modelos de abandono, evaluaciones y corpus sintético / Dropout models, evaluations and synthetic corpus |
-| `e2e/` y / and `.github/workflows/` | Recorridos de navegador y CI / Browser journeys and CI |
-| `infra/`, `public/` y / and `docs/` | Entorno local, recursos web y documentación / Local environment, web assets and documentation |
+| `pnpm test` / `pnpm build` | Web tests and build |
+| `pnpm gen:api` | Regenerate TypeScript types from OpenAPI |
+| `pnpm e2e:local` / `pnpm e2e:api` | Chromium journeys in demo or server mode. The web app must be running; set `WEB_URL` to its address, `CHROME_BIN` to your Chrome or Chromium, and for server mode `GISTAR_DEMO_PASSWORD` |
 
-## Base de datos / Database
-
-**ES** — PostgreSQL 16 almacena personas, convocatorias, candidaturas, decisiones, matrículas y registros académicos. SQLAlchemy define los modelos, Alembic aplica las migraciones y pgvector permite almacenar vectores para la búsqueda documental. La semilla del entorno local parte de `src/gistar/seed.json`.
-
-**EN** — PostgreSQL 16 stores people, calls for applications, applications, decisions, enrolments and academic records. SQLAlchemy defines the models, Alembic applies migrations, and pgvector can store vectors for document retrieval. The local environment is seeded from `src/gistar/seed.json`.
-
-[Diagrama entidad-relación y diccionario / Entity relationship diagram and data dictionary](docs/data/schema-reference.md) · [Estados, transiciones y permisos / States, transitions and permissions](docs/data/state-boundaries.md) · [Guía de la API / API guide](api/README.md)
-
-## Fuentes / Project references
-
-| Fuente / Reference | Contenido / Contents |
+| Path | Contents |
 | --- | --- |
-| [Manual de usuario](public/user-manual.html) | Guía pública de la aplicación / Public application guide |
-| [Manuales operativos por rol / Role manuals](docs/manuals/KAN-220-roles.md) | Tareas y permisos por perfil / Tasks and permissions by role |
-| [Instalación local / Local setup](docs/deploy/local-installation.md) · [Respaldo local / Local fallback](docs/deploy/KAN-212-local-fallback.md) · [Despliegue / Deployment](docs/deploy/README.md) | Preparación del entorno, recuperación local y plan de despliegue / Environment setup, local recovery and deployment plan |
-| [Diagnóstico / Assessment](docs/00-diagnostico.md) · [Análisis GAP / Gap analysis](docs/01-gap-to-be.md) · [Pruebas y riesgos / Testing and risks](docs/03-plan-equipo-pruebas-riesgos.md) | Estado inicial, brechas y criterios de calidad / Baseline, gaps and quality criteria |
-| [Ética y gobernanza de la IA](docs/04-etica-y-gobernanza-es.md) · [AI ethics and governance](docs/04-ethics-and-governance-en.md) | Dónde se usa IA y dónde no, riesgos y linaje del dato / Where AI is and is not used, risks and data lineage |
-| [Documentación técnica / Technical documentation](docs/README.md) · [ADR](docs/adr/) | Diagnóstico, decisiones de arquitectura e incrementos / Assessment, architecture decisions and increments |
-| [Plan del proyecto / Project plan](projectplan.md) | Alcance, requisitos y planificación / Scope, requirements and planning |
-| [Constitución / Constitution](CONSTITUTION.md) · [ES](CONSTITUTION.es.md) | Principios del proyecto / Project principles |
-| [Contribución / Contribution](contribution.md) · [Comandos / Commands](commands.md) | Flujo de colaboración y comandos del repositorio / Collaboration workflow and repository commands |
-| [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) | Instrucciones para agentes / Agent instructions |
-| [Datos semilla / Seed data](src/gistar/seed.json) · [Corpus RAG / RAG corpus](evals/rag/corpus/) | Fuentes sintéticas de la demo y del asistente / Synthetic sources for the demo and assistant |
+| `src/gistar/` | Web views, components and domain logic |
+| `src/shared/api/`, `contracts/` | Client, generated types and OpenAPI contract |
+| `api/app/`, `api/alembic/`, `api/tests/` | FastAPI modules, migrations and tests |
+| `ml/`, `evals/` | Dropout models, evaluations and synthetic corpus |
+| `e2e/`, `.github/workflows/` | Browser journeys and CI |
+| `infra/`, `public/`, `docs/` | Local environment, web assets and documentation |
 
-## Integrantes / Team
+</details>
 
-| Integrante / Team member | Rol / Role |
+<details>
+<summary><h3>Documentation</h3></summary>
+
+Some documents are available in Spanish only.
+
+| Document | Contents |
 | --- | --- |
-| Elizabeth | Product Owner y desarrollo de backend / Product Owner and backend development |
-| Yohanna | Scrum Master y automatización / Scrum Master and automation |
-| Anas | Desarrollo frontend / Frontend development |
-| David | Asistente y recuperación documental (RAG) / Assistant and document retrieval (RAG) |
-| Abdur | Aprendizaje automático para prevención del abandono / Machine learning for dropout prevention |
+| [API guide](api/README.md) | Local setup, accounts, tests and configuration |
+| [User manual](public/user-manual.html) · [Role manuals](docs/manuals/KAN-220-roles.md) | How to use the application |
+| [Local setup](docs/deploy/local-installation.md) · [Local fallback](docs/deploy/KAN-212-local-fallback.md) · [Deployment](docs/deploy/README.md) | Environments and operations |
+| [Architecture and contracts](docs/02-arquitectura-y-contratos.md) · [OpenAPI](contracts/openapi.json) · [ADRs](docs/adr/) | Technical design and decisions |
+| [Data model](docs/data/schema-reference.md) · [States and permissions](docs/data/state-boundaries.md) | Database and access rules |
+| [AI ethics and governance](docs/04-ethics-and-governance-en.md) | Where AI is and is not used, risks and data lineage |
+| [Assistant](docs/rag/assistant-ask-en.md) · [AI stack](docs/adr/0005-stack-ia-asistente-en.md) · [Documents from the web](docs/rag/assistant-documents-web-en.md) | The document assistant |
+| [Assessment](docs/00-diagnostico.md) · [Gap analysis](docs/01-gap-to-be.md) · [Testing and risks](docs/03-plan-equipo-pruebas-riesgos.md) | Baseline and quality criteria |
+| [Project plan](projectplan.md) · [Constitution](CONSTITUTION.md) | Scope and principles |
+| [Contribution](contribution.md) · [Commands](commands.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) | Working on the repository |
+| [Seed data](src/gistar/seed.json) · [RAG corpus](evals/rag/corpus/) | Synthetic sources |
 
-## Licencia / License
+</details>
 
-**MIT**. Conserva el aviso de copyright y la atribución al equipo EduGest, al Bootcamp de IA y Big Data de la Fundación Somos F5 y al repositorio original. / Keep the copyright notice and attribution to the EduGest team, Fundación Somos F5’s AI and Big Data Bootcamp and the original repository. [LICENSE](LICENSE)
+<details open>
+<summary><h3>Team</h3></summary>
+
+**Want to see the hosted demo?** Send any of us a message on LinkedIn and ask for an EduGest demo.
+
+| Member | Role | LinkedIn | GitHub |
+| --- | --- | --- | --- |
+| Elizabeth | Product Owner · Data and API | [LinkedIn](https://www.linkedin.com/in/elizabeth-sena) | [@adryeli](https://github.com/adryeli) |
+| Yohanna | Scrum Master and automation | [LinkedIn](https://www.linkedin.com/in/yohperez) | [@yohperez](https://github.com/yohperez) |
+| Anas | Frontend development | [LinkedIn](https://www.linkedin.com/in/anas-fady-658414135/) | [@Anasfady](https://github.com/Anasfady) |
+| David | Assistant and document retrieval (RAG) | [LinkedIn](https://www.linkedin.com/in/david-rojas-cruz-27761b176) | [@drojas-7u7](https://github.com/drojas-7u7) |
+| Abdur | Machine learning for dropout prevention | [LinkedIn](https://www.linkedin.com/in/nahian007) | [@5nhn007](https://github.com/5nhn007) |
+
+</details>
+
+## License
+
+**MIT.** Keep the copyright notice and the attribution to the EduGest team, Fundación Somos F5's AI and Big Data Bootcamp and the original repository. See [LICENSE](LICENSE).

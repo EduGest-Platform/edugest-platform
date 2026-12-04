@@ -1,4 +1,4 @@
-# Blueprint de Render para el entorno STAGING de EduGest. Estado: PROPOSED; no se ha desplegado.
+# Blueprint de Render para el entorno STAGING de EduGest. Estado: desplegado desde `dev` (primer despliegue registrado el 19/11/2026).
 # Es un Blueprint independiente de render.yaml (producción): en Render se crea con «Blueprint Path» = render.staging.yaml
 # y la rama `dev`. Los recursos no se comparten con producción. Ver docs/deploy/README.md.
 # Solo datos sintéticos: no cargar datos reales en este entorno.

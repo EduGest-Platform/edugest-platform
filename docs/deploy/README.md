@@ -1,6 +1,6 @@
 # Guía de despliegue / Deployment guide
 
-> Estado / Status: PROPOSED. Nada de esto se ha ejecutado. El despliegue real requiere autorización del equipo.
+> Estado / Status (04/12/2026): staging está desplegado desde `dev`; la web, `/health` y `/docs` responden. El despliegue de producción no se ha verificado y requiere autorización del equipo. / Staging is deployed from `dev`; the web app, `/health` and `/docs` respond. The production deployment has not been verified and requires team authorisation.
 > Solo datos sintéticos / Synthetic data only.
 
 Estudio de límites, viabilidad y condiciones pendientes / Limits, feasibility and pending gates: [KAN-142 (17/11/2026)](KAN-142-render-feasibility.md). No autoriza despliegue / Does not authorize deployment.
@@ -8,6 +8,8 @@ Estudio de límites, viabilidad y condiciones pendientes / Limits, feasibility a
 Preflight automatizado del gate G-ENV (solo lectura; no lo abre) / Automated, read-only G-ENV preflight (does not open the gate): [KAN-102](KAN-102-genv-preflight.md).
 
 ## ES · Local con Docker Compose
+
+Necesitas Docker Desktop en marcha. Este recorrido arranca todos los servicios, incluido MLflow.
 
 1. `cp infra/.env.example infra/.env` y pon un valor aleatorio largo en `GISTAR_DB_PASSWORD` y otro en `GISTAR_DEMO_PASSWORD` (la contraseña de las cuentas sintéticas; no tiene valor por defecto).
 2. `docker compose -f infra/compose.yaml config --quiet` (valida sin imprimir secretos).
@@ -20,7 +22,7 @@ Preflight automatizado del gate G-ENV (solo lectura; no lo abre) / Automated, re
 | API (docs) | http://localhost:8000/docs |
 | MLflow | http://localhost:5000 |
 
-Para parar y borrar volúmenes: `docker compose -f infra/compose.yaml down -v`.
+Para parar: `docker compose -f infra/compose.yaml down`. Añadir `-v` **borra para siempre** la base de datos local y los datos de MLflow.
 
 ## ES · Render (solo con autorización)
 
@@ -43,7 +45,7 @@ Límites del plan gratuito: los servicios se duermen sin tráfico (primera petic
 
 ## ES · Staging (entorno de pruebas del equipo)
 
-Estado: PROPOSED; no se ha creado en Render. Es un segundo despliegue, con su propia base de datos y sus propios secretos, que se construye desde la rama `dev`. **Cada push a `dev` se despliega automáticamente cuando el CI de GitHub pasa** (`autoDeployTrigger: checksPass`), por decisión de la PO del 19/11/2026 registrada como excepción en ADR-0008. Producción sigue siendo manual. Sirve para que el equipo vea y pruebe los cambios ya integrados antes de pasarlos a `main`.
+Estado: creado en Render (primer despliegue registrado el 19/11/2026). Es un segundo despliegue, con su propia base de datos y sus propios secretos, que se construye desde la rama `dev`. **Cada push a `dev` se despliega automáticamente cuando el CI de GitHub pasa** (`autoDeployTrigger: checksPass`), por decisión de la PO del 19/11/2026 registrada como excepción en ADR-0008. Producción sigue siendo manual. Sirve para que el equipo vea y pruebe los cambios ya integrados antes de pasarlos a `main`.
 
 | Entorno | Rama | Blueprint | `GISTAR_ENVIRONMENT` | Despliegue |
 |---|---|---|---|---|
@@ -62,7 +64,7 @@ Crearlo (solo con autorización del PO):
 3. Tras fijar `VITE_GISTAR_API_URL`, lanza una vez a mano el despliegue de `edugest-web-staging` para que la web se compile con esa URL. Desde ahí, los siguientes pushes a `dev` se despliegan solos.
 4. Comprueba `/health` y entra con una cuenta sintética. La contraseña es `GISTAR_DEMO_PASSWORD` de staging, en su panel de Render, y es distinta de la de producción.
 
-Comprobaciones tras el primer despliegue (ninguna se ha ejecutado; el CI solo valida el YAML, no que el entorno exista en Render):
+Comprobaciones tras crear el entorno (sin resultado registrado en esta guía, salvo `/health`; el CI solo valida el YAML):
 
 - [ ] La API arranca: `/health` devuelve `database: ok`, es decir, conecta con `edugest-db-staging`.
 - [ ] Alembic llegó a la última revisión (`alembic current` en el shell de Render) y los datos sintéticos están cargados.
@@ -79,12 +81,14 @@ Límites y decisiones pendientes:
 
 ## EN · Local with Docker Compose
 
+Docker Desktop must be running. These steps start every service, including MLflow.
+
 1. `cp infra/.env.example infra/.env` and set a long random value for both `GISTAR_DB_PASSWORD` and `GISTAR_DEMO_PASSWORD` (the password of the synthetic accounts; it has no default).
 2. `docker compose -f infra/compose.yaml config --quiet` (validates without printing secrets).
 3. `docker compose -f infra/compose.yaml up -d --build --wait`
 4. `bash infra/smoke-test.sh` and keep the output as evidence (YO1).
 
-Web is plain HTTP on http://localhost:8443 (no TLS, local only). Stop and remove volumes with `docker compose -f infra/compose.yaml down -v`.
+Web is plain HTTP on http://localhost:8443 (no TLS, local only). Stop with `docker compose -f infra/compose.yaml down`. Adding `-v` **permanently erases** the local database and MLflow data.
 
 ## EN · Render (only with authorisation)
 
@@ -107,7 +111,7 @@ Free-plan limits: services sleep without traffic (slow first request) and the da
 
 ## EN · Staging (the team's test environment)
 
-Status: PROPOSED; not created on Render. It is a second deployment, with its own database and secrets, built from the `dev` branch. **Every push to `dev` deploys automatically once GitHub CI passes** (`autoDeployTrigger: checksPass`), by PO decision of 19/11/2026, recorded as an exception in ADR-0008. Production stays manual. It lets the team see and test integrated changes before they move to `main`.
+Status: created on Render (first recorded deployment 19/11/2026). It is a second deployment, with its own database and secrets, built from the `dev` branch. **Every push to `dev` deploys automatically once GitHub CI passes** (`autoDeployTrigger: checksPass`), by PO decision of 19/11/2026, recorded as an exception in ADR-0008. Production stays manual. It lets the team see and test integrated changes before they move to `main`.
 
 | Environment | Branch | Blueprint | `GISTAR_ENVIRONMENT` | Deploy |
 |---|---|---|---|---|
@@ -126,7 +130,7 @@ Create it (only with PO authorisation):
 3. After setting `VITE_GISTAR_API_URL`, trigger one manual deploy of `edugest-web-staging` so the web is built with that URL. From then on, pushes to `dev` deploy by themselves.
 4. Check `/health` and sign in with a synthetic account. The password is staging's `GISTAR_DEMO_PASSWORD` in its Render dashboard, and differs from production's.
 
-Checks after the first deploy (none has been run; CI only validates the YAML, not that the environment exists on Render):
+Checks after creating the environment (no result recorded in this guide, except `/health`; CI only validates the YAML):
 
 - [ ] The API starts: `/health` returns `database: ok`, i.e. it reaches `edugest-db-staging`.
 - [ ] Alembic reached the latest revision (`alembic current` in the Render shell) and the synthetic data is loaded.
