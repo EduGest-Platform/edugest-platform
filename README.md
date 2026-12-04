@@ -34,7 +34,7 @@ The hosted demo runs on a free plan, so the first page load can take a while. Yo
 - **Access by role and scope:** the server checks who you are and which programme, intake or cohort you may see.
 - **People decide:** admission, exclusion and withdrawal are never automatic.
 - **An assistant that cites its sources:** it answers from the course documents and says when there is no source.
-- **Audit log:** it records who did what and when, and entries cannot be modified.
+- **Audit log:** it records who did what and when; entries cannot be edited from the application.
 
 ## Demo in pictures
 
@@ -164,7 +164,7 @@ GISTAR_DEMO_PASSWORD=<a-new-password-you-use-nowhere-else>
 GISTAR_DEMO_CHAIN=true
 ```
 
-Replace the values between `<` and `>`; `infra/.env.example` shows a command to generate a random one. `GISTAR_DEMO_CHAIN=true` adds the teacher activity data used for the end-to-end demo. Never commit `infra/.env`.
+Replace the values between `<` and `>`; `infra/.env.example` shows a command to generate a random one. `GISTAR_DEMO_CHAIN=true` adds the teacher activity data used for the end-to-end demo. Never commit `infra/.env`. In a fresh local database, the API applies migrations and loads the synthetic seed during start-up.
 
 **3. Start it**
 
@@ -314,12 +314,14 @@ The AI-written answers need your own Gemini API key and a [local installation wi
 <details>
 <summary><h3>Development</h3></summary>
 
-For web work only, Node 22 and pnpm 10 are enough. Without `VITE_GISTAR_API_URL` the app runs in demo mode, with synthetic data in the browser and a role switcher.
+To explore the web UI without Docker, use Node 22 and pnpm 10. Run these commands from the cloned repository. Without `VITE_GISTAR_API_URL` the app runs in demo mode, with synthetic data in the browser and a role switcher. This mode does not exercise server permissions or persist server data.
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm dev --port 5173
 ```
+
+Open [http://localhost:5173](http://localhost:5173). For server-backed journeys, use the [Docker quick start](#run-it-locally) instead.
 
 | Command | Purpose |
 | --- | --- |
@@ -349,11 +351,12 @@ Some documents are available in Spanish only.
 | [User manual](public/user-manual.html) · [Role manuals](docs/manuals/KAN-220-roles.md) | How to use the application |
 | [Local setup](docs/deploy/local-installation.md) · [Local fallback](docs/deploy/KAN-212-local-fallback.md) · [Deployment](docs/deploy/README.md) | Environments and operations |
 | [Architecture and contracts](docs/02-arquitectura-y-contratos.md) · [OpenAPI](contracts/openapi.json) · [ADRs](docs/adr/) | Technical design and decisions |
-| [Data model](docs/data/schema-reference.md) · [States and permissions](docs/data/state-boundaries.md) | Database and access rules |
-| [AI ethics and governance](docs/04-ethics-and-governance-en.md) | Where AI is and is not used, risks and data lineage |
+| [Data model](docs/data/schema-reference.md) · [States and permissions](docs/data/state-boundaries.md) | PostgreSQL 16 stores applications, decisions, enrolments and academic records. Alembic applies migrations; pgvector supports document retrieval. |
+| [AI ethics and governance](docs/04-ethics-and-governance-en.md) · [Spanish guide](docs/04-etica-y-gobernanza-es.md) | Where AI is and is not used, risks and data lineage |
 | [Assistant](docs/rag/assistant-ask-en.md) · [AI stack](docs/adr/0005-stack-ia-asistente-en.md) · [Documents from the web](docs/rag/assistant-documents-web-en.md) | The document assistant |
 | [Assessment](docs/00-diagnostico.md) · [Gap analysis](docs/01-gap-to-be.md) · [Testing and risks](docs/03-plan-equipo-pruebas-riesgos.md) | Baseline and quality criteria |
-| [Project plan](projectplan.md) · [Constitution](CONSTITUTION.md) | Scope and principles |
+| [Technical documentation index](docs/README.md) | Entry points for architecture, product documentation and implementation evidence |
+| [Project plan](projectplan.md) · [Constitution](CONSTITUTION.md) · [Spanish constitution](CONSTITUTION.es.md) | Scope and principles |
 | [Contribution](contribution.md) · [Commands](commands.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) | Working on the repository |
 | [Seed data](src/gistar/seed.json) · [RAG corpus](evals/rag/corpus/) | Synthetic sources |
 
