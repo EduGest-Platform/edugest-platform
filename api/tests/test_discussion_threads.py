@@ -46,10 +46,14 @@ def test_thread_creation_rolls_back_if_audit_fails(client, db, monkeypatch):
     assert db.scalar(select(func.count()).select_from(DiscussionThread)) == before
 
 
+# The seed also loads the Somos F5 programmes; global administration sees every programme.
+SOMOS_F5_PROGRAMS = {'P-F5-AI4I', 'P-F5-CYBER', 'P-F5-IMPULSIA', 'P-F5-AIJUMP', 'P-F5-EMPLEO', 'P-F5-SAGE', 'P-F5-SUPERKODE', 'P-F5-ZING', 'P-F5-BACKEND'}
+
+
 def test_board_directory_only_lists_authorized_programs(client):
     directory = '/api/v1/discussion-programs'
     assert client.get(directory).status_code == 401
-    for account, expected in ((CAPT_IA, {'P-IA'}), (CAPT_DATA, {'P-DATA'}), (SEL_IA, set()), (ADMIN, {'P-IA', 'P-DATA'})):
+    for account, expected in ((CAPT_IA, {'P-IA'}), (CAPT_DATA, {'P-DATA'}), (SEL_IA, set()), (ADMIN, {'P-IA', 'P-DATA', *SOMOS_F5_PROGRAMS})):
         response = client.get(directory, headers=login(client, account))
         assert response.status_code == 200, response.text
         assert {row['id'] for row in response.json()} == expected

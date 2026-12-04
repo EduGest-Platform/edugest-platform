@@ -16,6 +16,7 @@ const TEAM_ACCOUNTS = [
   ['captacion.ia@gistar.example', 'Captación · programa IA', 'Recruitment · AI programme'],
   ['captacion.data@gistar.example', 'Captación · programa Data', 'Recruitment · Data programme'],
   ['seleccion.ia@gistar.example', 'Selección · convocatoria IA 2027A', 'Selection · AI intake 2027A'],
+  ['seleccion.ofertas@gistar.example', 'Selección · nuevas formaciones', 'Selection · new courses'],
   ['docente@gistar.example', 'Docente · COH-IA y COH-DATA', 'Teacher · COH-IA and COH-DATA'],
   ['coordinacion@gistar.example', 'Coordinación (agregados)', 'Coordination (aggregates)'],
 ] as const
