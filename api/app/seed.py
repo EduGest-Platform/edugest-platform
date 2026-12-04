@@ -29,6 +29,16 @@ CALLS = [
     ("CONV-DATA-2026B", "P-DATA", "Convocatoria Data y automatización · otoño 2026", "DA26B", date(2026, 6, 1), date(2026, 7, 31), 25, "cerrada", "COH-DATA"),
     ("CONV-IA-2027A", "P-IA", "Convocatoria IA aplicada · primavera 2027", "IA27A", date(2026, 10, 15), date(2026, 12, 15), 25, "abierta", None),
     ("CONV-DATA-2027A", "P-DATA", "Convocatoria Data y automatización · primavera 2027", "DA27A", date(2026, 10, 15), date(2026, 12, 15), 25, "abierta", None),
+    # Somos F5 programmes (public names). Dates and places are synthetic demo values, not the real calendar.
+    ("CONV-AI4I-2027A", "P-F5-AI4I", "AI 4 Inclusion · 2027", "AI4I27", date(2026, 11, 15), date(2027, 1, 31), 30, "abierta", None),
+    ("CONV-CYBER-2027A", "P-F5-CYBER", "Cyber Workforce · 2027", "CYB27", date(2026, 11, 15), date(2027, 1, 31), 30, "abierta", None),
+    ("CONV-IMPIA-2027A", "P-F5-IMPULSIA", "ImpulsIA · 2027", "IMP27", date(2026, 11, 15), date(2027, 2, 15), 25, "abierta", None),
+    ("CONV-AIJUMP-2027A", "P-F5-AIJUMP", "AI Jump! · 2027", "JMP27", date(2026, 11, 15), date(2027, 2, 15), 30, "abierta", None),
+    ("CONV-EMPLEO-2027A", "P-F5-EMPLEO", "¡Impulsa tu empleabilidad! · 2027", "EMP27", date(2026, 11, 15), date(2027, 2, 28), 25, "abierta", None),
+    ("CONV-SAGE-2027A", "P-F5-SAGE", "Sage AI Training · 2027", "SAG27", date(2026, 11, 15), date(2027, 2, 28), 30, "abierta", None),
+    ("CONV-SKODE-2027A", "P-F5-SUPERKODE", "SuperKode · 2027", "SKD27", date(2026, 11, 15), date(2027, 3, 15), 20, "abierta", None),
+    ("CONV-ZING-2027A", "P-F5-ZING", "Capacitaciones Zing · 2027", "ZNG27", date(2026, 11, 15), date(2027, 3, 15), 20, "abierta", None),
+    ("CONV-BACKEND-2025", "P-F5-BACKEND", "Bootcamp BackEnd & DevOps · 2025", "BKD25", date(2025, 1, 15), date(2025, 2, 28), 25, "cerrada", None),
 ]
 OPEN_CALL = {"P-IA": "CONV-IA-2027A", "P-DATA": "CONV-DATA-2027A"}
 
@@ -37,14 +47,29 @@ OPEN_CALL = {"P-IA": "CONV-IA-2027A", "P-DATA": "CONV-DATA-2027A"}
 UPCOMING_COHORTS = [
     ("COH-IA-2027A", "P-IA", "CONV-IA-2027A", "IA aplicada · primavera 2027", date(2027, 2, 1), date(2027, 6, 30)),
     ("COH-DATA-2027A", "P-DATA", "CONV-DATA-2027A", "Data y automatización · primavera 2027", date(2027, 2, 1), date(2027, 6, 30)),
+    # Somos F5 open intakes: each one feeds its own synthetic cohort, so admitting someone never stops at «no cohort».
+    ("COH-AI4I-2027A", "P-F5-AI4I", "CONV-AI4I-2027A", "AI 4 Inclusion · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-CYBER-2027A", "P-F5-CYBER", "CONV-CYBER-2027A", "Cyber Workforce · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-IMPIA-2027A", "P-F5-IMPULSIA", "CONV-IMPIA-2027A", "ImpulsIA · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-AIJUMP-2027A", "P-F5-AIJUMP", "CONV-AIJUMP-2027A", "AI Jump! · 2027", date(2027, 3, 1), date(2027, 6, 30)),
+    ("COH-EMPLEO-2027A", "P-F5-EMPLEO", "CONV-EMPLEO-2027A", "¡Impulsa tu empleabilidad! · 2027", date(2027, 3, 15), date(2027, 7, 15)),
+    ("COH-SAGE-2027A", "P-F5-SAGE", "CONV-SAGE-2027A", "Sage AI Training · 2027", date(2027, 3, 15), date(2027, 7, 15)),
+    ("COH-SKODE-2027A", "P-F5-SUPERKODE", "CONV-SKODE-2027A", "SuperKode · 2027", date(2027, 4, 1), date(2027, 7, 31)),
+    ("COH-ZING-2027A", "P-F5-ZING", "CONV-ZING-2027A", "Capacitaciones Zing · 2027", date(2027, 4, 1), date(2027, 7, 31)),
 ]
 
 # Synthetic staff accounts: role + scope. Domain .example is reserved and never deliverable.
+F5_SELECTION_EMAIL = "seleccion.ofertas@gistar.example"
 STAFF = [
     ("admin@gistar.example", "Administración demo", [("admin", "global", None)]),
     ("captacion.ia@gistar.example", "Captación IA (demo)", [("captacion", "program", "P-IA")]),
     ("captacion.data@gistar.example", "Captación Data (demo)", [("captacion", "program", "P-DATA")]),
     ("seleccion.ia@gistar.example", "Selección IA (demo)", [("seleccion", "call", "CONV-IA-2027A")]),
+    (F5_SELECTION_EMAIL, "Selección · nuevas formaciones (demo)", [
+        ("seleccion", "call", call_id)
+        for call_id, program_id, *_, state, _cohort in CALLS
+        if program_id.startswith("P-F5-") and state == "abierta"
+    ]),
     ("docente@gistar.example", "Docente demo", [("docente", "cohort", "COH-IA"), ("docente", "cohort", "COH-DATA")]),
     ("coordinacion@gistar.example", "Coordinación demo", [("coordinacion", "global", None)]),
 ]

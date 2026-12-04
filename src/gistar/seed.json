@@ -64,6 +64,60 @@
       "nombre": "Data y Automatización",
       "descripcion": "Análisis de datos y automatizaciones",
       "cohorte_principal": "COH-DATA"
+    },
+    {
+      "id": "P-F5-AI4I",
+      "nombre": "AI 4 Inclusion",
+      "descripcion": "Formación gratuita en inteligencia artificial: talleres, cursos y bootcamps en España y Portugal.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-CYBER",
+      "nombre": "Cyber Workforce",
+      "descripcion": "Programa online y flexible de ciberseguridad con tutorías personalizadas.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-IMPULSIA",
+      "nombre": "ImpulsIA",
+      "descripcion": "Formación en IA para la empleabilidad, con foco en el talento femenino.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-AIJUMP",
+      "nombre": "AI Jump!",
+      "descripcion": "Preparación para el empleo con IA: masterclass, hackathon solidario y talleres «Ruta IA».",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-EMPLEO",
+      "nombre": "¡Impulsa tu empleabilidad!",
+      "descripcion": "Formación tecnológica, mentoría y orientación para entrar o reorientarse al sector tech.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-SAGE",
+      "nombre": "Sage AI Training",
+      "descripcion": "Talleres, módulos cortos y bootcamps en habilidades clave de IA.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-SUPERKODE",
+      "nombre": "SuperKode",
+      "descripcion": "Formación especializada y empleo en tecnología para personas con discapacidad.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-ZING",
+      "nombre": "Capacitaciones Zing",
+      "descripcion": "IA aplicada a la orientación laboral y a la gestión de proyectos para profesionales sociales.",
+      "cohorte_principal": ""
+    },
+    {
+      "id": "P-F5-BACKEND",
+      "nombre": "Bootcamp BackEnd & DevOps",
+      "descripcion": "Bootcamp de 850 horas en Back-End y DevOps para mujeres.",
+      "cohorte_principal": ""
     }
   ],
   "cohortes": [
