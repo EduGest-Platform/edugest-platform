@@ -18,6 +18,8 @@ EduGest is an **educational project** from Fundación Somos F5's 1,250-hour AI a
 
 ## Try it
 
+[**Watch the recorded EduGest demo**](https://drive.google.com/file/d/1aV5PKU-qa_KO1rRQPulBbXnI9pawFTrp/view?usp=drive_link) (Google Drive).
+
 | | Hosted demo | On your computer |
 | --- | --- | --- |
 | Where | [edugest-web-staging.onrender.com](https://edugest-web-staging.onrender.com/) | [Run it locally](#run-it-locally) |
