@@ -9,6 +9,7 @@
 <p align="center">
   <a href="#try-it">Demo</a> ·
   <a href="#demo-in-pictures">Screenshots</a> ·
+  <a href="#experimental-dropout-support">Dropout support</a> ·
   <a href="#run-it-locally">Run it locally</a> ·
   <a href="#team">Team</a>
 </p>
@@ -34,6 +35,7 @@ The hosted demo runs on a free plan, so the first page load can take a while. Yo
 - **Access by role and scope:** the server checks who you are and which programme, intake or cohort you may see.
 - **People decide:** admission, exclusion and withdrawal are never automatic.
 - **An assistant that cites its sources:** it answers from the course documents and says when there is no source.
+- **Teacher-led support:** staff can review experimental dropout signals in their cohort and record a support note or close an alert. Signals do not make decisions about learners.
 - **Audit log:** it records who did what and when; entries cannot be edited from the application.
 
 ## Demo in pictures
@@ -130,6 +132,19 @@ Screenshots of a local installation with synthetic data. Click an image to enlar
 </table>
 
 </details>
+
+## Experimental dropout support
+
+EduGest uses a logistic regression baseline trained and evaluated only on synthetic data. It explores how attendance, delayed submissions and competency indicators could inform a teacher's review. An alert is a prompt for support, not a diagnosis or an automatic decision. A teacher reviews it and records what they did; closing an alert does not change enrolment.
+
+- **Scheduled workflow at the documentation cut:** the [synthetic scoring workflow on `dev` at this cut](https://github.com/EduGest-Platform/edugest-platform/blob/1f8a882b7318268bae551f2fd750fd4a7bd5cab4/.github/workflows/synthetic-dropout-scoring.yml) is configured for Mondays at 05:23 UTC and can also be started manually. It trains, evaluates and scores a synthetic holdout, then reports aggregate counts. Import is a separate step on the version at that cut.
+- **End-to-end PR evidence:** [the #464 demonstration run](https://github.com/EduGest-Platform/edugest-platform/actions/runs/47336172927/job/145051994782) registered an unpromoted model in runner-local MLflow. Of 120 synthetic observations, 116 were scored and 27 produced experimental signals. The test explicitly mapped **one** signal to a demo enrolment, imported it twice without duplication in disposable PostgreSQL, and verified in Chromium that a teacher recorded support and closed the alert. The enrolment stayed active. This run did not deploy or write to staging.
+
+| Before teacher review | After teacher review |
+| --- | --- |
+| [![Synthetic pending support alert, showing attendance and competency indicators](docs/images/26-dropout-alert-pending.webp)](docs/images/26-dropout-alert-pending.webp) | [![Synthetic closed support alert with separate support and closure entries](docs/images/27-dropout-alert-closed.webp)](docs/images/27-dropout-alert-closed.webp) |
+
+Click either screenshot to open it at its original 1280 × 900 resolution. The model and threshold are experimental and have not been validated on real learners. See the [machine learning guide](ml/README.md) and [model card](docs/reports/KAN-210-dropout-model-card.md).
 
 ## Run it locally
 
@@ -231,6 +246,7 @@ All accounts are synthetic and share the password you set in `GISTAR_DEMO_PASSWO
 | Web | React 19, Vite 8, TypeScript, Tailwind CSS 4 |
 | API | Python 3.12, FastAPI, SQLAlchemy 2, OpenAPI |
 | Data | PostgreSQL 16, pgvector, Alembic |
+| Machine learning | scikit-learn, local MLflow tracking and model registry |
 | Testing and infrastructure | Vitest, pytest, Chromium journeys, Docker Compose, GitHub Actions |
 
 </details>
