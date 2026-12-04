@@ -12,6 +12,12 @@ The EduGest Assistant is the entry point. In server mode, **Mentor** uses the ex
 
 To try all five, start the web app **without** `VITE_GISTAR_API_URL`, select **Teacher → Assistant**, and click **Run simulation**. Archivist passes a fictional source to Mentor; Reviewer, Radar and Guide produce items for human review. In **Without source or signal**, Mentor, Archivist and Radar abstain. No live AI, network, or product writes occur in the simulation. The simulation is unavailable in server mode.
 
+## Alumnado / Learners
+
+**ES:** En modo servidor, **Alumnado → Asistente → Ayuda para mis estudios** ofrece dos accesos. **Mentor** enfoca el chat documental para que la persona escriba una pregunta sobre un ejercicio; no la envía automáticamente. **Revisor** abre **Mis entregas → Feedback de la entrega**: se mantienen la matrícula propia y la publicación por Docencia como condiciones del flujo existente. No hay un lector nuevo de notas ni se envía el feedback al modelo. El panel docente, las alertas y la simulación local no cambian. El PDF adjunto ilustra únicamente el recorrido docente simulado.
+
+**EN:** In server mode, **Learner → Assistant → Help with my studies** offers two shortcuts. **Mentor** focuses the existing document chat so the learner can ask about an exercise; it never submits a prompt automatically. **Reviewer** opens **My submissions → Submission feedback**, preserving the existing own-enrollment and teacher-publication rules. No new grades reader is added and feedback is not sent to the model. The teacher panel, alerts, and local simulation are unchanged. The attached PDF only illustrates the mocked teacher journey.
+
 ## Reproducción / Reproduction
 
 ```bash
