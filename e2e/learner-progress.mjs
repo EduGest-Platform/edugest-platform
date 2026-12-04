@@ -35,6 +35,14 @@ async function apiStatus(page, path) {
   })()`)
 }
 
+async function navigateToLearnerProgress(page) {
+  // Authentication can become visible before the shell applies the learner role.
+  const navigationReady = await page.waitFor(`Array.from(
+    document.querySelectorAll('nav[aria-label="Navegación principal"] button')
+  ).some(button => button.textContent.includes('Mi progreso'))`)
+  return Boolean(navigationReady) && await page.nav('Mi progreso')
+}
+
 async function openLearnerProgress(page) {
   const enrollmentId = await waitFor(page, "document.querySelector('#learner-enrollment')?.value")
   requireCheck('Own enrollment is listed', enrollmentId)
@@ -57,7 +65,7 @@ try {
   await learner.goto(web.href)
   requireCheck('API login form is available', await learner.waitText('Iniciar sesión'))
   await learner.login('coder-01@example.test')
-  requireCheck('Learner can navigate to own progress', await learner.nav('Mi progreso'))
+  requireCheck('Learner can navigate to own progress', await navigateToLearnerProgress(learner))
   const enrollmentId = await openLearnerProgress(learner)
 
   const repository = 'https://github.com/synthetic-edugest/sample'
@@ -70,7 +78,7 @@ try {
   requireCheck('Learner saves the repository', await learner.click('Guardar enlace') && await learner.waitText(repository))
 
   await learner.goto(web.href)
-  requireCheck('Session survives browser reload', await learner.nav('Mi progreso'))
+  requireCheck('Session survives browser reload', await navigateToLearnerProgress(learner))
   requireCheck('Same enrollment is shown after reload', await openLearnerProgress(learner) === enrollmentId)
   requireCheck('Portfolio survives reload', await learner.waitText(repository))
 

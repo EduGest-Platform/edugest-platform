@@ -149,3 +149,5 @@
 # Shell scripts must keep LF line endings (they run inside Linux containers)
 *.sh text eol=lf
 
+# Small synthetic demo evidence is stored directly so GitHub can preview it.
+docs/rag/evidence/EduGest-demo-equipo-de-agentes.pdf !filter !diff !merge -text
