@@ -1,6 +1,7 @@
 // Coordination board: the seven columns of PO decision D8, the filters and which moves exist without a vote.
 // The server derives each column and checks every change. This file only arranges what it returns.
 import type { Schemas } from '../shared/api/client'
+import { localizedRecord, tr, withTexts } from './i18n'
 
 export type Card = Schemas['BoardCardOut']
 export type Column = Card['column']
@@ -8,28 +9,28 @@ export type Label = Card['labels'][number]
 export type Opinion = Schemas['ObservationOut']['opinion']
 
 export const COLUMNS: { id: Column; title: string; hint: string }[] = [
-  { id: 'aspirantes', title: '1 · Aspirantes', hint: 'Entran solas al inscribirse' },
-  { id: 'entrevistados', title: '2 · Entrevistados', hint: 'Convocadas a selección' },
-  { id: 'admitidos', title: '3 · Admitidos', hint: 'Solo con decisión firmada' },
-  { id: 'lista_espera', title: '4 · Lista de espera', hint: 'Solo con decisión' },
-  { id: 'tal_vez', title: '5 · Tal vez', hint: 'Quedan detalles por cerrar' },
-  { id: 'esta_vez_no', title: '6 · Esta vez no', hint: 'Solo con decisión' },
-  { id: 'recomendaciones', title: '7 · Recomendaciones', hint: 'No admitidas con otro recurso' },
+  withTexts({ id: 'aspirantes' as Column }, { title: ['1 · Aspirantes', '1 · Applicants'], hint: ['Entran solas al inscribirse', 'They arrive when they apply'] }),
+  withTexts({ id: 'entrevistados' as Column }, { title: ['2 · Entrevistados', '2 · Interviewed'], hint: ['Convocadas a selección', 'Invited to selection'] }),
+  withTexts({ id: 'admitidos' as Column }, { title: ['3 · Admitidos', '3 · Admitted'], hint: ['Solo con decisión firmada', 'Only with a signed decision'] }),
+  withTexts({ id: 'lista_espera' as Column }, { title: ['4 · Lista de espera', '4 · Waiting list'], hint: ['Solo con decisión', 'Only with a decision'] }),
+  withTexts({ id: 'tal_vez' as Column }, { title: ['5 · Tal vez', '5 · Maybe'], hint: ['Quedan detalles por cerrar', 'Details still open'] }),
+  withTexts({ id: 'esta_vez_no' as Column }, { title: ['6 · Esta vez no', '6 · Not this time'], hint: ['Solo con decisión', 'Only with a decision'] }),
+  withTexts({ id: 'recomendaciones' as Column }, { title: ['7 · Recomendaciones', '7 · Recommendations'], hint: ['No admitidas con otro recurso', 'Not admitted, referred elsewhere'] }),
 ]
 
-export const LABEL_TEXT: Record<Label, string> = {
-  documentacion_pendiente: 'Documentación pendiente',
-  pendiente_de_llamada: 'Pendiente de llamada',
-  segunda_entrevista: 'Segunda entrevista',
-  revisar_requisitos: 'Revisar requisitos',
-}
+export const LABEL_TEXT: Record<Label, string> = localizedRecord({
+  documentacion_pendiente: ['Documentación pendiente', 'Documents pending'],
+  pendiente_de_llamada: ['Pendiente de llamada', 'Call pending'],
+  segunda_entrevista: ['Segunda entrevista', 'Second interview'],
+  revisar_requisitos: ['Revisar requisitos', 'Check requirements'],
+})
 
-export const OPINION_TEXT: Record<Opinion, string> = {
-  sin_opinion: 'Solo observación',
-  a_favor: 'A favor',
-  con_dudas: 'Con dudas',
-  en_contra: 'En contra',
-}
+export const OPINION_TEXT: Record<Opinion, string> = localizedRecord({
+  sin_opinion: ['Solo observación', 'Observation only'],
+  a_favor: ['A favor', 'In favour'],
+  con_dudas: ['Con dudas', 'Unsure'],
+  en_contra: ['En contra', 'Against'],
+})
 
 export type BoardFilters = {
   text: string
@@ -71,22 +72,22 @@ export type Move =
 export function movesFor(card: Card): Move[] {
   const moves: Move[] = []
   if (card.can_edit) {
-    if (card.column === 'tal_vez') moves.push({ kind: 'unmark', mark: 'tal_vez', label: 'Quitar de «Tal vez»' })
+    if (card.column === 'tal_vez') moves.push({ kind: 'unmark', mark: 'tal_vez', label: tr('Quitar de «Tal vez»', 'Remove from «Maybe»') })
     if (card.column === 'aspirantes' || card.column === 'entrevistados') {
-      moves.push({ kind: 'mark', mark: 'tal_vez', label: 'Pasar a «Tal vez»' })
+      moves.push({ kind: 'mark', mark: 'tal_vez', label: tr('Pasar a «Tal vez»', 'Move to «Maybe»') })
     }
     if (card.column === 'esta_vez_no') {
-      moves.push({ kind: 'mark', mark: 'recomendacion', label: 'Recomendar otro recurso' })
+      moves.push({ kind: 'mark', mark: 'recomendacion', label: tr('Recomendar otro recurso', 'Recommend another resource') })
     }
     if (card.column === 'recomendaciones') {
-      moves.push({ kind: 'unmark', mark: 'recomendacion', label: 'Quitar la recomendación' })
+      moves.push({ kind: 'unmark', mark: 'recomendacion', label: tr('Quitar la recomendación', 'Remove the recommendation') })
     }
   }
   if (card.can_open_dossier) {
     if (card.stage === 'enviada' || card.stage === 'requisitos_en_revision') {
-      moves.push({ kind: 'dossier', label: 'Convocar (en la ficha)' })
+      moves.push({ kind: 'dossier', label: tr('Convocar (en la ficha)', 'Invite (in the record)') })
     } else if (['convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'lista_espera'].includes(card.stage)) {
-      moves.push({ kind: 'dossier', label: 'Votar la decisión (en la ficha)' })
+      moves.push({ kind: 'dossier', label: tr('Votar la decisión (en la ficha)', 'Vote on the decision (in the record)') })
     }
   }
   return moves
@@ -106,32 +107,32 @@ export type Drop = Move | { kind: 'blocked'; reason: string }
 export function dropMove(card: Card, target: Column): Drop | null {
   if (target === card.column) return null
   const blocked = (reason: string): Drop => ({ kind: 'blocked', reason })
-  const noEdit = blocked('Tu perfil no puede mover esta tarjeta.')
+  const noEdit = blocked(tr('Tu perfil no puede mover esta tarjeta.', 'Your profile cannot move this card.'))
 
   if (target === 'tal_vez') {
-    if (card.column !== 'aspirantes' && card.column !== 'entrevistados') return blocked('Solo pasan a «Tal vez» las tarjetas de Aspirantes o Entrevistados.')
-    return card.can_edit ? { kind: 'mark', mark: 'tal_vez', label: 'Pasar a «Tal vez»' } : noEdit
+    if (card.column !== 'aspirantes' && card.column !== 'entrevistados') return blocked(tr('Solo pasan a «Tal vez» las tarjetas de Aspirantes o Entrevistados.', 'Only Applicants or Interviewed cards can move to «Maybe».'))
+    return card.can_edit ? { kind: 'mark', mark: 'tal_vez', label: tr('Pasar a «Tal vez»', 'Move to «Maybe»') } : noEdit
   }
   if (card.column === 'tal_vez' && (target === 'aspirantes' || target === 'entrevistados')) {
     const back: Column = PRESELECTION_STAGES.includes(card.stage) ? 'aspirantes' : 'entrevistados'
-    if (target !== back) return blocked(`Al quitar «Tal vez», la tarjeta vuelve a «${back === 'aspirantes' ? 'Aspirantes' : 'Entrevistados'}».`)
-    return card.can_edit ? { kind: 'unmark', mark: 'tal_vez', label: 'Quitar de «Tal vez»' } : noEdit
+    if (target !== back) return blocked(tr(`Al quitar «Tal vez», la tarjeta vuelve a «${back === 'aspirantes' ? 'Aspirantes' : 'Entrevistados'}».`, `When «Maybe» is removed, the card goes back to «${back === 'aspirantes' ? 'Applicants' : 'Interviewed'}».`))
+    return card.can_edit ? { kind: 'unmark', mark: 'tal_vez', label: tr('Quitar de «Tal vez»', 'Remove from «Maybe»') } : noEdit
   }
   if (target === 'recomendaciones') {
-    if (card.column !== 'esta_vez_no') return blocked('Solo se recomienda otro recurso a quien ya tiene la decisión «Esta vez no».')
-    return card.can_edit ? { kind: 'mark', mark: 'recomendacion', label: 'Recomendar otro recurso' } : noEdit
+    if (card.column !== 'esta_vez_no') return blocked(tr('Solo se recomienda otro recurso a quien ya tiene la decisión «Esta vez no».', 'Another resource is only recommended after a «Not this time» decision.'))
+    return card.can_edit ? { kind: 'mark', mark: 'recomendacion', label: tr('Recomendar otro recurso', 'Recommend another resource') } : noEdit
   }
   if (card.column === 'recomendaciones' && target === 'esta_vez_no') {
-    return card.can_edit ? { kind: 'unmark', mark: 'recomendacion', label: 'Quitar la recomendación' } : noEdit
+    return card.can_edit ? { kind: 'unmark', mark: 'recomendacion', label: tr('Quitar la recomendación', 'Remove the recommendation') } : noEdit
   }
 
-  const noDossier = blocked('Tu perfil no puede abrir la ficha para decidir.')
+  const noDossier = blocked(tr('Tu perfil no puede abrir la ficha para decidir.', 'Your profile cannot open the record to decide.'))
   if (target === 'entrevistados' && PRESELECTION_STAGES.includes(card.stage)) {
-    return card.can_open_dossier ? { kind: 'dossier', label: 'Convocar a selección (en la ficha)' } : noDossier
+    return card.can_open_dossier ? { kind: 'dossier', label: tr('Convocar a selección (en la ficha)', 'Invite to selection (in the record)') } : noDossier
   }
   if (DECISION_COLUMNS.includes(target) && VOTING_STAGES.includes(card.stage)) {
-    if (card.stage === 'lista_espera' && target !== 'admitidos') return blocked('Desde la lista de espera solo se puede votar la admisión.')
-    return card.can_open_dossier ? { kind: 'dossier', label: 'Votar la decisión (en la ficha)' } : noDossier
+    if (card.stage === 'lista_espera' && target !== 'admitidos') return blocked(tr('Desde la lista de espera solo se puede votar la admisión.', 'From the waiting list you can only vote for admission.'))
+    return card.can_open_dossier ? { kind: 'dossier', label: tr('Votar la decisión (en la ficha)', 'Vote on the decision (in the record)') } : noDossier
   }
-  return blocked('Las tarjetas no vuelven a una etapa anterior ni saltan pasos: cada cambio necesita su decisión registrada.')
+  return blocked(tr('Las tarjetas no vuelven a una etapa anterior ni saltan pasos: cada cambio necesita su decisión registrada.', 'Cards never go back a stage or skip steps: each change needs its recorded decision.'))
 }

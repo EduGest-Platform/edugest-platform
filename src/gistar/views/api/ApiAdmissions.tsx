@@ -17,6 +17,7 @@ import { LearnerAccountPanel } from './LearnerAccountPanel'
 import { PlaceAcceptancePanel } from './PlaceAcceptancePanel'
 import { DossierPhase, DossierProgress } from './DossierPhase'
 import { BoardView } from './BoardView'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { ObservationsPanel } from './ObservationsPanel'
 import { dossierPhases, nextStep, type InterviewProgress } from '../../dossierSteps'
 import { useDossierLocation } from '../../useDossierLocation'
@@ -157,6 +158,8 @@ function readViewMode(): 'lista' | 'tablero' {
 }
 
 export function ApiApplications() {
+  const t = useTranslation()
+  const language = useLanguage()
   const { role } = useGistar()
   const { me } = useApiSession()
   const hasList = !me || me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
@@ -180,7 +183,7 @@ export function ApiApplications() {
   const [denied, setDenied] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const dossierDirty = useRef(false)
-  const dossier = useDossierLocation(() => !dossierDirty.current || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?'))
+  const dossier = useDossierLocation(() => !dossierDirty.current || window.confirm(t('Hay cambios sin guardar. ¿Quieres descartarlos?', 'There are unsaved changes. Discard them?')))
   const onDossierDirty = useCallback((dirty: boolean) => { dossierDirty.current = dirty }, [])
   // Grows after a manual registration; the list then reloads with whatever filters are on screen at that moment.
   const [registrations, setRegistrations] = useState(0)
@@ -228,16 +231,16 @@ export function ApiApplications() {
       onChanged={() => { void load(); setInboxRevision(value => value + 1) }} />
   )
   const viewSwitch = hasList && (
-    <div className="mb-5 flex gap-2" role="group" aria-label="Modo de vista">
-      <Button size="sm" variant={showBoard ? 'ghost' : 'primary'} aria-pressed={!showBoard} onClick={() => chooseView('lista')}>Lista</Button>
-      <Button size="sm" variant={showBoard ? 'primary' : 'ghost'} aria-pressed={showBoard} onClick={() => chooseView('tablero')}>Tablero</Button>
+    <div lang={language} className="mb-5 flex gap-2" role="group" aria-label={t('Modo de vista', 'View mode')}>
+      <Button size="sm" variant={showBoard ? 'ghost' : 'primary'} aria-pressed={!showBoard} onClick={() => chooseView('lista')}>{t('Lista', 'List')}</Button>
+      <Button size="sm" variant={showBoard ? 'primary' : 'ghost'} aria-pressed={showBoard} onClick={() => chooseView('tablero')}>{t('Tablero', 'Board')}</Button>
     </div>
   )
 
   if (showBoard)
     return (
       <>
-        <PageTitle title="Candidaturas" />
+        <PageTitle title={t('Candidaturas', 'Applications')} />
         {viewSwitch}
         {/* Profiles without the list register candidatures from their own home screen. */}
         {hasList && (
@@ -245,7 +248,7 @@ export function ApiApplications() {
             <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
           </div>
         )}
-        <BoardView onOpenDossier={dossier.open} />
+        <div lang={language}><BoardView onOpenDossier={dossier.open} /></div>
         {dossierModal}
       </>
     )
@@ -253,42 +256,42 @@ export function ApiApplications() {
   if (denied)
     return (
       <>
-        <PageTitle title="Candidaturas" />
-        <AccessDenied reason="Los expedientes de admisión solo están disponibles para algunos perfiles." />
+        <PageTitle title={t('Candidaturas', 'Applications')} />
+        <AccessDenied reason={t('Los expedientes de admisión solo están disponibles para algunos perfiles.', 'Admission records are only available to some profiles.')} />
       </>
     )
 
   return (
     <>
-      <PageTitle title="Candidaturas" />
+      <PageTitle title={t('Candidaturas', 'Applications')} />
       {viewSwitch}
       <div className="mb-5 empty:hidden">
         <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
       </div>
       <Card
         tour="applications-list"
-        title="Expedientes"
+        title={t('Expedientes', 'Records')}
         action={
-          <div className="flex items-center gap-2">
-            <span role="status" className="text-xs text-muted">{res ? `${res.total} en tu ámbito` : loadError ? '' : 'Cargando…'}</span>
-            <Button size="sm" variant="ghost" onClick={load} aria-label="Actualizar">
+          <div lang={language} className="flex items-center gap-2">
+            <span role="status" className="text-xs text-muted">{res ? t(`${res.total} en tu ámbito`, `${res.total} in your scope`) : loadError ? '' : t('Cargando…', 'Loading…')}</span>
+            <Button size="sm" variant="ghost" onClick={load} aria-label={t('Actualizar', 'Refresh')}>
               <RefreshCw className="size-3.5" aria-hidden />
             </Button>
           </div>
         }
       >
-        <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div lang={language} className="mb-4 flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
-            <Field label="Buscar expedientes" htmlFor="application-search">
+            <Field label={t('Buscar expedientes', 'Search records')} htmlFor="application-search">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-                <input id="application-search" aria-label="Buscar expedientes" placeholder="Nombre, correo o código" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} pl-9`} />
+                <input id="application-search" aria-label={t('Buscar expedientes', 'Search records')} placeholder={t('Nombre, correo o código', 'Name, email or code')} value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} pl-9`} />
               </div>
             </Field>
           </div>
-          <Field label="Convocatoria" htmlFor="application-call">
+          <Field label={t('Convocatoria', 'Intake')} htmlFor="application-call">
             <select id="application-call" className={`${inputCls} w-auto`} value={callId} onChange={(e) => setCallId(e.target.value)}>
-              <option value="">Todas las convocatorias</option>
+              <option value="">{t('Todas las convocatorias', 'All intakes')}</option>
               {calls.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre}
@@ -296,9 +299,9 @@ export function ApiApplications() {
               ))}
             </select>
           </Field>
-          <Field label="Etapa" htmlFor="application-stage">
+          <Field label={t('Etapa', 'Stage')} htmlFor="application-stage">
             <select id="application-stage" className={`${inputCls} w-auto`} value={stage} onChange={(e) => setStage(e.target.value as Stage | '')}>
-              <option value="">Todas las etapas</option>
+              <option value="">{t('Todas las etapas', 'All stages')}</option>
               {STAGES.map((s) => (
                 <option key={s} value={s}>
                   {humanize(s)}
@@ -310,11 +313,11 @@ export function ApiApplications() {
         {loadError ? (
           <Notice tone="warning" live="assertive">{loadError}</Notice>
         ) : res && !res.items.length ? (
-          <Empty>No hay expedientes con estos filtros en tu ámbito.</Empty>
+          <Empty>{t('No hay expedientes con estos filtros en tu ámbito.', 'No records match these filters in your scope.')}</Empty>
         ) : (
           <>
             {/* Phones: one card per application, so the code, person and stage fit without sideways scrolling. */}
-            <ul className="grid gap-2 md:hidden" aria-label="Expedientes">
+            <ul className="grid gap-2 md:hidden" aria-label={t('Expedientes', 'Records')}>
               {(res?.items ?? []).map((a) => (
                 <li key={a.id} className="grid gap-1 rounded-xl border border-line bg-white p-3">
                   <div className="flex items-start justify-between gap-2">
@@ -326,13 +329,13 @@ export function ApiApplications() {
                     <span className="font-mono">{a.codigo}</span> · {a.call_id} · {fmt(a.created_at)}
                   </p>
                   <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => dossier.open(a.id)}>
-                    Abrir ficha
+                    {t('Abrir ficha', 'Open record')}
                   </Button>
                 </li>
               ))}
             </ul>
             <div className="hidden md:block">
-            <Table head={['Código', 'Persona', 'Convocatoria', 'Etapa', 'Recibida', '']}>
+            <Table head={[t('Código', 'Code'), t('Persona', 'Person'), t('Convocatoria', 'Intake'), t('Etapa', 'Stage'), t('Recibida', 'Received'), '']}>
               {(res?.items ?? []).map((a) => (
                 <tr key={a.id}>
                   <td className="pl-2 font-mono text-xs">{a.codigo}</td>
@@ -347,7 +350,7 @@ export function ApiApplications() {
                   <td className="whitespace-nowrap text-xs text-muted">{fmt(a.created_at)}</td>
                   <td className="text-right">
                     <Button size="sm" variant="ghost" onClick={() => dossier.open(a.id)}>
-                      Abrir ficha
+                      {t('Abrir ficha', 'Open record')}
                     </Button>
                   </td>
                 </tr>

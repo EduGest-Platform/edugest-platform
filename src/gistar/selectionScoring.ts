@@ -1,5 +1,6 @@
 // KAN-48 scoring: what the evaluator still has to score, what is sent, and where the team disagrees.
 // The scores order the discussion before the vote; they never decide. The server checks every rule again.
+import { tr } from './i18n'
 import type { Schemas } from '../shared/api/client'
 
 export type ApplicationScores = Schemas['ApplicationScores']
@@ -42,7 +43,7 @@ export function toWrite(criteria: readonly Criterion[], draft: Draft): Schemas['
 }
 
 export function levelLabel(scale: readonly Schemas['ScaleLevel'][], value: number | null | undefined): string {
-  return scale.find((level) => level.value === value)?.label ?? 'Sin puntuar'
+  return scale.find((level) => level.value === value)?.label ?? tr('Sin puntuar', 'Not scored')
 }
 
 /** Criteria where the team's scores are far apart: the vote is easier once those are discussed. */
@@ -55,4 +56,4 @@ export function disagreements(scores: ApplicationScores): Criterion[] {
 }
 
 export const formatAverage = (value: number | null | undefined) =>
-  value === null || value === undefined ? '—' : value.toLocaleString('es-ES', { maximumFractionDigits: 1 })
+  value === null || value === undefined ? '—' : value.toLocaleString(tr('es-ES', 'en-GB'), { maximumFractionDigits: 1 })
