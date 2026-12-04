@@ -270,7 +270,10 @@ flowchart TD
     Apply --> Preselection["Preselection and requirements review"]
     Preselection -->|Invitation| Selection["Assessment and deliberation"]
     Selection --> Decision{"Human decision"}
-    Decision -->|Admitted| Enrolment["Cohort enrolment"]
+    Decision -->|Admitted| Reserved["Place reserved, awaiting acceptance"]
+    Reserved -->|Selection or administration records the acceptance| Enrolment["Cohort enrolment created"]
+    Reserved -->|Deadline passed and recorded| Released["Offer expired, place released"]
+    Enrolment -->|Documentation accredited| Formalised["Enrolment formalised"]
     Decision -->|Waitlisted| Waitlist["Waiting list"]
     Decision -->|Not admitted| Outcome["Selection outcome"]
     Waitlist -->|Seat available and reviewed again| Decision
