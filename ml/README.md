@@ -32,9 +32,13 @@ La revisión de datos y ética de Elizabeth, la aceptación del umbral experimen
 
 ### Scheduled synthetic scoring / Scoring sintético programado
 
-ES — El [workflow de scoring sintético](../.github/workflows/synthetic-dropout-scoring.yml) se ejecuta los lunes a las 05:23 UTC desde la rama por defecto y también admite ejecución manual en GitHub Actions. Genera sus propios fixtures con semilla fija, evalúa y puntúa la partición de prueba. El resumen muestra observaciones puntuadas, abstenciones y señales experimentales por cohorte sintética. Los archivos individuales se quedan en el runner. La importación de alertas sigue siendo un paso separado con mapeo explícito y revisión humana.
+ES — El [workflow de abandono sintético](../.github/workflows/synthetic-dropout-scoring.yml) está programado los lunes a las 05:23 UTC en la rama por defecto y también admite ejecución manual. Entrena, evalúa y puntúa datos de prueba sintéticos; registra métricas y una versión JSON sin promoción en **MLflow local al runner**. La base SQLite y los datos por observación no se publican ni se envían a un servidor MLflow compartido.
 
-EN — The linked workflow runs on Mondays at 05:23 UTC from the default branch and can also be started manually in GitHub Actions. It generates its own fixed-seed fixtures, evaluates and scores the holdout. The summary shows scored observations, abstentions and experimental signals per synthetic cohort. Individual files stay on the runner. Alert import remains a separate step with explicit enrollment mapping and human review.
+En el mismo run se empareja explícitamente **una señal experimental** con una matrícula sintética de una base PostgreSQL nueva y desechable. El importador comprueba que repetir el lote no duplica la alerta. Chromium abre **Analítica del grupo → Revisar alertas**, registra una nota de apoyo y cierra la alerta; PostgreSQL confirma ambas intervenciones y que la matrícula sigue activa. No se toca staging ni se automatizan decisiones sobre personas.
+
+Para ver el resultado: abre el run en **Actions → Synthetic dropout scoring**. El resumen incluye ID del run de MLflow, versión del modelo y recuentos por cohorte. El artefacto `synthetic-dropout-evidence-…` conserva 14 días el resumen, la evaluación agregada, la ficha del modelo y las dos capturas de EduGest. No contiene scores individuales, credenciales ni un registro MLflow persistente remoto. El umbral sigue pendiente de aceptación y los resultados no validan predicción sobre personas.
+
+EN — The Monday/manual workflow trains, evaluates and scores a synthetic holdout, registers the experiment and an unpromoted JSON model in runner-local MLflow, and imports one explicitly mapped synthetic signal into disposable PostgreSQL. Chromium verifies teacher support and closure without changing enrollment. The Actions summary and 14-day evidence bundle show aggregate results, local tracking provenance and synthetic screenshots; no individual scores, remote tracking or staging writes.
 
 ## KAN-179 / KAN-198 — evaluation / evaluación
 

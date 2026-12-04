@@ -1,4 +1,5 @@
 /** Verify recovery of a committed synthetic note after the response is lost. */
+import { join } from 'node:path'
 import { check, errors, finish, newBrowser, sleep } from './cdp.mjs'
 import { interceptWrites, tryDismiss, waitForWrite } from './pending-response.mjs'
 
@@ -33,6 +34,7 @@ await page.initScript(`(() => {
   }
 })()`)
 const dialog = "document.querySelector('[role=dialog]')"
+const evidenceDir = process.env.DROPOUT_DEMO_EVIDENCE_DIR
 const note = 'Nota de apoyo sintética con respuesta perdida.'
 const closureNote = 'Cierre docente sintético tras revisar el historial.'
 
@@ -90,6 +92,13 @@ try {
     fixtureCohortAvailable && await page.set(cohortSelector, 'COH-IA'))
   requireCheck('The teacher can review the synthetic alert', await page.waitText('Revisar alerta') &&
     await page.click('Revisar alerta') && await page.waitText('Registrar intervención'))
+  if (evidenceDir) {
+    requireCheck('Weekly model and experimental signal are visible in the review',
+      await page.waitText('Modelo synthetic-dropout-v2') &&
+      await page.waitText('Señal experimental de apoyo disponible.') &&
+      await page.waitText('Señal para revisar. No sirve para tomar decisiones sobre una persona.'))
+    await page.shot(join(evidenceDir, 'alerta-sintetica.png'))
+  }
   await page.ev('window.dropNextWrite = true')
   requireCheck('Commit the support note while its response is pending',
     await page.set('#risk-kind', 'support') && await page.set('#risk-note', note) &&
@@ -138,6 +147,7 @@ try {
     await page.set('#risk-state', 'closed') && await page.waitText('Revisar alerta') &&
     await page.click('Revisar alerta') && await page.waitText(closureNote) &&
     await page.ev(`!${dialog}.querySelector('button[type=submit]') && window.delayedWrites.length === 2`))
+  if (evidenceDir) await page.shot(join(evidenceDir, 'alerta-cerrada.png'))
   await page.ev(`${dialog}.querySelector('[aria-label="Cerrar"]').click()`)
   requireCheck('Closed alerts no longer count as pending or under review in analytics',
     await page.nav('Analítica del grupo') && await page.waitText('Revisar alertas de esta cohorte') &&
