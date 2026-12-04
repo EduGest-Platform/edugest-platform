@@ -243,11 +243,11 @@ All accounts are synthetic and share the password you set in `GISTAR_DEMO_PASSWO
 
 | Area | Tools |
 | --- | --- |
-| Web | React 19, Vite 8, TypeScript, Tailwind CSS 4 |
-| API | Python 3.12, FastAPI, SQLAlchemy 2, OpenAPI |
-| Data | PostgreSQL 16, pgvector, Alembic |
-| Machine learning | scikit-learn, local MLflow tracking and model registry |
-| Testing and infrastructure | Vitest, pytest, Chromium journeys, Docker Compose, GitHub Actions |
+| Web | ![React](https://img.shields.io/badge/React-19-087ea4?style=flat-square) ![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-007b89?style=flat-square) |
+| API | ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-00796b?style=flat-square) ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2-a32128?style=flat-square) ![OpenAPI](https://img.shields.io/badge/OpenAPI-397500?style=flat-square) |
+| Data | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169e1?style=flat-square) ![pgvector](https://img.shields.io/badge/pgvector-4169e1?style=flat-square) ![Alembic](https://img.shields.io/badge/Alembic-5f6368?style=flat-square) |
+| Machine learning | ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square) ![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=flat-square) · Local tracking and model registry |
+| Testing and infrastructure | ![Vitest](https://img.shields.io/badge/Vitest-557400?style=flat-square) ![pytest](https://img.shields.io/badge/pytest-146d91?style=flat-square) ![Chromium](https://img.shields.io/badge/Chromium-3169bf?style=flat-square) ![Docker Compose](https://img.shields.io/badge/Docker_Compose-1768ba?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2457a6?style=flat-square) |
 
 </details>
 
