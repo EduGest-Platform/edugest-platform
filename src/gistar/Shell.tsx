@@ -1,4 +1,5 @@
-import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2, UsersRound } from 'lucide-react'
+import { ChevronDown, CloudOff, Compass, LogOut, Plug, RotateCcw, Settings2, UsersRound } from 'lucide-react'
+import { ConnectorsPanel } from './components/ConnectorsPanel'
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
@@ -86,6 +87,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const en = appearance.language === 'en'
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
+  const [connectorsOpen, setConnectorsOpen] = useState(false)
   /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
   const [guide, setGuide] = useState<string | null>(null)
   const tourTrigger = useRef<HTMLElement | null>(null)
@@ -275,7 +277,13 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                 <span className="sr-only md:not-sr-only">{en ? 'Staff' : 'Personal'}</span>
               </button>
             )}
+            <button type="button" aria-haspopup="dialog" data-tour="connectors" onClick={() => setConnectorsOpen(true)} className={sideAction}>
+              <Plug className="size-4 text-[#d2caff]" aria-hidden />
+              <span className="sr-only md:not-sr-only">{en ? 'Connectors' : 'Conectores'}</span>
+            </button>
+            {connectorsOpen && <ConnectorsPanel english={en} onClose={() => setConnectorsOpen(false)} />}
             <details ref={settings} className="group md:relative" id="header-controls" lang={appearance.language}>
+
               <summary data-tour="settings" className={`${sideAction} list-none [&::-webkit-details-marker]:hidden`}>
                 <Settings2 className="size-4 text-[#d2caff]" aria-hidden />
                 <span className="sr-only md:not-sr-only md:flex-1">{en ? 'Settings' : 'Ajustes'}</span>
