@@ -5,6 +5,7 @@ description = "EduGest · API FastAPI del Proyecto Final 2 · datos exclusivamen
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.118",  # Keep request-scoped dependencies open through StreamingResponse.
+  "opentelemetry-api==1.45.3",  # FastAPI 0.165.1's ASGI telemetry is incompatible with 1.46.0's get_logger signature.
   "uvicorn[standard]>=0.30",
   "sqlalchemy>=2.0.30",
   "alembic>=1.13",
