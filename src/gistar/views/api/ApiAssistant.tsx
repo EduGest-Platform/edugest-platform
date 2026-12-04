@@ -273,6 +273,23 @@ export function ApiAssistant() {
           </ul>
         </details>
       )}
+      {role === "coder" && (
+        <details className="mb-4 rounded-2xl border border-line bg-white px-4 py-3">
+          <summary className="cursor-pointer font-semibold text-heading">{t("Ayuda para mis estudios", "Help with my studies")}</summary>
+          <p className="my-2 text-sm text-muted">{t(
+            "Pregunta sobre un ejercicio con Mentor o consulta en Mis entregas el feedback que haya publicado Docencia. El asistente no genera ni modifica calificaciones.",
+            "Ask Mentor about an exercise or go to My submissions for feedback published by your teacher. The assistant does not generate or change grades.",
+          )}</p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => questionInput.current?.focus()}>{t("Mentor · Preguntar sobre un ejercicio", "Mentor · Ask about an exercise")}</Button>
+            </li>
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => navigate("entregas")}>{t("Revisor · Ver feedback publicado", "Reviewer · View published feedback")}</Button>
+            </li>
+          </ul>
+        </details>
+      )}
       <section aria-label="Chat de EduGest" className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
           <h2 className="font-semibold text-heading">Conversación</h2>

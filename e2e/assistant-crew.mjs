@@ -92,9 +92,67 @@ async function checkApi() {
   }
 }
 
+async function checkLearnerApi() {
+  const page = await newBrowser()
+  await page.initScript(`(() => {
+    sessionStorage.setItem('gistar-api-token', 'synthetic-learner-test');
+    window.learnerCalls = [];
+    const originalFetch = window.fetch.bind(window);
+    const enrollment = { enrollment_id: 'OWN-ENROLLMENT', cohort_id: 'COH-IA', cohort_name: 'Synthetic IA', status: 'activa' };
+    const submission = (id, title) => ({
+      assignment_id: id, title, state: 'on_time', due_at: '2026-12-10T12:00:00Z', reviewed: true,
+      submission: { id, first_submitted_at: '2026-12-03T12:00:00Z' },
+    });
+    window.fetch = async (input, options) => {
+      const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+      if (!url.pathname.startsWith('/api/')) return originalFetch(input, options);
+      const method = options?.method ?? input.method ?? 'GET';
+      window.learnerCalls.push({path: url.pathname, method});
+      switch (url.pathname) {
+        case '/api/v1/auth/me':
+          return Response.json({ id: 'TEST-LEARNER', email: 'learner@example.test', display_name: 'Synthetic Learner',
+            person_id: 'PERSON-1', enrollments: [{ cohort_id: 'COH-IA', estado: 'activa' }], application_ids: [], roles: [] });
+        case '/api/v1/cohorts': return Response.json([]);
+        case '/api/v1/me/enrollments':
+          return Response.json({items: [enrollment]});
+        case '/api/v1/enrollments/OWN-ENROLLMENT/submissions':
+          return Response.json({items: [submission('PUBLIC-OWN', 'Ejercicio con feedback'), submission('PENDING-OWN', 'Ejercicio con revisión pendiente')]});
+        case '/api/v1/submissions/PUBLIC-OWN/feedback':
+          return Response.json({feedback: {label: 'Feedback docente aprobado', body: 'Explica tu caso de prueba.', version: 1}});
+        case '/api/v1/submissions/PENDING-OWN/feedback':
+          return Response.json({feedback: null});
+        default:
+          return Response.json({items: []});
+      }
+    };
+  })()`)
+  await page.goto(apiMode.href)
+  assert('Learner opens the scoped study help, not teacher tools', await page.waitFor(`Array.from(document.querySelectorAll('nav button'))
+    .some(x => x.textContent.includes('Asistente'))`) && await page.nav('Asistente') && await page.waitText('Ayuda para mis estudios')
+    && await page.ev(`!document.querySelector('[data-testid="demo-agent-crew"]') &&
+      !['Equipo de agentes IA','Radar ·','Archivista ·'].some(text => document.querySelector('main').textContent.includes(text))`))
+  await page.ev(`Array.from(document.querySelectorAll('main details'))
+    .find(x => x.querySelector('summary')?.textContent.includes('Ayuda para mis estudios')).open = true`)
+  assert('Learner Mentor focuses the composer without submitting a prompt',
+    await page.click('Mentor · Preguntar sobre un ejercicio', 'document.querySelector("main")')
+    && await page.ev(`document.activeElement.id === 'assistant-question' && !window.learnerCalls.some(x => x.method !== 'GET')`))
+  assert('Learner Reviewer opens the existing own-submissions view',
+    await page.click('Revisor · Ver feedback publicado', 'document.querySelector("main")')
+    && await page.waitText('Mis entregas') && await page.waitText('Ejercicio con feedback'))
+  await page.ev(`document.querySelectorAll('main details').forEach(item => { item.open = true })`)
+  assert('Learner sees published feedback and the empty state for unpublished feedback',
+    await page.waitText('Explica tu caso de prueba.') && await page.waitText('Todavía no hay feedback publicado.'))
+  assert('Learner shortcuts use only own-submission reads and no draft, risk or write routes',
+    await page.ev(`window.learnerCalls.every(x => x.method === 'GET' && !/feedback-drafts|feedback-queue|risk-alerts/.test(x.path)) &&
+      window.learnerCalls.filter(x => x.path.endsWith('/submissions')).every(x => x.path.includes('/OWN-ENROLLMENT/'))`))
+}
+
 try {
   await checkLocal()
-  if (apiMode) await checkApi()
+  if (apiMode) {
+    await checkApi()
+    await checkLearnerApi()
+  }
   assert('No uncaught browser errors', errors.length === 0)
 } catch (error) {
   check('Assistant team journey', false, error.message)
