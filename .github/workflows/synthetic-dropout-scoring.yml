@@ -8,6 +8,11 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/synthetic-dropout-scoring.yml'
+      - 'ml/dropout/**'
+      - 'ml/requirements*.txt'
+      - 'api/app/modules/risk/**'
+      - 'e2e/prepare-weekly-dropout.py'
+      - 'e2e/risk-pending.mjs'
 
 permissions:
   contents: read
@@ -16,10 +21,19 @@ concurrency:
   group: synthetic-dropout-scoring-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   score:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: edugest-dropout-${{ github.run_id }}-${{ github.run_attempt }}
+      GISTAR_EMAIL_ENABLED: 'false'
+      GISTAR_ZOOM_ENABLED: 'false'
+      GISTAR_ZOOM_PROVISIONING_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,44 +41,122 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r ml/requirements.txt
-      - name: Score the synthetic holdout
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set runner-local evidence directories
         run: |
-          artifacts="$RUNNER_TEMP/synthetic-dropout"
-          python -m ml.dropout.train --out "$artifacts" --seed 42 --people 300
-          python -m ml.dropout.evaluate --artifacts "$artifacts"
-          python -m ml.dropout.score --artifacts "$artifacts"
-      - name: Report aggregate counts for human review
+          printf 'DROPOUT_WORK=%s/synthetic-dropout\nDROPOUT_DEMO_EVIDENCE_DIR=%s/dropout-evidence\n' \
+            "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - run: python -m pip install -r ml/requirements-tracking.txt
+      - name: Train, score and register the synthetic model in local MLflow
         run: |
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$DROPOUT_WORK" "$DROPOUT_DEMO_EVIDENCE_DIR"
+          python -m ml.dropout.train --out "$DROPOUT_WORK/results" --seed 42 --people 300
+          python -m ml.dropout.evaluate --artifacts "$DROPOUT_WORK/results"
+          python -m ml.dropout.score --artifacts "$DROPOUT_WORK/results"
+          python -m ml.dropout.model_card --artifacts "$DROPOUT_WORK/results"
+          python -m ml.dropout.tracking --artifacts "$DROPOUT_WORK/results" --store "$DROPOUT_WORK/tracking" > "$DROPOUT_WORK/mlflow.json"
+      - name: Start an isolated EduGest demo database and browser stack
+        run: |
+          db_password=$(openssl rand -hex 24)
+          demo_password=$(openssl rand -hex 24)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$demo_password"
+          printf 'GISTAR_DB_PASSWORD=%s\nGISTAR_DEMO_PASSWORD=%s\n' "$db_password" "$demo_password" > infra/.env
+          printf 'GISTAR_DEMO_PASSWORD=%s\nCHROME_BIN=%s\n' "$demo_password" "$(command -v google-chrome)" >> "$GITHUB_ENV"
+          docker compose -f infra/compose.yaml up -d --build --wait --wait-timeout 120 db api web
+      - name: Import one model signal in the disposable database and verify replay
+        run: |
+          docker compose -f infra/compose.yaml cp "$DROPOUT_WORK/results/scores.json" api:/tmp/weekly-dropout-scores.json
+          docker compose -f infra/compose.yaml exec -T \
+            -e GISTAR_E2E_FIXTURE=disposable-synthetic -e GISTAR_WEEKLY_DROPOUT_STEP=import \
+            api python - < e2e/prepare-weekly-dropout.py > "$DROPOUT_WORK/import.json"
+      - name: Show the imported alert in EduGest and verify the persisted human review
+        env:
+          WEB_URL: http://localhost:8443/
+        run: |
+          node e2e/risk-pending.mjs
+          docker compose -f infra/compose.yaml exec -T \
+            -e GISTAR_E2E_FIXTURE=disposable-synthetic -e GISTAR_WEEKLY_DROPOUT_STEP=verify \
+            api python - < e2e/prepare-weekly-dropout.py > "$DROPOUT_WORK/review.json"
+      - name: Publish aggregate scoring, MLflow and EduGest evidence
+        run: |
+          python - <<'PY'
           import json
           import os
           from collections import Counter, defaultdict
           from pathlib import Path
 
-          path = Path(os.environ['RUNNER_TEMP']) / 'synthetic-dropout' / 'scores.json'
-          results = json.loads(path.read_text(encoding='utf-8'))
-          if (results['synthetic_only'] is not True or results['human_review_only'] is not True
-                  or results['validated_for_people'] is not False):
-              raise ValueError('Expected synthetic scores for human review only')
-
+          root = Path(os.environ["DROPOUT_WORK"])
+          evidence = Path(os.environ["DROPOUT_DEMO_EVIDENCE_DIR"])
+          scores = json.loads((root / "results/scores.json").read_text(encoding="utf-8"))
+          tracking = json.loads((root / "mlflow.json").read_text(encoding="utf-8"))
+          ingest = json.loads((root / "import.json").read_text(encoding="utf-8"))
+          review = json.loads((root / "review.json").read_text(encoding="utf-8"))
+          if (scores["synthetic_only"] is not True or scores["human_review_only"] is not True
+                  or scores["validated_for_people"] is not False
+                  or scores["threshold_accepted_by_po"] is not False
+                  or tracking["synthetic_only"] is not True or tracking["promoted"] is not False
+                  or ingest["model_hash"] != scores["model_hash"]
+                  or (ingest["created"], ingest["repeat_created"], ingest["repeat_unchanged"]) != (1, 0, 1)
+                  or review != {"closed": 1, "support_notes": 1, "enrollment_still_active": True}):
+              raise ValueError("Incomplete or unexpected synthetic flow evidence")
           cohorts = defaultdict(Counter)
-          for row in results['rows']:
-              cohort, status = row['cohort_id'], row['status']
-              if not cohort.startswith('synthetic-') or status not in {'scored', 'abstained'}:
-                  raise ValueError('Unexpected cohort or scoring status')
+          for row in scores["rows"]:
+              cohort, status = row["cohort_id"], row["status"]
+              if not cohort.startswith("synthetic-") or status not in {"scored", "abstained"}:
+                  raise ValueError("Unexpected cohort or scoring status")
               cohorts[cohort][status] += 1
-              if row['experimental_support_signal'] is True:
-                  cohorts[cohort]['signals'] += 1
+              if row["experimental_support_signal"] is True:
+                  cohorts[cohort]["signals"] += 1
           if not cohorts:
-              raise ValueError('No synthetic holdout observations')
-
-          print('## Synthetic dropout scoring')
-          print('\nOffline demonstration for human review. Counts are observations, not unique people.')
-          print(f"\nModel SHA-256 `{results['model_hash']}`\n")
-          print('| Synthetic cohort | Observations | Scored | Abstained | Experimental signals |')
-          print('| --- | ---: | ---: | ---: | ---: |')
+              raise ValueError("No synthetic holdout observations")
+          lines = [
+              "## Synthetic dropout: MLflow and human review",
+              "",
+              "Synthetic demo only. Counts are observations, not unique people. Not validated for people.",
+              "The validation threshold is experimental and has not been accepted by Product.",
+              "",
+              f"- Code under test: `{os.environ['GITHUB_SHA']}`",
+              f"- Model SHA-256: `{scores['model_hash']}`",
+              f"- Local MLflow run: `{tracking['run_id']}`",
+              f"- Registry: `{tracking['registered_model']}`, version `{tracking['registered_version']}` (not promoted).",
+              "- EduGest: **1** alert imported; **0** new alerts on repeat.",
+              "- Teacher review: one support note and one closure persisted; enrollment still active.",
+              "- Only the disposable PostgreSQL database was modified. No staging, remote MLflow or learner decision.",
+              "",
+              "| Synthetic cohort | Observations | Scored | Abstained | Experimental signals |",
+              "| --- | ---: | ---: | ---: | ---: |",
+          ]
           for cohort, counts in sorted(cohorts.items()):
-              scored, abstained = counts['scored'], counts['abstained']
-              print(f"| {cohort} | {scored + abstained} | {scored} | {abstained} | {counts['signals']} |")
+              scored, abstained = counts["scored"], counts["abstained"]
+              lines.append(f"| {cohort} | {scored + abstained} | {scored} | {abstained} | {counts['signals']} |")
+          summary = "\n".join(lines) + "\n"
+          (evidence / "summary.md").write_text(summary, encoding="utf-8")
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as handle:
+              handle.write(summary)
           PY
+          cp "$DROPOUT_WORK/results/evaluation.csv" "$DROPOUT_DEMO_EVIDENCE_DIR/"
+          cp "$DROPOUT_WORK/results/model-card.md" "$DROPOUT_DEMO_EVIDENCE_DIR/"
+      - name: Attach the aggregate report and synthetic browser screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-dropout-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/dropout-evidence/summary.md
+            ${{ runner.temp }}/dropout-evidence/evaluation.csv
+            ${{ runner.temp }}/dropout-evidence/model-card.md
+            ${{ runner.temp }}/dropout-evidence/alerta-sintetica.png
+            ${{ runner.temp }}/dropout-evidence/alerta-cerrada.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Diagnostics for the disposable stack
+        if: failure()
+        run: |
+          if [ -f infra/.env ]; then docker compose -f infra/compose.yaml logs --no-color --tail=80 db api web; fi
+      - name: Remove disposable services and temporary scores
+        if: always()
+        run: |
+          if [ -f infra/.env ]; then docker compose -f infra/compose.yaml down -v; fi
+          if [ -n "${DROPOUT_WORK:-}" ]; then rm -rf -- "$DROPOUT_WORK"; fi
