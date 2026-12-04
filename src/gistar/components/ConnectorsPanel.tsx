@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bot, Calendar, CheckCircle2, FolderOpen, GitBranch, KanbanSquare, Mail, MessageSquare, Plug, Video } from 'lucide-react'
+import { Bot, Calendar, CheckCircle2, FolderOpen, GitBranch, KanbanSquare, Mail, MessageSquare, Plug, Sparkles, Video } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button, Notice } from '../ui'
 import { Modal } from './Modal'
@@ -7,7 +7,8 @@ import { Modal } from './Modal'
 /**
  * Connectors: the apps EduGest could link through their APIs.
  * Demo only: nothing is connected for real, no account is asked for and no data leaves EduGest.
- * Linking only marks the card in this browser tab, so the team can show how it would work.
+ * Linking only marks the card until the page is reloaded, so the team can show how it would work.
+ * The Shell keeps the marks, so closing and opening the panel keeps them.
  */
 
 type Text = { es: string; en: string }
@@ -18,12 +19,12 @@ type Connector = {
   icon: LucideIcon
   purpose: Text
   api: string
-  auth: string
+  auth: string | Text
   scopes: string[]
   data: Text
 }
 
-const CONNECTORS: Connector[] = [
+export const CONNECTORS: Connector[] = [
   {
     id: 'zoom', name: 'Zoom', icon: Video,
     purpose: { es: 'Crear reuniones para entrevistas, tutorías y clases.', en: 'Create meetings for interviews, tutoring and classes.' },
@@ -42,15 +43,22 @@ const CONNECTORS: Connector[] = [
     id: 'google-drive', name: 'Google Drive', icon: FolderOpen,
     purpose: { es: 'Importar documentos del curso para el asistente.', en: 'Import course documents for the assistant.' },
     api: 'Google Drive API v3', auth: 'OAuth 2.0 (Google Workspace)',
-    scopes: ['https://www.googleapis.com/auth/drive.readonly'],
-    data: { es: 'Solo los archivos que elijas, en modo lectura.', en: 'Only the files you choose, read-only.' },
+    scopes: ['https://www.googleapis.com/auth/drive.file'],
+    data: { es: 'Solo los archivos que elijas o abras con EduGest.', en: 'Only the files you pick or open with EduGest.' },
+  },
+  {
+    id: 'gemini', name: 'Google Gemini', icon: Sparkles,
+    purpose: { es: 'Modelo que usa hoy el asistente para entender la pregunta y redactar la respuesta con citas.', en: 'Model the assistant uses today to understand the question and write the answer with citations.' },
+    api: 'Gemini API (generateContent)', auth: { es: 'Clave de API en el servidor, nunca en el navegador', en: 'API key on the server, never in the browser' },
+    scopes: [],
+    data: { es: 'La pregunta y fragmentos de documentos autorizados. La pantalla pide no escribir datos personales.', en: 'The question and authorised document fragments. The screen asks people not to write personal data.' },
   },
   {
     id: 'claude', name: 'Claude (Anthropic)', icon: Bot,
-    purpose: { es: 'Modelo del asistente y de los borradores de feedback. Sugiere; decide una persona.', en: 'Model for the assistant and feedback drafts. It suggests; a person decides.' },
-    api: 'Anthropic Messages API', auth: 'API key (en el servidor, nunca en el navegador)',
-    scopes: ['messages:create'],
-    data: { es: 'Pregunta y fragmentos de documentos autorizados, sin datos personales.', en: 'The question and authorised document fragments, with no personal data.' },
+    purpose: { es: 'Modelo alternativo para el asistente. No está en uso hoy.', en: 'Alternative model for the assistant. Not in use today.' },
+    api: 'Anthropic Messages API', auth: { es: 'Clave de API en el servidor, nunca en el navegador', en: 'API key on the server, never in the browser' },
+    scopes: [],
+    data: { es: 'Lo mismo que Gemini: la pregunta y fragmentos de documentos autorizados.', en: 'The same as Gemini: the question and authorised document fragments.' },
   },
   {
     id: 'outlook', name: 'Microsoft Outlook', icon: Mail,
@@ -69,8 +77,8 @@ const CONNECTORS: Connector[] = [
   {
     id: 'github', name: 'GitHub', icon: GitBranch,
     purpose: { es: 'Enlazar los repositorios de las entregas de proyecto.', en: 'Link project submission repositories.' },
-    api: 'GitHub REST API', auth: 'OAuth App / GitHub App',
-    scopes: ['public_repo (read)'],
+    api: 'GitHub REST API', auth: 'GitHub App',
+    scopes: ['Metadata: read-only', 'Contents: read-only'],
     data: { es: 'Enlace y estado de repositorios públicos.', en: 'Link and status of public repositories.' },
   },
   {
@@ -82,14 +90,19 @@ const CONNECTORS: Connector[] = [
   },
 ]
 
-export function ConnectorsPanel({ english, onClose }: { english: boolean; onClose: () => void }) {
+export function ConnectorsPanel({ english, linked, onLink, onClose }: {
+  english: boolean
+  /** Ids marked as linked (demo). Kept by the Shell, so they survive closing the panel. */
+  linked: readonly string[]
+  onLink: (id: string) => void
+  onClose: () => void
+}) {
   const t = (es: string, en: string) => (english ? en : es)
   const [chosen, setChosen] = useState<Connector | null>(null)
-  const [linked, setLinked] = useState<string[]>([])
   const [notice, setNotice] = useState('')
 
   function link(connector: Connector) {
-    setLinked((current) => [...current, connector.id])
+    onLink(connector.id)
     setNotice(t(`${connector.name} marcado como vinculado (demo): no se ha conectado ninguna cuenta real.`,
       `${connector.name} marked as linked (demo): no real account was connected.`))
     setChosen(null)
@@ -100,8 +113,8 @@ export function ConnectorsPanel({ english, onClose }: { english: boolean; onClos
       <Modal open={!chosen} onClose={onClose} size="lg" title={t('Conectores', 'Connectors')}
         subtitle={t('Apps que EduGest puede conectar por API', 'Apps EduGest can connect through APIs')}>
         <div className="grid gap-4 text-sm" lang={english ? 'en' : 'es'}>
-          <Notice>{t('Demostración: ningún conector está activo. Vincular solo lo marca en esta pestaña; no se pide ninguna cuenta ni salen datos de EduGest.',
-            'Demo: no connector is active. Linking only marks it in this tab; no account is asked for and no data leaves EduGest.')}</Notice>
+          <Notice>{t('Demostración: ningún conector está activo. Vincular solo lo marca hasta que recargues la página; no se pide ninguna cuenta ni salen datos de EduGest.',
+            'Demo: no connector is active. Linking only marks it until you reload the page; no account is asked for and no data leaves EduGest.')}</Notice>
           {notice && <Notice live="polite">{notice}</Notice>}
           <ul className="grid gap-3 sm:grid-cols-2">
             {CONNECTORS.map((connector) => {
@@ -142,9 +155,13 @@ export function ConnectorsPanel({ english, onClose }: { english: boolean; onClos
             <h3 className="font-semibold">{t('Información técnica', 'Technical details')}</h3>
             <dl className="grid gap-2 sm:grid-cols-[10rem_1fr]">
               <dt className="text-muted">API</dt><dd>{chosen.api}</dd>
-              <dt className="text-muted">{t('Autorización', 'Authorisation')}</dt><dd>{chosen.auth}</dd>
+              <dt className="text-muted">{t('Autorización', 'Authorisation')}</dt>
+              <dd>{typeof chosen.auth === 'string' ? chosen.auth : english ? chosen.auth.en : chosen.auth.es}</dd>
               <dt className="text-muted">{t('Permisos (scopes)', 'Permissions (scopes)')}</dt>
-              <dd><ul>{chosen.scopes.map((scope) => <li key={scope}><code className="text-xs">{scope}</code></li>)}</ul></dd>
+              <dd>{chosen.scopes.length === 0
+                ? t('No usa scopes: el acceso lo da la clave de API.', 'No scopes: access comes from the API key.')
+                : <ul>{chosen.scopes.map((scope) => <li key={scope}><code className="text-xs">{scope}</code></li>)}</ul>}</dd>
+
               <dt className="text-muted">{t('Datos que usaría', 'Data it would use')}</dt><dd>{english ? chosen.data.en : chosen.data.es}</dd>
               <dt className="text-muted">{t('Tokens', 'Tokens')}</dt><dd>{t('Se guardarían cifrados en el servidor, nunca en el navegador.', 'Would be stored encrypted on the server, never in the browser.')}</dd>
               <dt className="text-muted">{t('Decisiones', 'Decisions')}</dt><dd>{t('El conector no decide nada sobre personas: siempre decide una persona del equipo.', 'The connector decides nothing about people: a team member always decides.')}</dd>

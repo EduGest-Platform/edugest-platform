@@ -88,6 +88,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
   const [connectorsOpen, setConnectorsOpen] = useState(false)
+  const [linkedConnectors, setLinkedConnectors] = useState<string[]>([])
   /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
   const [guide, setGuide] = useState<string | null>(null)
   const tourTrigger = useRef<HTMLElement | null>(null)
@@ -277,11 +278,18 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                 <span className="sr-only md:not-sr-only">{en ? 'Staff' : 'Personal'}</span>
               </button>
             )}
-            <button type="button" aria-haspopup="dialog" data-tour="connectors" onClick={() => setConnectorsOpen(true)} className={sideAction}>
-              <Plug className="size-4 text-[#d2caff]" aria-hidden />
-              <span className="sr-only md:not-sr-only">{en ? 'Connectors' : 'Conectores'}</span>
-            </button>
-            {connectorsOpen && <ConnectorsPanel english={en} onClose={() => setConnectorsOpen(false)} />}
+            {/* Staff only: learners and applicants have nothing to connect. */}
+            {(!API_MODE || session.me?.person_id === null) && (
+              <button type="button" aria-haspopup="dialog" data-tour="connectors" onClick={() => setConnectorsOpen(true)} className={sideAction}>
+                <Plug className="size-4 text-[#d2caff]" aria-hidden />
+                <span className="sr-only md:not-sr-only">{en ? 'Connectors' : 'Conectores'}</span>
+              </button>
+            )}
+            {connectorsOpen && (
+              <ConnectorsPanel english={en} linked={linkedConnectors} onClose={() => setConnectorsOpen(false)}
+                onLink={(id) => setLinkedConnectors((current) => current.includes(id) ? current : [...current, id])} />
+            )}
+
             <details ref={settings} className="group md:relative" id="header-controls" lang={appearance.language}>
 
               <summary data-tour="settings" className={`${sideAction} list-none [&::-webkit-details-marker]:hidden`}>
