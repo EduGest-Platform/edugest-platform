@@ -3,6 +3,7 @@ import { Eye, MessageSquare } from 'lucide-react'
 import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { COLUMNS, LABEL_TEXT, NO_FILTERS, dropMove, filterCards, type BoardFilters, type Card, type Column, type Label, type Move } from '../../board'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { BoardCardPanel } from './BoardCardPanel'
 import { usePolling } from './usePolling'
@@ -10,6 +11,8 @@ import { usePolling } from './usePolling'
 const REFRESH_MS = 4000
 
 export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: string) => void }) {
+  const t = useTranslation()
+  const language = useLanguage()
   const [cards, setCards] = useState<Card[]>()
   const [updatedAt, setUpdatedAt] = useState<string>()
   const [problem, setProblem] = useState('')
@@ -28,9 +31,9 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
         setProblem('')
       } else setProblem(problemText(describeApiError(result.response.status, result.error)))
     } catch {
-      if (!signal?.aborted) setProblem('Sin conexión: el tablero puede estar desactualizado. Se volverá a intentar.')
+      if (!signal?.aborted) setProblem(t('Sin conexión: el tablero puede estar desactualizado. Se volverá a intentar.', 'No connection: the board may be out of date. It will try again.'))
     }
-  }, [])
+  }, [t])
   usePolling(refresh, REFRESH_MS)
 
   const open = cards?.find((card) => card.application_id === openId)
@@ -48,16 +51,16 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
     setOpenId(card.application_id)
   }
   return (
-    <div className="grid gap-4">
+    <div lang={language} className="grid gap-4">
       {problem && <Notice tone="warning" live="polite">{problem}</Notice>}
       {dropNotice && <Notice tone="warning" live="polite">{dropNotice}</Notice>}
       <BoardFiltersBar cards={cards ?? []} filters={filters} onChange={setFilters} />
-      {!cards && !problem && <p role="status">Cargando el tablero…</p>}
+      {!cards && !problem && <p role="status">{t('Cargando el tablero…', 'Loading the board…')}</p>}
       {cards && (
         <>
           <p className="text-xs text-muted">
-            {filterCards(cards, filters).length} de {cards.length} tarjetas · se actualiza automáticamente
-            {updatedAt && ` · última vez ${new Date(updatedAt).toLocaleTimeString('es-ES')}`}
+            {filterCards(cards, filters).length} {t('de', 'of')} {cards.length} {t('tarjetas · se actualiza automáticamente', 'cards · updates automatically')}
+            {updatedAt && ` · ${t('última vez', 'last')} ${new Date(updatedAt).toLocaleTimeString(t('es-ES', 'en-GB'))}`}
           </p>
           <BoardColumns cards={filterCards(cards, filters)} onlyColumn={filters.column} onOpen={(id) => { setProposed(undefined); setOpenId(id) }}
             onDrop={dropped} />
@@ -77,53 +80,54 @@ export function BoardFiltersBar({ cards, filters, onChange }: {
   filters: BoardFilters
   onChange: (filters: BoardFilters) => void
 }) {
+  const t = useTranslation()
   const set = (change: Partial<BoardFilters>) => onChange({ ...filters, ...change })
   const calls = [...new Map(cards.map((card) => [card.call_id, card.call_name])).entries()]
   const owners = [...new Set(cards.map((card) => card.next_action_owner).filter((owner): owner is string => !!owner))].sort()
   const active = Object.values(filters).some(Boolean)
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4" role="search" aria-label="Filtrar el tablero">
-      <Field label="Buscar" htmlFor="board-text">
-        <input id="board-text" className={`${inputCls} w-48`} placeholder="Nombre o código" value={filters.text}
+    <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4" role="search" aria-label={t('Filtrar el tablero', 'Filter the board')}>
+      <Field label={t('Buscar', 'Search')} htmlFor="board-text">
+        <input id="board-text" className={`${inputCls} w-48`} placeholder={t('Nombre o código', 'Name or code')} value={filters.text}
           onChange={(event) => set({ text: event.target.value })} />
       </Field>
-      <Field label="Convocatoria" htmlFor="board-call">
+      <Field label={t('Convocatoria', 'Intake')} htmlFor="board-call">
         <select id="board-call" className={`${inputCls} w-auto max-w-64`} value={filters.callId}
           onChange={(event) => set({ callId: event.target.value })}>
-          <option value="">Todas</option>
+          <option value="">{t('Todas', 'All')}</option>
           {calls.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </Field>
-      <Field label="Columna" htmlFor="board-column">
+      <Field label={t('Columna', 'Column')} htmlFor="board-column">
         <select id="board-column" className={`${inputCls} w-auto`} value={filters.column}
           onChange={(event) => set({ column: event.target.value as Column | '' })}>
-          <option value="">Todas</option>
+          <option value="">{t('Todas', 'All')}</option>
           {COLUMNS.map((column) => <option key={column.id} value={column.id}>{column.title}</option>)}
         </select>
       </Field>
-      <Field label="Marca" htmlFor="board-mark">
+      <Field label={t('Marca', 'Mark')} htmlFor="board-mark">
         <select id="board-mark" className={`${inputCls} w-auto`} value={filters.mark}
           onChange={(event) => set({ mark: event.target.value as BoardFilters['mark'] })}>
-          <option value="">Todas</option>
-          <option value="tal_vez">Marcadas «Tal vez»</option>
-          <option value="recomendacion">Con recomendación enviada a otro recurso</option>
+          <option value="">{t('Todas', 'All')}</option>
+          <option value="tal_vez">{t('Marcadas «Tal vez»', 'Marked «Maybe»')}</option>
+          <option value="recomendacion">{t('Con recomendación enviada a otro recurso', 'Referred to another resource')}</option>
         </select>
       </Field>
-      <Field label="Etiqueta" htmlFor="board-label">
+      <Field label={t('Etiqueta', 'Label')} htmlFor="board-label">
         <select id="board-label" className={`${inputCls} w-auto`} value={filters.label}
           onChange={(event) => set({ label: event.target.value as Label | '' })}>
-          <option value="">Todas</option>
+          <option value="">{t('Todas', 'All')}</option>
           {(Object.keys(LABEL_TEXT) as Label[]).map((label) => <option key={label} value={label}>{LABEL_TEXT[label]}</option>)}
         </select>
       </Field>
-      <Field label="Responsable" htmlFor="board-owner">
+      <Field label={t('Responsable', 'Owner')} htmlFor="board-owner">
         <select id="board-owner" className={`${inputCls} w-auto`} value={filters.owner}
           onChange={(event) => set({ owner: event.target.value })}>
-          <option value="">Cualquiera</option>
+          <option value="">{t('Cualquiera', 'Anyone')}</option>
           {owners.map((owner) => <option key={owner} value={owner}>{owner}</option>)}
         </select>
       </Field>
-      {active && <Button variant="ghost" size="sm" onClick={() => onChange(NO_FILTERS)}>Quitar filtros</Button>}
+      {active && <Button variant="ghost" size="sm" onClick={() => onChange(NO_FILTERS)}>{t('Quitar filtros', 'Clear filters')}</Button>}
     </div>
   )
 }
@@ -135,6 +139,7 @@ export function BoardColumns({ cards, onlyColumn, onOpen, onDrop }: {
   /** Without it the board is read-only: cards cannot be dragged. */
   onDrop?: (applicationId: string, target: Column) => void
 }) {
+  const t = useTranslation()
   const [over, setOver] = useState<Column | null>(null)
   const shown = onlyColumn ? COLUMNS.filter((column) => column.id === onlyColumn) : COLUMNS
   return (
@@ -161,7 +166,7 @@ export function BoardColumns({ cards, onlyColumn, onOpen, onDrop }: {
             <ul className="grid max-h-[60vh] content-start gap-2 overflow-y-auto">
               {own.map((card) => <li key={card.application_id}><BoardCard card={card} onOpen={onOpen} draggable={!!onDrop} /></li>)}
             </ul>
-            {own.length === 0 && <p className="text-xs text-muted">Sin tarjetas.</p>}
+            {own.length === 0 && <p className="text-xs text-muted">{t('Sin tarjetas.', 'No cards.')}</p>}
           </section>
         )
       })}
@@ -175,6 +180,7 @@ export function BoardCard({ card, onOpen, draggable = false }: {
   draggable?: boolean
 }) {
   // Keyboard and screen-reader users move cards with the buttons in the card panel; dragging is a shortcut.
+  const t = useTranslation()
   const canDrag = draggable && (card.can_edit || card.can_open_dossier)
   return (
     <button type="button" onClick={() => onOpen(card.application_id)} draggable={canDrag}
@@ -189,7 +195,7 @@ export function BoardCard({ card, onOpen, draggable = false }: {
         <span className="flex flex-wrap gap-1">
           {card.marks.map((mark) => (
             <span key={mark.kind} className="rounded-md border border-warning-line bg-warning-surface text-warning-text px-1.5 py-0.5 text-[11px] font-bold">
-              {mark.kind === 'tal_vez' ? 'Tal vez' : 'Recomendación'}
+              {mark.kind === 'tal_vez' ? t('Tal vez', 'Maybe') : t('Recomendación', 'Recommendation')}
             </span>
           ))}
           {card.labels.map((label) => (
@@ -197,14 +203,14 @@ export function BoardCard({ card, onOpen, draggable = false }: {
           ))}
         </span>
       )}
-      {card.next_action_owner && <span className="text-xs">Responsable: <b>{card.next_action_owner}</b></span>}
-      {card.votes.length > 0 && <span className="text-xs font-semibold">Votos: {card.votes.length} de {card.quorum}</span>}
+      {card.next_action_owner && <span className="text-xs">{t('Responsable:', 'Owner:')} <b>{card.next_action_owner}</b></span>}
+      {card.votes.length > 0 && <span className="text-xs font-semibold">{t('Votos:', 'Votes:')} {card.votes.length} {t('de', 'of')} {card.quorum}</span>}
       <span className="flex items-center gap-3 text-xs text-muted">
-        <span className="flex items-center gap-1"><MessageSquare className="size-3.5" aria-hidden />{card.observations} observaciones</span>
+        <span className="flex items-center gap-1"><MessageSquare className="size-3.5" aria-hidden />{card.observations} {t('observaciones', 'observations')}</span>
       </span>
       {card.viewers.length > 0 && (
         <span className="flex items-center gap-1 text-xs font-medium">
-          <Eye className="size-3.5" aria-hidden />Ahora: {card.viewers.join(', ')}
+          <Eye className="size-3.5" aria-hidden />{t('Ahora:', 'Now:')} {card.viewers.join(', ')}
         </span>
       )}
     </button>

@@ -1,8 +1,11 @@
 /**
- * When the API answers with an error, this file turns it into a short, friendly message in Spanish.
+ * When the API answers with an error, this file turns it into a short, friendly message
+ * in the language the person chose (Spanish by default, English with the EN switch).
  * Each message says what happened and what to do next.
  * This way people never see technical codes like "HTTP 403".
  */
+
+import { currentLanguage } from '../i18n'
 
 export type ApiProblemKind =
   | 'unauthorized'
@@ -23,7 +26,9 @@ export interface ApiProblem {
   hint: string
 }
 
-const PROBLEMS: Record<ApiProblemKind, Omit<ApiProblem, 'kind'>> = {
+export type MessageLanguage = 'es' | 'en'
+
+const SPANISH: Record<ApiProblemKind, Omit<ApiProblem, 'kind'>> = {
   unauthorized: { title: 'Tu sesión ha caducado o se ha cerrado.', hint: 'Vuelve a iniciar sesión para continuar.' },
   forbidden: { title: 'No tienes permiso para ver esta información.', hint: 'Si crees que deberías tener acceso, pídeselo a coordinación.' },
   not_found: { title: 'No hemos encontrado lo que buscas.', hint: 'Puede que se haya borrado o que el enlace no sea correcto.' },
@@ -33,6 +38,31 @@ const PROBLEMS: Record<ApiProblemKind, Omit<ApiProblem, 'kind'>> = {
   server: { title: 'El servidor ha tenido un problema.', hint: 'Inténtalo de nuevo en unos minutos.' },
   network: { title: 'No se puede conectar con el servidor.', hint: 'Comprueba tu conexión e inténtalo de nuevo.' },
   unknown: { title: 'No se ha podido completar la operación.', hint: 'Inténtalo de nuevo.' },
+}
+
+const ENGLISH: Record<ApiProblemKind, Omit<ApiProblem, 'kind'>> = {
+  unauthorized: { title: 'Your session has expired or was closed.', hint: 'Sign in again to continue.' },
+  forbidden: { title: 'You do not have permission to see this information.', hint: 'If you think you should have access, ask coordination.' },
+  not_found: { title: 'We could not find what you are looking for.', hint: 'It may have been deleted or the link may be wrong.' },
+  conflict: { title: 'It could not be saved because it clashes with existing data.', hint: 'Check the data. If someone else changed it, reload the page.' },
+  invalid: { title: 'Some data is not valid.', hint: 'Check the marked fields and send it again.' },
+  rate_limited: { title: 'You have made too many requests in a row.', hint: 'Wait a minute and try again.' },
+  server: { title: 'The server had a problem.', hint: 'Try again in a few minutes.' },
+  network: { title: 'Unable to connect to the server.', hint: 'Check your connection and try again.' },
+  unknown: { title: 'The operation could not be completed.', hint: 'Try again.' },
+}
+
+/**
+ * The language picked with the ES/EN switch. Same source as the rest of the interface (`i18n.ts`), so alerts and
+ * screens never disagree, even when browser storage is blocked.
+ */
+export function preferredLanguage(): MessageLanguage {
+  return currentLanguage()
+}
+
+/** The friendly message for one kind of problem, in the given language. */
+export function describeProblem(kind: ApiProblemKind, language: MessageLanguage = preferredLanguage()): ApiProblem {
+  return { kind, ...(language === 'en' ? ENGLISH : SPANISH)[kind] }
 }
 
 export function problemKindFor(status: number | undefined): ApiProblemKind {
@@ -64,9 +94,9 @@ export function detailText(body: unknown): string | null {
  * For wrong data (400/422) and conflicts (409) we keep the API text, because it says which field is wrong.
  * For 401 and 403 we always use our own text, so we never show internal details.
  */
-export function describeApiError(status: number | undefined, body?: unknown): ApiProblem {
+export function describeApiError(status: number | undefined, body?: unknown, language: MessageLanguage = preferredLanguage()): ApiProblem {
   const kind = problemKindFor(status)
-  const base = { kind, ...PROBLEMS[kind] }
+  const base = describeProblem(kind, language)
   const serverText = kind === 'invalid' || kind === 'conflict' ? detailText(body) : null
   return serverText ? { ...base, hint: serverText } : base
 }

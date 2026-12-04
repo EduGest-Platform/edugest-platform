@@ -5,16 +5,18 @@ import { Button, Field, Notice, inputCls } from "../../ui"
 import { SelectionScoringPanel, type ScoringState } from "./SelectionScoringPanel"
 import { VotingStatus } from "./VotingStatus"
 import { vacancyLine } from "../../withdrawal"
+import { useLanguage, useTranslation } from "../../components/AppearanceControls"
 
 type History = Schemas["SelectionDecisionList"]
 type Vote = Schemas["SelectionApprovalOut"]
 
 export function SelectionEvidence({ history }: { history: History }) {
+  const t = useTranslation()
   const votes = (items: Vote[]) => (
     <ul>
       {items.map((v, i) => (
         <li key={i}>
-          {v.actor ?? "Autor no disponible"} · {v.decision} · {v.reason} ·{" "}
+          {v.actor ?? t("Autor no disponible", "Author not available")} · {v.decision} · {v.reason} ·{" "}
           {v.occurred_at}
         </li>
       ))}
@@ -23,16 +25,16 @@ export function SelectionEvidence({ history }: { history: History }) {
   return (
     <div className="grid gap-3 text-sm">
       <p>
-        Quórum actual: {history.quorum} personas. No reconstruye la política
-        histórica.
+        {t(`Quórum actual: ${history.quorum} personas. No reconstruye la política histórica.`,
+          `Current quorum: ${history.quorum} people. It does not rebuild past rules.`)}
       </p>
-      <h4 className="font-semibold">Votos pendientes</h4>
+      <h4 className="font-semibold">{t("Votos pendientes", "Pending votes")}</h4>
       {history.pending_votes.length ? (
         votes(history.pending_votes)
       ) : (
-        <p>No hay votos pendientes.</p>
+        <p>{t("No hay votos pendientes.", "No pending votes.")}</p>
       )}
-      <h4 className="font-semibold">Decisiones aplicadas</h4>
+      <h4 className="font-semibold">{t("Decisiones aplicadas", "Applied decisions")}</h4>
       {history.items.length ? (
         history.items.map((d) => (
           <section key={d.id} className="rounded-lg border border-line p-3">
@@ -42,12 +44,12 @@ export function SelectionEvidence({ history }: { history: History }) {
             {d.votes?.length ? (
               votes(d.votes)
             ) : (
-              <p>Sin evidencia de votos vinculada.</p>
+              <p>{t("Sin evidencia de votos vinculada.", "No linked vote evidence.")}</p>
             )}
           </section>
         ))
       ) : (
-        <p>No hay decisiones aplicadas.</p>
+        <p>{t("No hay decisiones aplicadas.", "No applied decisions.")}</p>
       )}
     </div>
   )
@@ -66,6 +68,8 @@ export function ServerSelection({
   onDirty: (dirty: boolean) => void
   refreshVersion?: number
 }) {
+  const t = useTranslation()
+  const language = useLanguage()
   const { me } = useApiSession()
   const allowed = !!me?.roles.some((r) =>
     ["admin", "seleccion", "coordinacion"].includes(r.role),
@@ -129,7 +133,7 @@ export function ServerSelection({
           setOverview(o.data)
         } catch {
           if (!controller.signal.aborted)
-            setError("No se pudo cargar la selección. Reintenta.")
+            setError(t("No se pudo cargar la selección. Reintenta.", "Selection could not be loaded. Try again."))
         } finally {
           if (!controller.signal.aborted) setRefreshing(false)
         }
@@ -166,8 +170,8 @@ export function ServerSelection({
       }
       setNotice(
         result.response.status === 202
-          ? "Voto registrado; la decisión sigue pendiente de acuerdo humano."
-          : "Decisión registrada.",
+          ? t("Voto registrado; la decisión sigue pendiente de acuerdo humano.", "Vote recorded; the decision still needs human agreement.")
+          : t("Decisión registrada.", "Decision recorded."),
       )
       setReason("")
       setConfirmed(false)
@@ -176,7 +180,7 @@ export function ServerSelection({
     } catch {
       if (generation === lifetime.current) {
         setError(
-          "No se pudo confirmar el voto. Recarga antes de volver a enviarlo.",
+          t("No se pudo confirmar el voto. Recarga antes de volver a enviarlo.", "The vote could not be confirmed. Reload before sending it again."),
         )
         setAttempt((x) => x + 1)
       }
@@ -190,16 +194,16 @@ export function ServerSelection({
   const targetCohort = cohort || onlyCohort
   const alreadyVoted = !!history?.my_vote_pending
   return (
-    <section data-tour="selection-deliberation" className="grid gap-3">
+    <section lang={language} data-tour="selection-deliberation" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold">Deliberación humana</h4>
+        <h4 className="font-semibold">{t("Deliberación humana", "Human deliberation")}</h4>
         <Button
           size="sm"
           variant="ghost"
           disabled={busy}
           onClick={() => setAttempt((x) => x + 1)}
         >
-          Actualizar selección
+          {t("Actualizar selección", "Refresh selection")}
         </Button>
       </div>
       {error && (
@@ -208,30 +212,30 @@ export function ServerSelection({
         </Notice>
       )}
       {notice && <Notice live="polite">{notice}</Notice>}
-      {refreshing && <p role="status">Actualizando selección y plazas…</p>}
+      {refreshing && <p role="status">{t("Actualizando selección y plazas…", "Refreshing selection and places…")}</p>}
       {history && overview && (
         <VotingStatus history={history} voters={overview.voters} />
       )}
       {overview && (
         <p className="text-xs text-muted">
-          Plazas: {overview.plazas} · Ocupadas: {overview.occupied} · Libres:{" "}
+          {t("Plazas:", "Places:")} {overview.plazas} · {t("Ocupadas:", "Taken:")} {overview.occupied} · {t("Libres:", "Free:")}{" "}
           {overview.free_places}
         </p>
       )}
       {overview && overview.vacancies.length > 0 && (
         <div className="text-sm">
-          <h5 className="font-medium">Plazas liberadas</h5>
+          <h5 className="font-medium">{t("Plazas liberadas", "Released places")}</h5>
           <ul>
             {overview.vacancies.map((notice) => (
               <li key={`${notice.application_id}:${notice.occurred_at}`}>{vacancyLine(notice)}</li>
             ))}
           </ul>
-          <p className="text-xs text-muted">Un aviso no promociona a nadie: ocupar la plaza es una decisión humana.</p>
+          <p className="text-xs text-muted">{t("Un aviso no promociona a nadie: ocupar la plaza es una decisión humana.", "A notice promotes nobody: filling the place is a human decision.")}</p>
         </div>
       )}
       {alreadyVoted && (
         <p className="text-sm font-medium">
-          Tu voto ya está registrado. La decisión necesita a otra persona.
+          {t("Tu voto ya está registrado. La decisión necesita a otra persona.", "Your vote is recorded. The decision needs another person.")}
         </p>
       )}
       {history && !alreadyVoted && (
@@ -239,8 +243,8 @@ export function ServerSelection({
       )}
       {history && !alreadyVoted && (
         <form onSubmit={submit} data-tour="selection-vote" className="grid gap-3 rounded-xl bg-mist/60 p-3">
-          <p className="font-semibold">Tu voto</p>
-          <Field label="Propuesta humana" htmlFor="selection-decision">
+          <p className="font-semibold">{t("Tu voto", "Your vote")}</p>
+          <Field label={t("Propuesta humana", "Human proposal")} htmlFor="selection-decision">
             <select
               id="selection-decision"
               className={inputCls}
@@ -252,15 +256,15 @@ export function ServerSelection({
               }}
             >
               <option value="" disabled>
-                Elige una propuesta
+                {t("Elige una propuesta", "Choose a proposal")}
               </option>
-              <option value="admitida">Admitida</option>
-              <option value="lista_espera">Lista de espera</option>
-              <option value="no_admitida">No admitida</option>
+              <option value="admitida">{t("Admitida", "Admitted")}</option>
+              <option value="lista_espera">{t("Lista de espera", "Waiting list")}</option>
+              <option value="no_admitida">{t("No admitida", "Not admitted")}</option>
             </select>
           </Field>
           {decision === "admitida" && (
-            <Field label="Cohorte de destino" htmlFor="selection-cohort">
+            <Field label={t("Cohorte de destino", "Target cohort")} htmlFor="selection-cohort">
               <select
                 id="selection-cohort"
                 className={inputCls}
@@ -272,7 +276,7 @@ export function ServerSelection({
                   setConfirmed(false)
                 }}
               >
-                {!onlyCohort && <option value="">Elige la cohorte</option>}
+                {!onlyCohort && <option value="">{t("Elige la cohorte", "Choose the cohort")}</option>}
                 {(overview?.cohorts ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre} ({c.id})
@@ -281,13 +285,13 @@ export function ServerSelection({
               </select>
               {overview && overview.cohorts.length === 0 && (
                 <p className="text-xs">
-                  Esta convocatoria no tiene cohorte. Administración tiene que crearla.
+                  {t("Esta convocatoria no tiene cohorte. Administración tiene que crearla.", "This intake has no cohort. Administration has to create it.")}
                 </p>
               )}
             </Field>
           )}
           <Field
-            label="Motivo operativo, sin datos personales sensibles"
+            label={t("Motivo operativo, sin datos personales sensibles", "Operational reason, no sensitive personal data")}
             htmlFor="selection-reason"
           >
             <textarea
@@ -310,10 +314,10 @@ export function ServerSelection({
               disabled={busy}
               onChange={(e) => setConfirmed(e.target.checked)}
             />{" "}
-            Confirmo que he revisado esta propuesta y quiero registrar mi voto.
+            {t("Confirmo que he revisado esta propuesta y quiero registrar mi voto.", "I confirm I have reviewed this proposal and want to record my vote.")}
           </label>
           {scoresMissing && (
-            <p className="text-sm font-medium">Puntúa todos los criterios de evaluación para poder votar.</p>
+            <p className="text-sm font-medium">{t("Puntúa todos los criterios de evaluación para poder votar.", "Score every evaluation criterion to be able to vote.")}</p>
           )}
           <Button
             type="submit"
@@ -327,18 +331,18 @@ export function ServerSelection({
               (decision === "admitida" && !targetCohort)
             }
           >
-            Registrar mi voto
+            {t("Registrar mi voto", "Record my vote")}
           </Button>
           <p className="text-xs">
-            Un voto pendiente no equivale a admisión. El servidor comprueba
-            permisos, etapa, cupo y que sean personas distintas.
+            {t("Un voto pendiente no equivale a admisión. El servidor comprueba permisos, etapa, cupo y que sean personas distintas.",
+              "A pending vote is not an admission. The server checks permissions, stage, places and that the voters are different people.")}
           </p>
         </form>
       )}
       {history && (
         <details className="rounded-xl border border-line p-3">
           <summary className="cursor-pointer font-medium">
-            Historial y otras candidaturas en selección
+            {t("Historial y otras candidaturas en selección", "History and other applications in selection")}
           </summary>
           <div className="mt-2 grid gap-3">
             <SelectionEvidence history={history} />

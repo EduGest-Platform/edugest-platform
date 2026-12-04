@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { setCurrentLanguage } from '../i18n'
 
 export type Language = 'es' | 'en'
 export type Theme = 'light' | 'dark'
@@ -22,6 +23,8 @@ export function useAppearance() {
     try { return localStorage.getItem('edugest.language') === 'en' ? 'en' : 'es' } catch { return 'es' }
   })
   const [theme, setTheme] = useState<Theme>('light')
+  // Logic files read the language through `tr()`; set it before the children render.
+  setCurrentLanguage(language)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
