@@ -14,9 +14,15 @@ To try all five, start the web app **without** `VITE_GISTAR_API_URL`, select **T
 
 ## Alumnado / Learners
 
-**ES:** En modo servidor, **Alumnado → Asistente → Ayuda para mis estudios** ofrece dos accesos. **Mentor** enfoca el chat documental para que la persona escriba una pregunta sobre un ejercicio; no la envía automáticamente. **Revisor** abre **Mis entregas → Feedback de la entrega**: se mantienen la matrícula propia y la publicación por Docencia como condiciones del flujo existente. No hay un lector nuevo de notas ni se envía el feedback al modelo. El panel docente, las alertas y la simulación local no cambian. El PDF adjunto ilustra únicamente el recorrido docente simulado.
+**ES:** En modo servidor, **Alumnado → Asistente → Ayuda para mis estudios** ofrece dos accesos. **Mentor** enfoca el chat documental para que la persona escriba una pregunta sobre un ejercicio; no la envía automáticamente. **Revisor** abre **Mis entregas → Feedback de la entrega**: se mantienen la matrícula propia y la publicación por Docencia como condiciones del flujo existente. No hay un lector nuevo de notas ni se envía el feedback al modelo. El panel docente, las alertas y la simulación local no cambian. El PDF incluye capturas de ambos recorridos simulados.
 
-**EN:** In server mode, **Learner → Assistant → Help with my studies** offers two shortcuts. **Mentor** focuses the existing document chat so the learner can ask about an exercise; it never submits a prompt automatically. **Reviewer** opens **My submissions → Submission feedback**, preserving the existing own-enrollment and teacher-publication rules. No new grades reader is added and feedback is not sent to the model. The teacher panel, alerts, and local simulation are unchanged. The attached PDF only illustrates the mocked teacher journey.
+**EN:** In server mode, **Learner → Assistant → Help with my studies** offers two shortcuts. **Mentor** focuses the existing document chat so the learner can ask about an exercise; it never submits a prompt automatically. **Reviewer** opens **My submissions → Submission feedback**, preserving the existing own-enrollment and teacher-publication rules. No new grades reader is added and feedback is not sent to the model. The teacher panel, alerts, and local simulation are unchanged. The PDF includes screenshots of both simulated journeys.
+
+### Simulación local para alumnado / Local learner simulation
+
+**ES:** Sin API, abre **Alumnado → Asistente → Simular recorrido**. En el caso con evidencia, Archivista comparte el enunciado ficticio con Mentor, Revisor muestra feedback propio ficticio ya publicado, Radar recuerda un plazo personal (no una alerta de abandono) y Guía sugiere el siguiente paso. En el segundo caso faltan enunciado y feedback publicado: Mentor, Archivista y Revisor se abstienen; Radar y Guía solo muestran el recordatorio y la orientación que siguen disponibles. No hay notas, borradores docentes, expediente de terceros ni escrituras.
+
+**EN:** Without the API, open **Learner → Assistant → Run simulation**. In the evidence case, Archivist passes the fictional brief to Mentor, Reviewer displays fictional published feedback on the learner’s own work, Radar reminds them about a deadline (not a dropout alert), and Guide suggests a next step. Without the brief and published feedback, Mentor, Archivist and Reviewer abstain; Radar and Guide only show the remaining reminder and guidance. No grades, teacher drafts, third-party records or writes.
 
 ## Reproducción / Reproduction
 

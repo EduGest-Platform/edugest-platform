@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runDemoCrew } from '../demo/agentCrew'
+import { runDemoCrew, runLearnerDemoCrew } from '../demo/agentCrew'
 
 describe('offline assistant team', () => {
   it('runs all five agents and hands the source from Archivist to Mentor', () => {
@@ -30,5 +30,26 @@ describe('offline assistant team', () => {
     const after = runDemoCrew('ready')
     expect(after).toEqual(before)
     expect(after).not.toBe(before)
+  })
+})
+
+describe('offline learner team', () => {
+  it('covers all five roles using its own fictional brief, published feedback and deadline', () => {
+    const crew = runLearnerDemoCrew('ready')
+    expect(Object.keys(crew).sort()).toEqual(['archivist', 'guide', 'mentor', 'radar', 'reviewer'])
+    expect(crew.mentor.evidence).toBe(crew.archivist.evidence)
+    expect(crew.reviewer.proposal[0]).toContain('publicado por Docencia')
+    expect(crew.radar.proposal[0]).toContain('No es una alerta de riesgo')
+  })
+
+  it('withholds feedback and abstains without the brief, while retaining the independent deadline', () => {
+    const crew = runLearnerDemoCrew('missing-evidence')
+    for (const agent of [crew.archivist, crew.mentor, crew.reviewer]) {
+      expect(agent.status).toBe('abstained')
+      expect(agent.evidence).toBe('')
+    }
+    expect(crew.reviewer.proposal[0]).not.toContain('la búsqueda funciona')
+    expect(crew.radar.evidence).toBe('DEMO-CALENDARIO-01')
+    expect(runLearnerDemoCrew('ready').reviewer.evidence).toBe('DEMO-FEEDBACK-01')
   })
 })

@@ -1,4 +1,5 @@
 export type DemoScenario = 'ready' | 'missing-evidence'
+export type DemoAudience = 'teacher' | 'learner'
 export type AgentId = 'mentor' | 'reviewer' | 'radar' | 'archivist' | 'guide'
 export type AgentStatus = 'proposed' | 'needs-review' | 'abstained'
 export type Localized = readonly [spanish: string, english: string]
@@ -77,5 +78,51 @@ export function runDemoCrew(scenario: DemoScenario): CrewResult {
     reviewer: reviewer(fixture.submission),
     radar: radar(scenario === 'ready' ? fixture.signal : undefined),
     guide: guide(fixture.application),
+  }
+}
+
+const learnerExercise = {
+  id: 'DEMO-EJERCICIO-01',
+  policy: [
+    'En el ejercicio ficticio debes probar una búsqueda sin resultados y explicar qué devuelve el programa.',
+    'In the fictional exercise, test a search with no results and explain what the program returns.',
+  ] as Localized,
+}
+
+const learnerPublishedFeedback: Finding = {
+  evidence: 'DEMO-FEEDBACK-01', status: 'proposed',
+  proposal: [
+    'Feedback ficticio publicado por Docencia: la búsqueda funciona. Añade una prueba para cuando no haya resultados. El asistente no genera una nota.',
+    'Fictional feedback published by the teacher: the search works. Add a test for the no-results case. The assistant does not generate a grade.',
+  ],
+}
+
+/** The learner fixture only models their own exercise and already-published feedback. */
+export function runLearnerDemoCrew(scenario: DemoScenario): CrewResult {
+  const hasEvidence = scenario === 'ready'
+  return {
+    mentor: mentor(hasEvidence ? learnerExercise : undefined),
+    archivist: hasEvidence
+      ? { evidence: learnerExercise.id, status: 'proposed', proposal: [
+        'Encuentra el enunciado ficticio de la cohorte y comparte su referencia con Mentor.',
+        'Finds the fictional cohort brief and shares its reference with Mentor.',
+      ] }
+      : { evidence: '', status: 'abstained', proposal: [
+        'El enunciado no está disponible en esta cohorte de prueba.',
+        'The brief is not available in this test cohort.',
+      ] },
+    reviewer: hasEvidence
+      ? { ...learnerPublishedFeedback }
+      : { evidence: '', status: 'abstained', proposal: [
+        'Todavía no hay feedback publicado para tu entrega. No se muestran borradores ni se calcula una nota.',
+        'There is no published feedback for your submission yet. No drafts are shown and no grade is calculated.',
+      ] },
+    radar: { evidence: 'DEMO-CALENDARIO-01', status: 'proposed', proposal: [
+      'El calendario ficticio indica que la siguiente entrega vence el viernes a las 18:00. No es una alerta de riesgo.',
+      'The fictional calendar shows that the next exercise is due Friday at 18:00. This is not a risk alert.',
+    ] },
+    guide: { evidence: '', status: 'proposed', proposal: hasEvidence
+      ? ['Abre Mis entregas, revisa el comentario publicado y añade la prueba que falta.', 'Open My submissions, read the published comment, and add the missing test.']
+      : ['Revisa Mis entregas y consulta a Docencia si necesitas el enunciado o una devolución.', 'Check My submissions and ask your teacher if you need the brief or feedback.'] },
   }
 }

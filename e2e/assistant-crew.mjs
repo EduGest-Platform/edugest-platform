@@ -38,8 +38,25 @@ async function checkLocal() {
   assert('Missing sources and signals cause abstention', await page.click('Simular recorrido') && await page.ev(`['mentor','archivist','radar'].every(id =>
     document.querySelector('[data-agent="' + id + '"]').textContent.includes('Sin evidencia'))`))
   assert('Simulated runs neither call APIs nor change product storage', await page.ev('window.crewCalls === 0 && window.beforeCrewStorage === JSON.stringify(localStorage)'))
-  assert('Local learner sees the assistant without the teacher crew', await page.set('#role', 'coder') && await page.nav('Asistente')
-    && await page.ev('!document.querySelector("[data-testid=demo-agent-crew]")'))
+  assert('Local learner gets a fresh simulation without teacher findings', await page.set('#role', 'coder') && await page.nav('Asistente')
+    && await page.ev(`document.querySelector('[data-audience="learner"]') &&
+      !document.querySelector('[data-audience="teacher"]') && !document.querySelector('[data-agent] code')`))
+  await page.ev('window.learnerBeforeStorage = JSON.stringify(localStorage)')
+  assert('Learner simulation shows the exercise, published feedback and personal deadline',
+    await page.click('Simular recorrido') && await page.ev(`(() => {
+      const card = id => document.querySelector('[data-agent="' + id + '"]').textContent;
+      return card('mentor').includes('DEMO-EJERCICIO-01') && card('archivist').includes('DEMO-EJERCICIO-01')
+        && card('reviewer').includes('Feedback ficticio publicado por Docencia') && card('radar').includes('No es una alerta de riesgo')
+        && card('guide').includes('Mis entregas');
+    })()`))
+  assert('Learner simulation withholds unpublished feedback and does not invent an exercise answer',
+    await page.set('[data-audience="learner"] select', 'missing-evidence') && await page.click('Simular recorrido')
+    && await page.ev(`['mentor','archivist','reviewer'].every(id =>
+      document.querySelector('[data-agent="' + id + '"]').textContent.includes('Sin evidencia'))
+      && !document.querySelector('[data-agent="reviewer"]').textContent.includes('DEMO-FEEDBACK-01')
+      && document.querySelector('[data-agent="radar"]').textContent.includes('DEMO-CALENDARIO-01')`))
+  assert('Learner simulation uses neither API calls nor storage',
+    await page.ev('window.crewCalls === 0 && window.learnerBeforeStorage === JSON.stringify(localStorage)'))
 }
 
 async function checkApi() {
