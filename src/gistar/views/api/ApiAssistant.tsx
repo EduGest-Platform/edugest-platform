@@ -4,6 +4,8 @@ import { AssistantStreamError, streamAssistant, type AssistantSource } from "../
 import type { Schemas } from "../../../shared/api/client"
 import { useApiSession } from "../../../shared/api/session"
 import { Button, Field, Notice, PageTitle, inputCls } from "../../ui"
+import { useGistar } from "../../store"
+import { useTranslation } from "../../components/AppearanceControls"
 import { AttendanceSummaryDetails } from "./AttendanceSummaryDetails"
 import "./assistantChat.css"
 
@@ -156,6 +158,8 @@ export function DocumentAnswer({ result }: { result: Answer }) {
 
 export function ApiAssistant() {
   const { me } = useApiSession()
+  const { role, navigate } = useGistar()
+  const t = useTranslation()
   const initials = me?.display_name.trim().split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase("es")
   const [question, setQuestion] = useState("")
   const [cohort, setCohort] = useState("")
@@ -245,6 +249,30 @@ export function ApiAssistant() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <PageTitle title="Asistente EduGest" sub="Responde con citas a la documentación del curso." />
+      {role === "docente" && (
+        <details className="mb-4 rounded-2xl border border-line bg-white px-4 py-3">
+          <summary className="cursor-pointer font-semibold text-heading">{t("Equipo de agentes IA", "AI agent team")}</summary>
+          <p className="my-2 text-sm text-muted">{t(
+            "El Asistente EduGest mantiene las consultas con fuentes autorizadas. Estos accesos abren las herramientas existentes; no ejecutan agentes autónomos.",
+            "The EduGest Assistant still answers using authorised sources. These shortcuts open existing tools; they do not run autonomous agents.",
+          )}</p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => questionInput.current?.focus()}>{t("Mentor · Preguntar al asistente", "Mentor · Ask the assistant")}</Button>
+            </li>
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => navigate("entregas")}>{t("Revisor · Abrir entregas", "Reviewer · Open submissions")}</Button>
+            </li>
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => navigate("alertas")}>{t("Radar · Revisar alertas", "Radar · Review alerts")}</Button>
+            </li>
+            <li>
+              <Button variant="ghost" size="sm" onClick={() => navigate("documentos")}>{t("Archivista · Abrir documentos", "Archivist · Open documents")}</Button>
+            </li>
+            <li className="px-3 py-1 text-muted">{t("Guía · Solo en el prototipo local. Selección decide.", "Guide · Local prototype only. Selection decides.")}</li>
+          </ul>
+        </details>
+      )}
       <section aria-label="Chat de EduGest" className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
           <h2 className="font-semibold text-heading">Conversación</h2>

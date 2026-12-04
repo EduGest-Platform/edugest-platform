@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { BookText, CornerDownLeft, Sparkles, X } from 'lucide-react'
+import { DemoAgentCrew } from '../components/DemoAgentCrew'
 import { useGistar } from '../store'
 import { Button, Card, Notice, PageTitle, inputCls } from '../ui'
 
@@ -11,7 +12,7 @@ interface Msg {
 }
 
 export function Assistant() {
-  const { data } = useGistar()
+  const { data, role } = useGistar()
   const [chat, setChat] = useState<Msg[]>([])
   const [question, setQuestion] = useState('')
   const [source, setSource] = useState<{ doc: string; section: string } | null>(null)
@@ -37,6 +38,7 @@ export function Assistant() {
   return (
     <>
       <PageTitle title="Pregunta a EduGest" sub="Asistente documental simulado · respuestas con citas a documentos ficticios." />
+      {role === 'docente' && <DemoAgentCrew />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title="Chat documental">
           <Notice>No existe conexión a un LLM ni búsqueda vectorial real. Las respuestas son deterministas.</Notice>
