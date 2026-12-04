@@ -361,7 +361,12 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
         </main>
       </div>
 
-      {profileOpen && session.me && <ProfilePanel me={session.me} english={en} onClose={() => setProfileOpen(false)} />}
+      {profileOpen && session.me && <ProfilePanel me={session.me} english={en} onClose={() => {
+        setProfileOpen(false)
+        // The button that opened it lives in the closed Ajustes menu, so focus goes back to the menu itself.
+        settings.current?.querySelector('summary')?.focus()
+      }} />}
+
 
       {guide && (
         <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}

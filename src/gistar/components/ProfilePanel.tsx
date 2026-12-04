@@ -1,6 +1,7 @@
-import { Copy, FileText, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
+import { FileText, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Me } from '../../shared/api/session'
+import { ROLE_NAMES } from '../administration'
 import { Button, Notice } from '../ui'
 import { Modal } from './Modal'
 import { UserManualLink } from './UserManualLink'
@@ -8,27 +9,22 @@ import { UserManualLink } from './UserManualLink'
 type Tab = 'perfil' | 'seguridad' | 'politicas'
 
 /**
- * «Perfil y seguridad»: what EduGest knows about the signed-in account, how to change the password and the rules the
- * platform follows. Read-only: the API has no self-service profile or password change, so nothing here pretends to
- * save; the password request is a message the person sends to Administration themselves.
+ * «Perfil y seguridad»: what EduGest knows about the signed-in account and the rules the platform follows.
+ * Read-only. EduGest has no way yet to change a name, email or password (no API for it), so the «Request change»
+ * buttons are a labelled demo: they only show a message. No fields, no request, no email, nothing changes.
  */
+
+/** The only thing a «Request change (demo)» button does: say plainly that nothing happened. */
+export function demoChangeNotice(english: boolean): string {
+  return english
+    ? 'Demo: nothing was sent or changed. This is not available in EduGest yet.'
+    : 'Demostración: no se ha enviado ni cambiado nada. Esto todavía no está disponible en EduGest.'
+}
 export function ProfilePanel({ me, english, onClose }: { me: Me; english: boolean; onClose: () => void }) {
   const t = (es: string, en: string) => (english ? en : es)
   const [tab, setTab] = useState<Tab>('perfil')
-  const [copied, setCopied] = useState(false)
-  const request = t(
-    `Hola, Administración: solicito el cambio de contraseña de mi cuenta de EduGest (${me.email}). Gracias.`,
-    `Hello, Administration: I would like to change the password of my EduGest account (${me.email}). Thank you.`,
-  )
-
-  async function copyRequest() {
-    try {
-      await navigator.clipboard.writeText(request)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
+  /** Which demo button was pressed, so its message shows next to it. */
+  const [demoPressed, setDemoPressed] = useState<'cuenta' | 'contrasena' | null>(null)
 
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
     { id: 'perfil', label: t('Perfil', 'Profile'), icon: <UserRound className="size-4" aria-hidden /> },
@@ -57,10 +53,13 @@ export function ProfilePanel({ me, english, onClose }: { me: Me; english: boolea
               <Row label={t('Fecha de nacimiento', 'Date of birth')}
                 value={t('No se guarda: EduGest solo pide los datos necesarios para tu función.', 'Not stored: EduGest only asks for the data your role needs.')} muted />
               <Row label={t('Roles y ámbito', 'Roles and scope')}
-                value={me.roles.length ? me.roles.map((role) => `${role.role}${role.scope_id ? ` · ${role.scope_id}` : ''}`).join(' | ') : t('Persona (sin rol interno)', 'Person (no staff role)')} />
+                value={me.roles.length ? me.roles.map((role) => `${ROLE_NAMES[role.role as keyof typeof ROLE_NAMES] ?? role.role}${role.scope_id ? ` · ${role.scope_id}` : ''}`)
+.join(' | ') : t('Persona (sin rol interno)', 'Person (no staff role)')} />
             </dl>
-            <p className="text-sm text-muted">{t('Para corregir tu nombre o tu correo, pídelo a Administración: los cambios de cuenta quedan registrados.',
-              'To correct your name or email, ask Administration: account changes are recorded.')}</p>
+            <div className="grid gap-2">
+              <div><Button variant="ghost" onClick={() => setDemoPressed('cuenta')}>{t('Pedir un cambio de nombre o correo (demo)', 'Request a name or email change (demo)')}</Button></div>
+              {demoPressed === 'cuenta' && <Notice live="polite">{demoChangeNotice(english)}</Notice>}
+            </div>
           </section>
         )}
 
@@ -73,11 +72,11 @@ export function ProfilePanel({ me, english, onClose }: { me: Me; english: boolea
             </ul>
             <div className="grid gap-3 rounded-xl border border-line p-4">
               <h3 className="font-semibold text-heading">{t('Cambiar la contraseña', 'Change your password')}</h3>
-              <p className="text-sm text-muted">{t('Las contraseñas las gestiona Administración. Copia esta solicitud y envíasela:',
-                'Passwords are managed by Administration. Copy this request and send it to them:')}</p>
-              <p className="rounded-lg bg-mist px-3 py-2 text-sm text-ink">{request}</p>
-              <div><Button variant="ghost" onClick={() => void copyRequest()}><Copy className="size-4" aria-hidden />{t('Copiar solicitud', 'Copy request')}</Button></div>
-              {copied && <Notice live="polite">{t('Solicitud copiada. Pégala en un mensaje a Administración.', 'Request copied. Paste it in a message to Administration.')}</Notice>}
+              <p className="text-sm text-muted">{t('Cambiar la contraseña desde EduGest todavía no está disponible.',
+                'Changing your password from EduGest is not available yet.')}</p>
+              <div><Button variant="ghost" onClick={() => setDemoPressed('contrasena')}>{t('Pedir cambio de contraseña (demo)', 'Request a password change (demo)')}</Button></div>
+              {demoPressed === 'contrasena' && <Notice live="polite">{demoChangeNotice(english)}</Notice>}
+
             </div>
           </section>
         )}
