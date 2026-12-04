@@ -1,0 +1,169 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+@custom-variant action-hover (&:hover);
+
+/*
+ * Colours inspired by the Somos F5 palette (their violets and navys), as projectplan.md allows:
+ * the palette may inspire us, but we do not use their logo or name as our brand.
+ * Teal (success) and rose (error) stay because their colour carries meaning.
+ */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #15295a;
+  --color-heading: #15295a;
+  --color-surface: #ffffff;
+  --color-control-line: #77869a;
+  --color-warning-surface: #f4f2ff;
+  --color-warning-line: #d2caff;
+  --color-warning-text: #3a2a9e;
+  --color-info-surface: #f0fdfa;
+  --color-info-line: #99f6e4;
+  --color-info-text: #134e4a;
+  --color-subtle-surface: #fafcfd;
+  --color-positive: #0f6e67;
+  --color-caution: #4a36ca;
+  --color-chart-teal: #0f6e67;
+  --color-unrated-text: #5b6b80;
+  --color-unrated-surface: #ffffff;
+  --color-unrated-stripe: #eef2f5;
+  --color-chart-violet: #4f38e0;
+  --color-blue: #4f38e0;
+  --color-teal: #138c83;
+  --color-gold: #d2caff;
+  --color-ink: #09152b;
+  --color-muted: #5b6b80; /* a bit darker than before, so small grey text passes WCAG AA (5.2:1) */
+  --color-line: #d3dae4;
+  --color-mist: #f4f2ff;
+  --color-canvas: #f7f9fc;
+  --color-action-primary: #4f38e0;
+  --color-action-primary-hover: #6854e8;
+  --color-action-success: #08766d;
+  --color-action-success-hover: #075e58;
+  --color-action-solid-text: #ffffff;
+  --color-action-quiet: #f4f2ff;
+  --color-action-quiet-hover: #e9e5ff;
+  --color-action-quiet-text: #15295a;
+
+  /* Somos F5 has no orange, so the "amber" warning colours use its violets. */
+  --color-amber-50: #f4f2ff;
+  --color-amber-100: #e9e5ff;
+  --color-amber-200: #d2caff;
+  --color-amber-300: #b8acf6;
+  --color-amber-400: #8f7fee;
+  --color-amber-500: #6854e8;
+  --color-amber-600: #4f38e0;
+  --color-amber-700: #4a36ca;
+  --color-amber-800: #3a2a9e;
+  --color-amber-900: #09152b;
+  --color-amber-950: #09152b;
+}
+
+@keyframes dialog-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-enter {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color-scheme: light;
+  }
+  body {
+    color: var(--color-ink);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid #4f38e0;
+    outline-offset: 2px;
+  }
+  /*
+   * Headings get focus from code when a screen opens (tabindex="-1"), so screen readers announce it.
+   * They cannot be reached with Tab, so the ring only looked like a broken box (Safari draws it on mobile).
+   * Other elements keep their focus indicator, including form feedback focused from code.
+   */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus,
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+  /* The sidebar is navy: the blue ring is only 1.99:1 there, so use lilac (9.1:1). */
+  aside :focus-visible {
+    outline-color: #d2caff;
+  }
+}
+
+/* Statistics pages slide in from the side they were flipped to. */
+@keyframes stats-from-right { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes stats-from-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Shared semantic surfaces; explicit status colours retain their original meaning. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #101827;
+  --color-ink: #edf2fa;
+  --color-muted: #b4c2d5;
+  --color-line: #64748b;
+  --color-heading: #edf2fa;
+  --color-surface: #1c293d;
+  --color-control-line: #8292aa;
+  --color-warning-surface: #292445;
+  --color-warning-line: #8f7fee;
+  --color-warning-text: #e9e5ff;
+  --color-info-surface: #142e33;
+  --color-info-line: #4f938a;
+  --color-info-text: #a4eadf;
+  --color-subtle-surface: #202d42;
+  --color-positive: #7de5d5;
+  --color-caution: #d2caff;
+  --color-chart-teal: #64d8c8;
+  --color-unrated-text: #d7e0ee;
+  --color-unrated-surface: #27374e;
+  --color-unrated-stripe: #364761;
+  --color-chart-violet: #b8acf6;
+  --color-mist: #252c48;
+  --color-blue: #b8acf6;
+  --color-teal: #64d8c8;
+  --color-action-quiet: #252c48;
+  --color-action-quiet-hover: #34415f;
+  --color-action-quiet-text: #edf2fa;
+}
+html[data-theme="dark"] .bg-white { background-color: var(--color-surface); }
+html[data-theme="dark"] .bg-white\/90 { background-color: rgb(28 41 61 / 90%); }
+html[data-theme="dark"] .appearance-input:disabled { background-color: #27374e; color: #b4c2d5; }
+html[data-theme="dark"] :focus-visible { outline-color: #b8acf6; }
+
+@keyframes assistant-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Sidebar menu: scrolls on its own when it is taller than the screen, with a scrollbar that is visible on navy. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 35%) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 35%); border-radius: 9999px; }
+.sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 55%); }
+
+/* Sign out is the one red action in the top bar: easy to find, hard to confuse with the rest. */
+.sign-out { background-color: #fef3f2; color: #b42318; }
+.sign-out:hover { background-color: #fee4e2; }
+html[data-theme="dark"] .sign-out { background-color: rgb(180 35 24 / 22%); color: #fda29b; }
+html[data-theme="dark"] .sign-out:hover { background-color: rgb(180 35 24 / 32%); }
+
+/* Sign out in the navy sidebar: red, readable on navy in both themes. */
+.sign-out-navy { background-color: rgb(240 68 56 / 16%); color: #fecdca; }
+.sign-out-navy:hover { background-color: rgb(240 68 56 / 22%); color: #fff; }
+.sign-out-navy svg { color: #fda29b; }

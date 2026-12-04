@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual de usuario | EduGest</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 16px;
+      }
+      body {
+        margin: 0;
+        background: #f4f6fa;
+        color: #172b42;
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1100px;
+        margin: auto;
+        padding: clamp(16px, 4vw, 48px);
+      }
+      header {
+        background: #142b46;
+        color: white;
+        border-radius: 20px;
+        padding: clamp(20px, 4vw, 48px);
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        line-height: 1.1;
+        margin: 0.3em 0;
+      }
+      h2 {
+        line-height: 1.3;
+      }
+      h3 {
+        line-height: 1.3;
+      }
+      .eyebrow {
+        color: #f6d58a;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      a {
+        color: #164d8c;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #164d8c;
+        outline-offset: 4px;
+      }
+      nav,
+      section {
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: clamp(16px, 3vw, 28px);
+        margin-top: 20px;
+      }
+      nav ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 8px 24px;
+        padding-left: 24px;
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 24px;
+        min-height: 24px;
+        padding-block: 2px;
+      }
+      li {
+        margin: 0.4em 0;
+      }
+      .note {
+        background: #fff5dc;
+        border-left: 4px solid #9a6800;
+        padding: 12px;
+      }
+      details {
+        border-top: 1px solid #cbd5e1;
+        padding: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 24px;
+        color: #41546b;
+      }
+      .skip {
+        display: inline-block;
+        margin-bottom: 12px;
+      }
+      .search {
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 20px;
+        margin-top: 20px;
+      }
+      .search input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #64748b;
+        border-radius: 8px;
+        font: inherit;
+      }
+      .search button {
+        font: inherit;
+        padding: 8px 12px;
+        margin-top: 8px;
+      }
+      .search input:focus-visible,
+      .search button:focus-visible {
+        outline: 3px solid #164d8c;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="inicio">
+      <a class="skip" href="#contenido">Saltar al contenido</a>
+      <header>
+        <div class="eyebrow">EDUGEST · CENTRO DE AYUDA</div>
+        <h1>Manual de usuario</h1>
+        <p>
+          Guía paso a paso para entender qué puedes hacer en EduGest, preparar
+          cada operación, comprobar su resultado y pedir ayuda según tu perfil.
+        </p>
+      </header>
+      <div class="search" id="manual-search" hidden>
+        <label for="manual-query"><strong>Buscar en el manual</strong></label
+        ><input
+          id="manual-query"
+          type="search"
+          placeholder="Ej.: asistencia, matrícula, contraseña"
+        /><button type="button" id="manual-reset">Limpiar búsqueda</button>
+        <p id="manual-results" role="status"></p>
+        <ul id="manual-matches"></ul>
+      </div>
+      <nav aria-label="Índice">
+        <h2>Índice</h2>
+        <ul>
+          <li><a href="#contenido">Primeros pasos</a></li>
+          <li><a href="#orientacion">Cómo usar esta guía y elegir el contexto</a></li>
+          <li><a href="#resultados">Confirmaciones, errores y recuperación</a></li>
+          <li><a href="#personal">Personal y accesos</a></li>
+          <li><a href="#tablero">Tablero de programas</a></li>
+          <li><a href="#admin">Administración</a></li>
+          <li><a href="#docente">Docente</a></li>
+          <li><a href="#operaciones">Actividades, revisión de entregas y salidas voluntarias</a></li>
+          <li><a href="#documentos">Documentos del asistente</a></li>
+          <li><a href="#coder">Coder / alumnado</a></li>
+          <li><a href="#aspirante">Aspirante</a></li>
+          <li><a href="#fundacion">Personal fundación</a></li>
+          <li><a href="#seleccion">Selección</a></li>
+          <li><a href="#coordinacion">Coordinación</a></li>
+          <li><a href="#faq">Preguntas frecuentes y soporte</a></li>
+          <li><a href="#glosario">Glosario y ejemplo completo</a></li>
+        </ul>
+      </nav>
+      <section id="contenido">
+        <h2>Primeros pasos</h2>
+        <ol>
+          <li>
+            Accede a EduGest mediante el mecanismo de acceso facilitado por tu
+            institución.
+          </li>
+          <li>Desde Inicio, consulta el menú disponible para tu perfil.</li>
+          <li>La cabecera empieza compacta. Pulsa Ajustes para desplegar idioma,
+            apariencia, perfil y acciones de cuenta. Vuelve a pulsarlo para ocultar
+            los controles y recuperar espacio; también puedes usar Tab y Enter.</li>
+          <li>
+            Al finalizar, cierra sesión si utilizas un dispositivo compartido.
+          </li>
+        </ol>
+        <p class="note">
+          Las opciones dependen de tu rol, permisos y configuración. No
+          compartas credenciales ni datos personales. Las vistas con el aviso
+          «datos locales de demostración» muestran ejemplos de este navegador.
+          Los cambios que hagas allí no llegan al servidor.
+        </p>
+      </section>
+      <section id="orientacion">
+        <h2>Cómo usar esta guía y elegir el contexto</h2>
+        <p>Empieza por la sección de tu perfil y sigue las instrucciones en orden.
+          No necesitas completar todas las secciones ni disponer de todos los perfiles.</p>
+        <h3>Antes de empezar una tarea</h3>
+        <ol>
+          <li>Comprueba que has iniciado sesión con tu propia cuenta. Si una
+            convocatoria permite una inscripción pública, sigue sus instrucciones;
+            enviar una candidatura no convierte tu cuenta en personal interno.</li>
+          <li>Identifica el programa, la convocatoria o la cohorte sobre los que
+            vas a trabajar. Dos grupos pueden tener nombres parecidos: revisa el
+            contexto seleccionado antes de guardar información.</li>
+          <li>Lee los avisos de la pantalla. «Datos locales de demostración» significa
+            que estás usando ejemplos del navegador, no expedientes del servidor.
+            En la demo utiliza exclusivamente datos sintéticos.</li>
+          <li>Reúne lo necesario: por ejemplo, una sesión para registrar asistencia,
+            el enlace de una entrega o la información de una candidatura. No copies
+            contraseñas, enlaces privados de acceso ni información sensible en notas.</li>
+        </ol>
+        <p class="note">Un perfil indica qué tipo de trabajo realizas; el ámbito
+          determina sobre qué expedientes o grupos puedes hacerlo. Cambiar una vista
+          no concede permisos. Si un grupo no aparece, consulta a la persona responsable
+          antes de intentar acceder con otra cuenta.</p>
+        <h3>Leer información, preparar y confirmar son pasos distintos</h3>
+        <p>Abrir una ficha o escribir un borrador no demuestra que se haya guardado.
+          Revisa el destinatario y el contexto, pulsa la acción correspondiente y espera
+          su confirmación. Una decisión pendiente de firmas no es una admisión aplicada;
+          una solicitud de acceso aprobada tampoco equivale a un permiso ya aplicado.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="resultados">
+        <h2>Confirmaciones, errores y recuperación</h2>
+        <h3>Cómo comprobar si una operación ha terminado</h3>
+        <p>Busca el mensaje de confirmación y comprueba el estado actualizado en la
+          ficha, el listado o el historial correspondiente. Cuando exista una referencia,
+          consérvala para consultar la misma operación. Un botón pulsado, una animación
+          de carga o un borrador visible no sustituyen esa comprobación.</p>
+        <ol>
+          <li><strong>Falta un dato o su formato no es válido:</strong> revisa el campo
+            señalado, corrígelo y vuelve a comprobar el formulario. No cambies datos
+            de otra persona para superar una validación.</li>
+          <li><strong>La sesión ha caducado:</strong> vuelve a identificarte por el
+            acceso habitual y consulta el estado antes de repetir una operación que
+            pudiera haberse guardado.</li>
+          <li><strong>No tienes permiso:</strong> comprueba la cuenta y el ámbito.
+            Solicita el acceso por el procedimiento institucional; no compartas cuentas.</li>
+          <li><strong>Otra persona ha actualizado el registro:</strong> actualiza la
+            ficha, lee la información más reciente y decide si tu cambio sigue siendo
+            necesario. No sobrescribas una decisión sin revisarla.</li>
+          <li><strong>La conexión se interrumpe o el resultado no se confirma:</strong>
+            conserva el borrador y la referencia si la pantalla los ofrece. Consulta el
+            historial antes de repetir. No presupongas que el servidor no recibió nada.</li>
+        </ol>
+        <p class="note">La recuperación depende de cada pantalla. No todos los
+          formularios conservan borradores al cerrar la pestaña. Si no puedes comprobar
+          el resultado, detente y pide ayuda antes de crear otra candidatura, entrega
+          o intervención que pudiera duplicar la anterior.</p>
+        <h3>Qué incluir al pedir ayuda</h3>
+        <p>Indica la pantalla, la acción que intentabas realizar, la hora aproximada,
+          el mensaje mostrado y si ya consultaste el historial. Facilita las referencias
+          necesarias solo por el canal interno autorizado. Oculta datos personales en
+          capturas y nunca envíes contraseñas ni tokens. No se presupone un correo o
+          teléfono de soporte: utiliza el que te haya comunicado tu institución.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="personal">
+        <h2>Personal y accesos</h2>
+        <p><strong>Objetivo:</strong> consultar tu ficha interna y solicitar el acceso
+          necesario para tu trabajo. Necesitas una cuenta interna y, para aceptar una
+          invitación, la referencia privada que te haya facilitado la organización.</p>
+        <ol>
+          <li>Con tu cuenta interna, despliega Ajustes en la cabecera y pulsa Personal.</li>
+          <li>
+            Consulta Mi ficha interna o acepta una invitación si tu organización
+            te la ha enviado.
+          </li>
+          <li>
+            En Solicitar acceso, elige el ámbito, justifica la solicitud y pulsa
+            Enviar solicitud de acceso.
+          </li>
+          <li>Vuelve a Mis solicitudes de acceso para comprobar el estado.</li>
+        </ol>
+        <p><strong>Resultado que debes comprobar:</strong> tu ficha y la solicitud
+          aparecen con su estado actual. La invitación activa la ficha, no concede
+          automáticamente un rol elevado. Si la solicitud está aprobada pero aún no
+          puedes realizar la tarea, consulta si falta aplicar el permiso; no emitas
+          solicitudes repetidas. Mantén el token de invitación fuera de conversaciones
+          públicas y capturas.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="tablero">
+        <h2>Tablero de programas</h2>
+        <p>Utiliza el tablero para asuntos compartidos del programa. Para una cuestión
+          sobre una persona concreta, consulta los hilos de su expediente autorizado.
+          Esta separación ayuda a no publicar datos de una candidatura ante un grupo
+          más amplio de personas.</p>
+        <ol>
+          <li>
+            Si tu cuenta tiene acceso, abre Tablero de programas y selecciona un
+            programa.
+          </li>
+          <li>
+            Filtra los hilos por estado, abre una conversación y responde si
+            tienes permiso.
+          </li>
+          <li>
+            Actualiza el tablero para ver novedades. Los hilos de una
+            candidatura se consultan en su expediente.
+          </li>
+        </ol>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="admin">
+        <h2>Administración</h2>
+        <p><strong>Antes de actuar:</strong> confirma la cuenta destinataria, el ámbito
+          y la necesidad del cambio. Las operaciones administrativas afectan a otras
+          personas y deben poder explicarse; disponer de acceso no sustituye la revisión.</p>
+        <h3>Registrar una candidatura</h3>
+        <ol>
+          <li>
+            Abre Candidaturas y pulsa Registrar candidatura en Alta manual de
+            candidaturas.
+          </li>
+          <li>
+            Elige una convocatoria disponible. Completa los datos obligatorios y
+            revisa el origen y los datos de la persona.
+          </li>
+          <li>
+            Pulsa Registrar y comprueba que el nuevo expediente aparece en
+            Candidaturas.
+          </li>
+        </ol>
+        <h3>Revisar accesos del personal</h3>
+        <ol>
+          <li>
+            Abre Personal y consulta la Cola de aprobaciones si tu cuenta tiene
+            permiso.
+          </li>
+          <li>
+            Revisa el alcance solicitado y aprueba o rechaza la solicitud.
+            Cuando corresponda, aplica el permiso desde el paso administrativo
+            separado.
+          </li>
+          <li>
+            En Invitaciones de personal, selecciona la cuenta autorizada y
+            consulta sus invitaciones vigentes antes de emitir o revocar una.
+          </li>
+        </ol>
+        <p>
+          Usa Auditoría para consultar la actividad disponible. En modo API,
+          Programas usa datos del servidor y aplica el ámbito de tu cuenta.
+        </p>
+        <h3 id="acreditar-documentacion">Acreditar la documentación de una matrícula</h3>
+        <p>En el expediente con la <a href="#aceptacion-plaza">plaza ya aceptada</a>,
+          revisa la documentación. Solo Administración puede pulsar <strong>Acreditar documentación</strong>
+          y confirmar el cambio. Comprueba que el expediente muestra <strong>Matrícula formalizada</strong>.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="docente">
+        <h2>Docente</h2>
+        <p><strong>Antes de empezar:</strong> selecciona una cohorte asignada y comprueba
+          la sesión o actividad. Un dato de otro grupo no debe registrarse en la cohorte
+          que estaba seleccionada por defecto.</p>
+        <h3>Registrar o corregir asistencia</h3>
+        <ol>
+          <li>Abre Asistencia y selecciona una cohorte asignada.</li>
+          <li>Elige una sesión existente o crea una desde Crear sesión.</li>
+          <li>
+            En Registrar o corregir asistencia, elige la matrícula, indica el
+            estado y guarda el registro.
+          </li>
+        </ol>
+        <p><strong>Al guardar asistencia:</strong> comprueba la fecha, la matrícula y el
+          estado resultante. Una ausencia completa equivale a un día; media jornada,
+          a 0,5. La justificación se distingue de la duración. La ausencia de registro
+          no significa asistencia ni cero faltas. Si corriges un dato, revisa que el
+          nuevo valor corresponde a esa sesión y no a otra.</p>
+        <p>
+          Consulta Analítica del grupo y Rúbricas para revisar el progreso.
+          En modo API, Entregas usa datos del servidor de las cohortes autorizadas.
+          La vista independiente Alumnado pertenece a la demo local y no aparece
+          en el menú conectado.
+        </p>
+        <h3>Revisar una alerta de apoyo</h3>
+        <ol>
+          <li>
+            Abre Analítica del grupo, selecciona una cohorte asignada y pulsa
+            Revisar alertas de esta cohorte. También puedes abrir Tutoría y alertas
+            y elegir la cohorte.
+          </li>
+          <li>
+            Pulsa Revisar alerta y consulta las señales y el historial. Las
+            alertas de la demo son sintéticas.
+          </li>
+          <li>
+            Elige el tipo de intervención, añade una nota sin datos sensibles y
+            pulsa Registrar intervención. Para cerrar una alerta, confirma el
+            cierre y pulsa Cerrar alerta. La matrícula no cambia.
+          </li>
+          <li>
+            Si el registro queda sin confirmar, pulsa Actualizar alerta y revisa
+            el historial antes de reintentar.
+          </li>
+        </ol>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="operaciones">
+        <h2>Actividades, revisión de entregas y salidas voluntarias</h2>
+        <h3>Publicar una actividad (docente)</h3>
+        <ol>
+          <li>Abre Entregas y selecciona una cohorte asignada. Consulta las actividades existentes antes de crear otra.</li>
+          <li>Pulsa Nueva actividad. Escribe el título, la descripción, la fecha y hora límite de Madrid y, si hace falta, un enlace HTTPS sin credenciales.</li>
+          <li>Comprueba el contenido y la cohorte, marca la confirmación y pulsa Publicar actividad. Se publica para el alumnado de esa cohorte, sin enviar correos.</li>
+          <li>Comprueba el mensaje y la referencia de la actividad. El alumnado la verá en su lista de entregas al actualizarla.</li>
+        </ol>
+        <p>Durante el cambio de hora de Madrid, algunas horas no existen o se repiten. Si aparece ese aviso, elige otra hora inequívoca. El navegador no convierte el plazo según su propia ubicación.</p>
+        <p class="note">Si la creación queda sin confirmar, no se reenvía automáticamente.
+          Usa Comprobar actividades publicadas, compara el contenido y la referencia y pide ayuda si no puedes identificar el resultado. Terminar la comprobación descarta el borrador sin publicarlo de nuevo.</p>
+        <h3>Cerrar la revisión de una entrega (docente)</h3>
+        <ol>
+          <li>En Entregas, abre Revisar feedback para la persona y actividad correctas.</li>
+          <li>Revisa la versión actual. Guarda o descarta cambios pendientes antes de marcar la entrega como revisada.</li>
+          <li>Pulsa Marcar entrega como revisada y confirma. Si otra persona ha reenviado la entrega, actualiza y revisa la nueva versión.</li>
+        </ol>
+        <p>Este cierre impide reentregas y cambios de resultados. Publicar feedback es una acción distinta: cerrar la revisión no publica automáticamente un borrador.</p>
+        <h3>Registrar una renuncia o baja voluntaria</h3>
+        <ol>
+          <li>Selección o Administración abre el expediente admitido y la sección de matrícula. El docente abre Cohortes y elige una persona en Renuncias y bajas voluntarias.</li>
+          <li>Pulsa Registrar renuncia o baja, verifica la persona, escribe un motivo operativo sin información sensible y confirma que se trata de una salida comunicada por ella.</li>
+          <li>Confirma la salida y conserva el recibo. El servidor distingue renuncia y baja según la formalización documental y devuelve el motivo original si ya estaba registrada.</li>
+        </ol>
+        <p>Se libera la plaza y termina el acceso académico activo, conservando el historial. Ninguna persona de la lista de espera se promueve automáticamente. No utilices esta acción para expulsar o sancionar.</p>
+        <p>Si se pierde la respuesta, Recuperar el resultado con el mismo motivo consulta la operación idempotente. No cambies de persona ni de motivo mientras el resultado esté sin confirmar.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="documentos">
+        <h2>Documentos del asistente</h2>
+        <p><strong>Quién:</strong> el perfil docente gestiona los documentos de sus cohortes
+          y Administración los de todas. Coordinación solo consulta la lista. El asistente
+          solo responde con los documentos vigentes y cita cada uno con su clave.</p>
+        <h3>Subir un documento o una versión nueva (docente)</h3>
+        <ol>
+          <li>Abre Documentos del asistente y selecciona una cohorte asignada.</li>
+          <li>Pulsa Subir documento, o Subir versión nueva en un documento ya subido. Elige un PDF con texto seleccionable, un archivo .md o un .txt de hasta 5 MB.</li>
+          <li>Revisa el título, que es el nombre con el que el asistente lo citará, y las fechas de vigencia si hacen falta.</li>
+          <li>Confirma que el documento solo contiene datos ficticios y pulsa Subir documento. Una versión nueva retira la anterior en el mismo paso.</li>
+        </ol>
+        <p>Si el documento contiene un correo, un teléfono, un DNI o NIE o el nombre de una persona registrada, no se guarda y el aviso explica el motivo. Un PDF escaneado no se puede leer: sube una versión con texto.</p>
+        <h3>Retirar o borrar un documento (docente)</h3>
+        <ol>
+          <li>Pulsa Retirar y confirma. El asistente deja de usarlo al momento.</li>
+          <li>Solo un documento retirado se puede borrar: pulsa Borrar y confirma. No se puede deshacer y queda constancia en la auditoría.</li>
+        </ol>
+        <p>Los documentos marcados «Del repositorio» se gestionan en el repositorio y no tienen acciones en esta pantalla.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="coder">
+        <h2>Coder / alumnado</h2>
+        <p><strong>Objetivo:</strong> entregar evidencias y consultar tu propio progreso.
+          Necesitas una matrícula vinculada a tu cuenta y una actividad disponible.
+          No utilices la cuenta de un compañero para consultar tu situación.</p>
+        <ol>
+          <li>Abre Entregas y elige una actividad de tu cohorte.</li>
+          <li>
+            Pulsa Registrar entrega, añade el enlace y confirma. Si la interfaz
+            permite corregirla, usa Editar enlace y reenviar.
+          </li>
+          <li>
+            Consulta Mi progreso para ver tu evolución y Mi candidatura para
+            consultar una solicitud vinculada a tu cuenta.
+          </li>
+        </ol>
+        <p><strong>Antes de registrar una entrega:</strong> abre el enlace para comprobar
+          que corresponde a la actividad y que no contiene credenciales. Después de
+          confirmar, revisa el enlace y el estado que muestra la pantalla. Una entrega
+          registrada no implica que haya sido evaluada. Si corriges el enlace, comprueba
+          que la revisión más reciente es la que querías compartir.</p>
+        <p>Usa Asistente EduGest para preguntas documentales. Lee las fuentes de la
+          respuesta y, si no hay información suficiente, consulta al equipo docente.
+          Una respuesta del asistente no cambia tu matrícula ni sustituye una evaluación.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="aspirante">
+        <h2>Aspirante</h2>
+        <p><strong>Antes de inscribirte:</strong> lee la convocatoria, sus requisitos y
+          fechas. Asegúrate de que es la formación que deseas solicitar. En la demo,
+          completa los campos únicamente con datos sintéticos.</p>
+        <ol>
+          <li>
+            Abre Inscripción, elige una convocatoria disponible y completa los
+            campos obligatorios.
+          </li>
+          <li>Revisa los datos y pulsa Enviar candidatura.</li>
+          <li>
+            Abre Mi candidatura para consultar el estado y los siguientes pasos
+            que estén disponibles.
+          </li>
+        </ol>
+        <p>Si ves «Pendiente de aceptación» tras una admisión, sigue las indicaciones que te haya
+          dado tu institución para confirmar la plaza. Después de que el equipo registre tu confirmación,
+          vuelve a consultar Mi candidatura para comprobar el estado de la matrícula y su documentación.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="fundacion">
+        <h2>Personal fundación</h2>
+        <p><strong>Objetivo:</strong> mantener un seguimiento comprensible de las
+          candidaturas de tu ámbito. Antes de registrar un contacto, lee el historial
+          para no repetir una gestión que otra persona ya haya realizado.</p>
+        <ol>
+          <li>Abre Candidaturas y selecciona un expediente de tu ámbito.</li>
+          <li>
+            Consulta el Historial LMS y registra el contacto o la próxima acción
+            si tu cuenta tiene permiso.
+          </li>
+          <li>
+            Para los hilos generales, abre Tablero de programas y selecciona un
+            programa autorizado.
+          </li>
+        </ol>
+        <p>En Personal fundación, Tutoría y alertas solo está disponible en la
+          demo local. No aparece en el menú conectado de este perfil.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="seleccion">
+        <h2>Selección</h2>
+        <p><strong>Antes de decidir:</strong> revisa el expediente correcto, las
+          evidencias y las aportaciones del equipo. Distingue los requisitos revisados,
+          una entrevista registrada, un voto individual y una decisión ya aplicada:
+          cada elemento representa un momento diferente.</p>
+        <ol>
+          <li>Abre Candidaturas y elige un expediente autorizado.</li>
+          <li>
+            Revisa los requisitos y la etapa actual. Si la acción está
+            disponible, registra el resultado de la entrevista o tu voto.
+          </li>
+          <li>
+            Consulta el estado de la decisión aplicada. La admisión la decide el
+            equipo autorizado.
+          </li>
+        </ol>
+        <h3 id="aceptacion-plaza">Registrar la aceptación de plaza</h3>
+        <ol>
+          <li>Después de una admisión, abre el expediente y revisa <strong>Aceptación de plaza</strong>.
+            Si indica <strong>Pendiente de aceptación</strong>, la plaza está reservada y todavía no hay matrícula.</li>
+          <li>Cuando la persona confirme dentro de plazo, Selección o Administración puede pulsar
+            <strong>Registrar plaza aceptada</strong> y confirmar. Comprueba el aviso
+            «Plaza aceptada y matrícula creada» en ese mismo expediente.</li>
+          <li>La matrícula recién creada queda con documentación pendiente.
+            <a href="#acreditar-documentacion">Administración acredita la documentación</a> en un paso separado.</li>
+        </ol>
+        <p>
+          Para tratar asuntos generales del programa, usa Tablero de programas.
+        </p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="coordinacion">
+        <h2>Coordinación</h2>
+        <p><strong>Objetivo:</strong> entender la situación del grupo y coordinar el
+          seguimiento. Los totales del panel son indicadores agregados; no implican
+          acceso a todas las filas individuales ni permisos para editar evaluaciones.</p>
+        <ol>
+          <li>
+            Abre Cohortes para consultar los grupos disponibles en tu ámbito.
+          </li>
+          <li>
+            Selecciona una cohorte y consulta los indicadores agregados que
+            muestra el panel.
+          </li>
+        </ol>
+        <p>En Documentos del asistente puedes consultar qué documentos usa el asistente
+          en cada cohorte. Subirlos, retirarlos o borrarlos corresponde al equipo docente.</p>
+        <h3>Registrar una candidatura recibida por otro canal</h3>
+        <ol>
+          <li>
+            Abre Inicio. En Seguimiento de convocatorias, busca Alta manual de
+            candidaturas y pulsa Registrar candidatura.
+          </li>
+          <li>
+            Elige una convocatoria disponible en tu ámbito y el canal de origen.
+            Completa el formulario con datos sintéticos, confirma el uso de esos
+            datos y pulsa Registrar.
+          </li>
+          <li>
+            Si aparece el código de candidatura, el alta está confirmada. Si el
+            envío queda sin confirmar, el formulario conserva el borrador y el
+            panel vuelve a consultar los indicadores. Comprueba el resultado de
+            la candidatura por el canal interno autorizado antes de repetir el alta.
+          </li>
+        </ol>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="glosario">
+        <h2>Glosario y ejemplo completo</h2>
+        <dl>
+          <dt><strong>Programa</strong></dt><dd>La propuesta formativa que agrupa el
+            contexto de trabajo. No es lo mismo que un grupo concreto de alumnado.</dd>
+          <dt><strong>Convocatoria</strong></dt><dd>La oportunidad de inscripción a la
+            que pertenece una candidatura, con sus requisitos y plazas.</dd>
+          <dt><strong>Candidatura</strong></dt><dd>El expediente de una persona para una
+            convocatoria. Registrarlo inicia el seguimiento, no concede admisión.</dd>
+          <dt><strong>Cohorte</strong></dt><dd>El grupo de formación al que se vinculan
+            sesiones, actividades y seguimiento académico.</dd>
+          <dt><strong>Matrícula</strong></dt><dd>El vínculo de una persona con una cohorte.
+            Su existencia y estado deben comprobarse en el sistema.</dd>
+          <dt><strong>Ámbito</strong></dt><dd>El programa, convocatoria o cohorte dentro
+            del cual una cuenta está autorizada para una acción.</dd>
+          <dt><strong>Decisión aplicada</strong></dt><dd>El resultado que ha completado
+            el procedimiento autorizado, distinto de una propuesta o un voto pendiente.</dd>
+        </dl>
+        <h3>Ejemplo orientativo con información sintética</h3>
+        <p>Una persona envía una candidatura a una convocatoria de ejemplo. El personal
+          autorizado revisa requisitos y registra el seguimiento; Selección valora las
+          evidencias y completa la decisión humana. Si se aplica la admisión, la plaza queda
+          reservada. Cuando la persona la acepta, el equipo registra su confirmación y se crea
+          la matrícula. Administración acredita la documentación por separado. Con su cuenta de
+          alumnado habilitada, la persona registra una entrega y comprueba su estado; el docente
+          registra asistencia en la sesión correspondiente y revisa el progreso.
+          Coordinación consulta los indicadores agregados del grupo. Cada participante
+          trabaja en su ámbito: el ejemplo no obliga a que una sola cuenta lo haga todo.</p>
+        <p>Si el resultado es espera o no admisión, el recorrido cambia; no se deben
+          seguir las instrucciones académicas como si la matrícula estuviera activa.</p>
+        <a href="#inicio">Volver al índice</a>
+      </section>
+      <section id="faq">
+        <h2>Preguntas frecuentes y soporte</h2>
+        <details>
+          <summary>No veo una opción del menú</summary>
+          <p>
+            Comprueba tu perfil y consulta al responsable institucional si
+            necesitas acceso. No utilices cuentas ajenas.
+          </p>
+        </details>
+        <details>
+          <summary>No puedo acceder a mi cuenta</summary>
+          <p>
+            Contacta con el canal de soporte que te haya facilitado tu
+            institución. Nunca envíes tu contraseña.
+          </p>
+        </details>
+        <details>
+          <summary>¿Dónde consulto las fechas?</summary>
+          <p>
+            En modo API, Administración, Docencia y Coordinación consultan en
+            Calendario las sesiones de asistencia de sus cohortes autorizadas.
+            Coordinación solo puede consultar. Los demás perfiles ven un aviso
+            de que el Calendario no está disponible para su perfil. En modo local
+            se muestran ejemplos de demostración. Consulta las fechas oficiales
+            de admisión en la convocatoria o en el canal de tu institución.
+          </p>
+        </details>
+        <details>
+          <summary>¿Dónde veo mi matrícula?</summary>
+          <p>
+            Consulta el estado en Mi candidatura con tu cuenta. Si tu cuenta ya tiene habilitado
+            el perfil de alumnado, abre Mi progreso para consultar tus actividades y evolución.
+            Para resolver dudas, usa el canal que te indique tu institución.
+          </p>
+        </details>
+        <details>
+          <summary>¿Cómo comunico una incidencia?</summary>
+          <p>
+            Indica la pantalla, el mensaje de error y los pasos para
+            reproducirlo, sin incluir datos sensibles.
+          </p>
+        </details>
+      </section>
+      <footer>
+        Prototipo KAN-280 · Manual general, sin datos personales. Las
+        integraciones pendientes no se documentan como disponibles.
+      </footer>
+    </main>
+    <script src="./user-manual-search.js" defer></script>
+  </body>
+</html>

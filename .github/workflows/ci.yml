@@ -1,0 +1,287 @@
+name: CI
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+# El CI solo puede leer el repositorio.
+permissions:
+  contents: read
+
+# Un push nuevo cancela la ejecución anterior de la misma rama.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dropout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ml/requirements-tracking.txt ruff==0.17.5
+      - run: ruff check ml --select E4,E7,E9,F
+      - run: python -m unittest discover -s ml/dropout/tests -v
+      - run: python -m ml.dropout.train --out "$RUNNER_TEMP/dropout"
+      - run: python -m ml.dropout.evaluate --artifacts "$RUNNER_TEMP/dropout"
+      - run: python -m ml.dropout.score --artifacts "$RUNNER_TEMP/dropout"
+      - run: python -m ml.dropout.model_card --artifacts "$RUNNER_TEMP/dropout"
+      - run: python -m ml.dropout.tracking --artifacts "$RUNNER_TEMP/dropout" --store "$RUNNER_TEMP/dropout-tracking"
+
+  rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Banco de preguntas del RAG válido (KAN-108)
+        # Solo biblioteca estándar: no llama a Gemini ni necesita claves.
+        run: python evals/rag/validate_bank.py
+      - name: Linter (ruff) de evals/rag · solo reglas de errores reales
+        run: pip install ruff==0.17.5 && ruff check evals/rag --select E4,E7,E9,F
+
+  automation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s evals/automation -v
+      - name: Local smoke credential regression tests (KAN-212)
+        run: python -m unittest discover -s infra/tests -v
+      - name: PyYAML for the blueprint checks (KAN-102)
+        run: pip install pyyaml==6.0.2
+      - name: CI evidence and G-ENV preflight regression tests (KAN-219, KAN-102)
+        run: python -m unittest discover -s scripts/ci/tests -v
+      - name: G-ENV static preflight of the Render blueprints (KAN-73, KAN-102)
+        # Read-only: reports PASS/FAIL per control and never opens the gate (manual controls stay pending).
+        run: python scripts/ci/genv_preflight.py static
+
+  feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejercicio de acceso sintético · corrector y resultados al día (KAN-152)
+        # Solo biblioteca estándar; corrige únicamente las entregas sintéticas del repositorio.
+        run: python -m unittest discover -s evals/feedback -v
+      - name: Linter (ruff) de evals/feedback · solo reglas de errores reales
+        run: pip install ruff==0.17.5 && ruff check evals/feedback --select E4,E7,E9,F
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formato (oxfmt) · aviso, todavía no bloquea
+        # Hoy 42 de 45 archivos de src/ y e2e/ no siguen oxfmt. Pasa a bloqueante (quitar continue-on-error)
+        # cuando un PR de formato los deje limpios. `pnpm format --check` no sirve: revisa también node_modules.
+        continue-on-error: true
+        run: pnpm exec oxfmt --check src e2e
+      - run: pnpm exec tsc --noEmit -p .
+      - name: Web tests with temporary JUnit counts
+        id: web-tests
+        run: pnpm test --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/web-tests.xml"
+      - name: Summarize web evidence without test output
+        if: always()
+        env:
+          WEB_TEST_OUTCOME: ${{ steps.web-tests.outcome || 'skipped' }}
+        run: >-
+          python scripts/ci/summarize_junit.py
+          --suite web
+          --input "$RUNNER_TEMP/web-tests.xml"
+          --output "$RUNNER_TEMP/web-test-summary.json"
+          --summary "$GITHUB_STEP_SUMMARY"
+          --commit "$GITHUB_SHA"
+          --outcome "$WEB_TEST_OUTCOME"
+      - name: Attach aggregate web evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-summary-${{ github.sha }}
+          path: ${{ runner.temp }}/web-test-summary.json
+          retention-days: 7
+          if-no-files-found: error
+      - run: pnpm build
+      - name: Keep the internal journey out of the web build (KAN-279)
+        run: |
+          test -s dist/user-manual.html
+          test -z "$(find dist -name user-journey.html -print -quit)"
+      - name: Withdrawal refresh preserves the selection draft (synthetic browser fixture)
+        run: |
+          VITE_GISTAR_API_URL=http://127.0.0.1:8897 node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 8897 > "$RUNNER_TEMP/withdrawal-fixture.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8897/e2e/fixtures/withdrawal-refresh.html > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/withdrawal-fixture.log"
+            exit 1
+          fi
+          browser_bin=$(command -v google-chrome || command -v chromium || true)
+          if [ -z "$browser_bin" ]; then echo "Chrome/Chromium is required for this regression"; exit 1; fi
+          WEB_URL=http://127.0.0.1:8897/ CHROME_BIN="$browser_bin" node e2e/withdrawal-refresh.mjs
+      - name: Cliente TS sincronizado con contracts/openapi.json
+        run: pnpm gen:api && git diff --exit-code src/shared/api/schema.gen.ts
+
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: gistar
+          POSTGRES_PASSWORD: gistar
+          POSTGRES_DB: gistar_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gistar" --health-interval 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: api
+    env:
+      GISTAR_TEST_DATABASE_URL: postgresql+psycopg://gistar:gistar@localhost:5432/gistar_test
+      GISTAR_ENVIRONMENT: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: Linter (ruff) · solo reglas de errores reales
+        # Versión fijada para que el resultado no cambie solo. Las reglas de estilo (orden de imports, etc.)
+        # se activan cuando el código de api/ esté limpio.
+        run: pip install ruff==0.17.5 && ruff check . --select E4,E7,E9,F
+      - name: FastAPI contract matches the committed OpenAPI (KAN-37)
+        run: python -m scripts.export_openapi --check
+      - name: Model-only ERD and dictionary freshness (KAN-216)
+        run: python scripts/export_schema_reference.py --check
+      - name: Una sola cabeza de Alembic (dos PR con migración desde el mismo padre)
+        run: python -m scripts.check_alembic_heads
+      - name: Migraciones sin deriva respecto a los modelos
+        env:
+          GISTAR_DATABASE_URL: postgresql+psycopg://gistar:gistar@localhost:5432/gistar_test
+        run: alembic upgrade head && alembic check && alembic downgrade base
+      - name: API tests with temporary JUnit counts
+        id: api-tests
+        run: pytest --junitxml="$RUNNER_TEMP/api-tests.xml"
+      - name: Summarize API evidence without test output
+        if: always()
+        env:
+          API_TEST_OUTCOME: ${{ steps.api-tests.outcome || 'skipped' }}
+        run: >-
+          python ../scripts/ci/summarize_junit.py
+          --input "$RUNNER_TEMP/api-tests.xml"
+          --output "$RUNNER_TEMP/api-test-summary.json"
+          --summary "$GITHUB_STEP_SUMMARY"
+          --commit "$GITHUB_SHA"
+          --outcome "$API_TEST_OUTCOME"
+      - name: Attach aggregate API evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-summary-${{ github.sha }}
+          path: ${{ runner.temp }}/api-test-summary.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Disposable seed backup and restore rehearsal (KAN-217)
+        env:
+          GISTAR_BACKUP_PROBE: disposable-synthetic
+        run: >-
+          python ../scripts/ci/backup_restore.py
+          --container "${{ job.services.postgres.id }}"
+          --output "$RUNNER_TEMP/synthetic-backup-summary.json"
+      - name: Attach backup metadata only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-backup-summary-${{ github.sha }}
+          path: ${{ runner.temp }}/synthetic-backup-summary.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Buscar contraseñas o claves subidas por error (gitleaks)
+        # Versión en Docker: la Action de gitleaks pide licencia en repositorios de organización.
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact -v
+
+  compose:
+    needs: [web, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: render.yaml es YAML válido con los servicios esperados
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import yaml
+          d = yaml.safe_load(open('render.yaml'))
+          names = {s['name'] for s in d['services']}
+          assert names == {'edugest-api', 'edugest-web'}, names
+          assert d['databases'][0]['postgresMajorVersion'] == '16'
+          assert all(s['autoDeployTrigger'] == 'off' for s in d['services']), 'auto-deploy must stay off'
+          print('render.yaml ok')
+          st = yaml.safe_load(open('render.staging.yaml'))
+          staging = {s['name']: s for s in st['services']}
+          assert set(staging) == {'edugest-api-staging', 'edugest-web-staging'}, set(staging)
+          assert not set(staging) & names, 'staging and production must not share service names'
+          assert st['databases'][0]['name'] != d['databases'][0]['name'], 'staging needs its own database'
+          assert st['databases'][0]['postgresMajorVersion'] == '16'
+          # ADR-0008 exception (PO, 2026-11-19): staging deploys from dev only after GitHub checks pass; production stays off.
+          assert all(s['branch'] == 'dev' and s['autoDeployTrigger'] == 'checksPass' for s in staging.values()), 'staging must deploy only after checks pass'
+          api_env = {e['key']: e for e in staging['edugest-api-staging']['envVars']}
+          assert api_env['GISTAR_ENVIRONMENT']['value'] == 'staging'
+          assert api_env['GISTAR_DEMO_PASSWORD']['generateValue'] is True
+          print('render.staging.yaml ok')
+          PY
+      - name: Variables de entorno de CI (contraseñas aleatorias, solo datos sintéticos)
+        run: |
+          DB_PASS=$(openssl rand -hex 24); DEMO_PASS=$(openssl rand -hex 12)
+          echo "::add-mask::$DB_PASS"; echo "::add-mask::$DEMO_PASS"
+          printf 'GISTAR_DB_PASSWORD=%s\nGISTAR_DEMO_PASSWORD=%s\n' "$DB_PASS" "$DEMO_PASS" > infra/.env
+          echo "DEMO_PASSWORD=$DEMO_PASS" >> "$GITHUB_ENV"
+      - name: Configuración del compose válida
+        run: docker compose -f infra/compose.yaml config --quiet
+      - name: Levantar db, api, mlflow y web
+        run: docker compose -f infra/compose.yaml up -d --build --wait
+      - name: Prueba de humo
+        run: bash infra/smoke-test.sh
+      - name: Registros del compose si algo falla
+        if: failure()
+        run: docker compose -f infra/compose.yaml logs --no-color
+      - name: Limpieza
+        if: always()
+        run: docker compose -f infra/compose.yaml down -v

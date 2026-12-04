@@ -1,0 +1,200 @@
+name: F1 registration E2E
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'api/**'
+      - '!api/**/*.md'
+      - 'infra/**'
+      - 'e2e/**'
+      - '!e2e/**/*.md'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'index.html'
+      - 'tsconfig.json'
+      - 'public/**'
+      - 'vite.config.ts'
+      - '.github/workflows/e2e-f1.yml'
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e-f1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  registration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: F2 enrollment verifier regressions
+        run: python -m unittest discover -s e2e/tests -v
+      - name: Public catalogue outcome regressions (KAN-227)
+        run: node --test e2e/tests/test_public_catalog_outcome.mjs
+      - name: Demo rehearsal process cleanup (KAN-221)
+        run: node --test e2e/tests/test_rehearsal_stage.mjs
+      - name: Disposable synthetic environment
+        run: |
+          DB_PASS=$(openssl rand -hex 24)
+          DEMO_PASS=$(openssl rand -hex 24)
+          echo "::add-mask::$DB_PASS"
+          echo "::add-mask::$DEMO_PASS"
+          printf 'GISTAR_DB_PASSWORD=%s\nGISTAR_DEMO_PASSWORD=%s\n' "$DB_PASS" "$DEMO_PASS" > infra/.env
+          echo "GISTAR_DEMO_PASSWORD=$DEMO_PASS" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Start local database, API and web
+        # At most 8m20s across both attempts, leaving time in the 20-minute job for diagnostics.
+        run: |
+          start_compose() {
+            timeout --kill-after=10s 4m docker compose -f infra/compose.yaml up -d --build --wait db api web
+          }
+          if ! start_compose; then
+            echo "::warning::Compose start failed or timed out. Retrying once."
+            start_compose
+          fi
+      # First journey on purpose: it needs the freshly seeded totals and adds one application.
+      - name: Coordination dashboard and manual intake refresh (KAN-275)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: node e2e/coordination-dashboard.mjs
+      - name: Public sign-in language and theme (KAN-281)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/login-appearance.mjs
+      - name: Board card keeps unsaved criteria scores (KAN-48)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/board-card-scoring.mjs
+      - name: Applicant status network recovery (KAN-42)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/applicant-status-recovery.mjs
+      - name: Internal discussion keyboard and concurrent edit recovery (KAN-74)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: node e2e/discussion-dossier.mjs
+      - name: Program board with independent sessions (KAN-246)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/program-board-isolation.mjs
+      - name: Browser journey and repeat-run idempotency
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+          E2E_FIXTURE_ID: ci-f1-registration
+        run: |
+          node e2e/f1-registration.mjs
+          node e2e/f1-registration.mjs
+      - name: Public catalogue to application, including repeat-run duplicate (KAN-227)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+          E2E_FIXTURE_ID: ci-public-catalog
+          E2E_CALL_ID: CONV-IA-2027A
+        run: |
+          E2E_EXPECT_OUTCOME=created node e2e/public-catalog.mjs
+          E2E_EXPECT_OUTCOME=duplicate node e2e/public-catalog.mjs
+      - name: Cohort analytics with the academic seed (KAN-201)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: node e2e/cohort-overview.mjs
+      - name: Public intake and human review of campaign requirements (KAN-112)
+        env:
+          GISTAR_API: http://localhost:8000
+        run: node e2e/intake-human-review.mjs
+      - name: Individual selection interview and second opportunity (KAN-174)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: |
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-selection-interview.py > "$RUNNER_TEMP/selection-interview.json"
+          node e2e/selection-interview.mjs "$RUNNER_TEMP/selection-interview.json"
+      - name: Prepare F2 synthetic cohort and teacher (KAN-72)
+        run: docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-f2.py
+      - name: F2 HTTP waitlist promotion and private applicant outcome (KAN-49)
+        env:
+          GISTAR_API: http://localhost:8000
+        run: |
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-waitlist.py
+          node e2e/waitlist-outcome.mjs
+          node e2e/waitlist-outcome.mjs
+      - name: F2 HTTP admission to attendance and repeat-run integrity (KAN-72)
+        env:
+          GISTAR_API: http://localhost:8000
+          E2E_FIXTURE_ID: ci-f2-admission
+        run: |
+          node e2e/f2-admission-enrollment.mjs
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic -e E2E_FIXTURE_ID="${E2E_FIXTURE_ID:-local-f2-admission}" api python < e2e/verify-f2.py
+          node e2e/f2-admission-enrollment.mjs
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic -e E2E_FIXTURE_ID="${E2E_FIXTURE_ID:-local-f2-admission}" api python < e2e/verify-f2.py
+      - name: Learner progress and isolation between browser sessions (KAN-49)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: node e2e/learner-progress.mjs
+      - name: Learner delivery and revision in API mode (KAN-56)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+        run: node e2e/learner-deliveries.mjs
+      - name: Feedback write dismissal and recovery (KAN-197)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/feedback-pending.mjs
+      - name: Staff invitation rotation and acceptance (KAN-232)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/staff-invitation-console.mjs
+      - name: Coordination sees only its own access requests (KAN-257)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: |
+          docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-staff-coordination.py
+          node e2e/staff-coordination-requests.mjs
+      - name: Academic operation UI transport regressions (KAN-284, synthetic browser responses)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/academic-operations.mjs
+
+      - name: Assistant widget keyboard, streaming, and scope isolation
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/assistant-widget.mjs
+      - name: Assistant documents from the web by role (KAN-63)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/assistant-documents.mjs
+      - name: Prepare a disposable risk review fixture (KAN-190)
+        run: docker compose -f infra/compose.yaml exec -T -e GISTAR_E2E_FIXTURE=disposable-synthetic api python < e2e/prepare-risk-review.py
+      - name: Intervention write dismissal and recovery (KAN-190)
+        env:
+          WEB_URL: http://localhost:8443/
+        run: node e2e/risk-pending.mjs
+      - name: Email queue recovery without SMTP (KAN-277)
+        env:
+          WEB_URL: http://localhost:8443/
+          GISTAR_API: http://localhost:8000
+          GISTAR_EMAIL_ENABLED: "true"
+          GISTAR_EMAIL_DELIVERY_ENABLED: "false"
+        run: |
+          docker compose -f infra/compose.yaml up -d --no-deps --wait api
+          node e2e/email-recovery.mjs
+      - name: Capture Docker diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f infra/compose.yaml ps -a || true
+          docker compose -f infra/compose.yaml logs --no-color --timestamps db api web || true
+      - name: Remove disposable data
+        if: always()
+        run: docker compose -f infra/compose.yaml down -v

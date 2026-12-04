@@ -1,0 +1,741 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RefreshCw, Search } from 'lucide-react'
+import { api, type Schemas } from '../../../shared/api/client'
+import { describeApiError, problemText } from '../../../shared/api/errors'
+import { useApiSession } from '../../../shared/api/session'
+import { humanize } from '../../config'
+import { useGistar } from '../../store'
+import { ApplicantSelectionOutcome } from './ApplicantSelectionOutcome'
+import { AccessDenied } from '../../components/AccessDenied'
+import { Modal } from '../../components/Modal'
+import { ServerDiscussions } from './ServerDiscussions'
+import { ServerIdentityReview } from './ServerIdentityReview'
+import { ServerManualIntake } from './ServerManualIntake'
+import { ORIGIN_LABELS } from '../../manualIntake'
+import { EnrollmentDocumentationPanel } from './EnrollmentDocumentationPanel'
+import { LearnerAccountPanel } from './LearnerAccountPanel'
+import { PlaceAcceptancePanel } from './PlaceAcceptancePanel'
+import { DossierPhase, DossierProgress } from './DossierPhase'
+import { BoardView } from './BoardView'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
+import { ObservationsPanel } from './ObservationsPanel'
+import { dossierPhases, nextStep, type InterviewProgress } from '../../dossierSteps'
+import { useDossierLocation } from '../../useDossierLocation'
+import { canOfferInvitation } from '../../preselectionInvite'
+import { canOfferLearnerAccount } from '../../learnerAccount'
+import { ServerRequirementReview } from './ServerRequirementReview'
+import { RecruitmentInbox } from './RecruitmentInbox'
+import { RecruitmentReminders } from './RecruitmentReminders'
+import { ServerSilenceReview } from './ServerSilenceReview'
+import { ServerSelection } from './ServerSelection'
+import { ServerWithdrawal } from './ServerWithdrawal'
+import { SelectionAppointments } from './SelectionAppointments'
+import { useCalls } from './useCalls'
+import { InscriptionForm } from './InscriptionForm'
+import { goToPublicAccess } from '../../components/publicAccessLocation'
+import { ApplicationProfileDetails } from './ApplicationProfileDetails'
+import { ServerPreselectionInvite } from './ServerPreselectionInvite'
+import { NextActionFields, NextActionSummary, useCrmOwners } from './ServerNextAction'
+import { emptyNextAction, nextActionProblem, nextActionState, teamToday } from '../../nextAction'
+import { Button, Card, Empty, Field, Notice, PageTitle, Status, Table, inputCls } from '../../ui'
+import { actionText, detailsText, targetId, targetText } from '../../auditText'
+
+type Call = Schemas['CallOut']
+type Stage = Schemas['ApplicationSummary']['stage']
+const STAGES: Stage[] = ['enviada', 'requisitos_en_revision', 'convocada', 'evaluacion_en_curso', 'pendiente_decision_humana', 'admitida', 'lista_espera', 'no_admitida', 'retirada']
+const fmt = (iso: string) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(iso))
+
+export { InscriptionForm }
+
+/** The dashboard does not draw the form: it opens the standalone application page (KAN-42). */
+export function ApiInscription() {
+  return (
+    <>
+      <PageTitle title="Inscripción" />
+      <Card title="Solicitud de plaza" className="max-w-2xl">
+        <div className="grid justify-items-start gap-3 text-sm">
+          <p>La solicitud se hace en su propia página: eliges la formación, completas tus datos y haces una prueba corta de nivel.</p>
+          <Button onClick={() => goToPublicAccess({ view: 'inscripcion' })}>Abrir el formulario de solicitud</Button>
+        </div>
+      </Card>
+    </>
+  )
+}
+
+export function ApiMyApplications() {
+  const { navigate } = useGistar()
+  type Result =
+    | { status: 'loading' }
+    | { status: 'error'; message: string }
+    | { status: 'ready'; items: Schemas['ApplicationSelfView'][] }
+  const [result, setResult] = useState<Result>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadApplications() {
+      try {
+        const { data, error, response } = await api.GET('/api/v1/me/applications', { signal: controller.signal })
+        if (controller.signal.aborted) return
+        setResult(data
+          ? { status: 'ready', items: data }
+          : { status: 'error', message: problemText(describeApiError(response.status, error)) })
+      } catch {
+        if (!controller.signal.aborted) {
+          setResult({ status: 'error', message: 'No se pudo conectar con el servidor.' })
+        }
+      }
+    }
+
+    void loadApplications()
+    return () => controller.abort()
+  }, [attempt])
+  return (
+    <>
+      <PageTitle title="Mi candidatura" sub="La admisión siempre la decide una persona del equipo." />
+      <Card title="Mis solicitudes">
+        {result.status === 'loading' ? (
+          <p role="status" className="text-sm text-muted">Cargando…</p>
+        ) : result.status === 'error' ? (
+          <div className="grid justify-items-start gap-3">
+            <Notice tone="warning" live="assertive">{result.message}</Notice>
+            <Button type="button" variant="ghost" onClick={() => {
+              setResult({ status: 'loading' })
+              setAttempt((previous) => previous + 1)
+            }}>
+              Volver a intentar
+            </Button>
+          </div>
+        ) : !result.items.length ? (
+          <Empty>
+            Aún no has enviado ninguna candidatura.{' '}
+            <button type="button" className="cursor-pointer font-semibold text-blue underline" onClick={() => navigate('inscripcion')}>
+              Ir a Inscripción
+            </button>
+          </Empty>
+        ) : (
+          <ul className="grid gap-3">
+            {result.items.map((a) => (
+              <li key={a.id} className="grid gap-3 rounded-xl border border-line px-4 py-3">
+                <div>
+                  <p className="font-medium">{a.call_nombre}</p>
+                  <p className="text-xs text-muted">
+                    <span className="font-mono">{a.codigo}</span> · enviada {fmt(a.created_at)} · actualizada {fmt(a.updated_at)}
+                  </p>
+                </div>
+                {!['admitida', 'lista_espera', 'no_admitida'].includes(a.stage) && (
+                  <div><Status s={a.stage} /></div>
+                )}
+                <ApplicantSelectionOutcome id={a.id} code={a.codigo} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  )
+}
+
+const VIEW_KEY = 'edugest-applications-view'
+/** Profiles that read dossiers and therefore have the list. Everyone else on the staff works from the board. */
+const LIST_ROLES = new Set(['admin', 'captacion', 'seleccion'])
+
+/**
+ * Profiles with only the board (teaching, coordination) are not allowed the list, so it is never requested for them
+ * (it would only get a 403). Until the session says who is signed in, wait instead of guessing.
+ */
+export function mayRequestApplicationList(me: { roles: readonly { role: string }[] } | null | undefined): boolean {
+  return !!me && me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
+}
+
+function readViewMode(): 'lista' | 'tablero' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'tablero' ? 'tablero' : 'lista'
+  } catch {
+    return 'lista'
+  }
+}
+
+export function ApiApplications() {
+  const t = useTranslation()
+  const language = useLanguage()
+  const { role } = useGistar()
+  const { me } = useApiSession()
+  const hasList = !me || me.roles.some((assignment) => LIST_ROLES.has(assignment.role))
+  const listAllowed = mayRequestApplicationList(me)
+  const [chosenView, setChosenView] = useState(readViewMode)
+  const showBoard = !hasList || chosenView === 'tablero'
+  function chooseView(next: 'lista' | 'tablero') {
+    setChosenView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // Only a convenience: without storage the screen opens as a list.
+    }
+  }
+  const [inboxRevision, setInboxRevision] = useState(0)
+  const { calls } = useCalls()
+  const [callId, setCallId] = useState('')
+  const [stage, setStage] = useState<Stage | ''>('')
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<{ items: Schemas['ApplicationSummary'][]; total: number } | null>(null)
+  const [denied, setDenied] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const dossierDirty = useRef(false)
+  const dossier = useDossierLocation(() => !dossierDirty.current || window.confirm(t('Hay cambios sin guardar. ¿Quieres descartarlos?', 'There are unsaved changes. Discard them?')))
+  const onDossierDirty = useCallback((dirty: boolean) => { dossierDirty.current = dirty }, [])
+  // Grows after a manual registration; the list then reloads with whatever filters are on screen at that moment.
+  const [registrations, setRegistrations] = useState(0)
+  const activeRequest = useRef<AbortController | null>(null)
+
+  const load = useCallback(async () => {
+    if (!listAllowed) return
+    activeRequest.current?.abort()
+    const controller = new AbortController()
+    activeRequest.current = controller
+    setLoadError(null)
+
+    try {
+      const { data, error, response } = await api.GET('/api/v1/applications', {
+        signal: controller.signal,
+        params: { query: { call_id: callId || undefined, stage: stage || undefined, q: q.trim() || undefined, limit: 200 } },
+      })
+      if (controller.signal.aborted) return
+      setDenied(response.status === 403)
+      setRes(data ?? null)
+      if (!data && response.status !== 403) {
+        setLoadError(problemText(describeApiError(response.status, error)))
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setDenied(false)
+        setRes(null)
+        setLoadError('No se pudo conectar con el servidor. Usa Actualizar para volver a intentar.')
+      }
+    }
+  }, [callId, stage, q, registrations, listAllowed])
+
+  useEffect(() => {
+    const timer = setTimeout(load, 250)
+    window.addEventListener('focus', load)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', load)
+      activeRequest.current?.abort()
+    }
+  }, [load])
+
+  const dossierModal = dossier.openId && (
+    <ApplicationFile key={dossier.openId} id={dossier.openId} onClose={dossier.close} onDirtyChange={onDossierDirty}
+      onChanged={() => { void load(); setInboxRevision(value => value + 1) }} />
+  )
+  const viewSwitch = hasList && (
+    <div lang={language} className="mb-5 flex gap-2" role="group" aria-label={t('Modo de vista', 'View mode')}>
+      <Button size="sm" variant={showBoard ? 'ghost' : 'primary'} aria-pressed={!showBoard} onClick={() => chooseView('lista')}>{t('Lista', 'List')}</Button>
+      <Button size="sm" variant={showBoard ? 'primary' : 'ghost'} aria-pressed={showBoard} onClick={() => chooseView('tablero')}>{t('Tablero', 'Board')}</Button>
+    </div>
+  )
+
+  if (showBoard)
+    return (
+      <>
+        <PageTitle title={t('Candidaturas', 'Applications')} />
+        {viewSwitch}
+        {/* Profiles without the list register candidatures from their own home screen. */}
+        {hasList && (
+          <div className="mb-5 empty:hidden">
+            <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
+          </div>
+        )}
+        <div lang={language}><BoardView onOpenDossier={dossier.open} /></div>
+        {dossierModal}
+      </>
+    )
+
+  if (denied)
+    return (
+      <>
+        <PageTitle title={t('Candidaturas', 'Applications')} />
+        <AccessDenied reason={t('Los expedientes de admisión solo están disponibles para algunos perfiles.', 'Admission records are only available to some profiles.')} />
+      </>
+    )
+
+  return (
+    <>
+      <PageTitle title={t('Candidaturas', 'Applications')} />
+      {viewSwitch}
+      <div className="mb-5 empty:hidden">
+        <ServerManualIntake onRegistered={() => setRegistrations((value) => value + 1)} />
+      </div>
+      <Card
+        tour="applications-list"
+        title={t('Expedientes', 'Records')}
+        action={
+          <div lang={language} className="flex items-center gap-2">
+            <span role="status" className="text-xs text-muted">{res ? t(`${res.total} en tu ámbito`, `${res.total} in your scope`) : loadError ? '' : t('Cargando…', 'Loading…')}</span>
+            <Button size="sm" variant="ghost" onClick={load} aria-label={t('Actualizar', 'Refresh')}>
+              <RefreshCw className="size-3.5" aria-hidden />
+            </Button>
+          </div>
+        }
+      >
+        <div lang={language} className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <Field label={t('Buscar expedientes', 'Search records')} htmlFor="application-search">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+                <input id="application-search" aria-label={t('Buscar expedientes', 'Search records')} placeholder={t('Nombre, correo o código', 'Name, email or code')} value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} pl-9`} />
+              </div>
+            </Field>
+          </div>
+          <Field label={t('Convocatoria', 'Intake')} htmlFor="application-call">
+            <select id="application-call" className={`${inputCls} w-auto`} value={callId} onChange={(e) => setCallId(e.target.value)}>
+              <option value="">{t('Todas las convocatorias', 'All intakes')}</option>
+              {calls.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('Etapa', 'Stage')} htmlFor="application-stage">
+            <select id="application-stage" className={`${inputCls} w-auto`} value={stage} onChange={(e) => setStage(e.target.value as Stage | '')}>
+              <option value="">{t('Todas las etapas', 'All stages')}</option>
+              {STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {humanize(s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        {loadError ? (
+          <Notice tone="warning" live="assertive">{loadError}</Notice>
+        ) : res && !res.items.length ? (
+          <Empty>{t('No hay expedientes con estos filtros en tu ámbito.', 'No records match these filters in your scope.')}</Empty>
+        ) : (
+          <>
+            {/* Phones: one card per application, so the code, person and stage fit without sideways scrolling. */}
+            <ul className="grid gap-2 md:hidden" aria-label={t('Expedientes', 'Records')}>
+              {(res?.items ?? []).map((a) => (
+                <li key={a.id} className="grid gap-1 rounded-xl border border-line bg-white p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium">{a.person.display_name}</p>
+                    <Status s={a.stage} />
+                  </div>
+                  <p className="break-all text-xs text-muted">{a.person.email}</p>
+                  <p className="text-xs text-muted">
+                    <span className="font-mono">{a.codigo}</span> · {a.call_id} · {fmt(a.created_at)}
+                  </p>
+                  <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => dossier.open(a.id)}>
+                    {t('Abrir ficha', 'Open record')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
+            <Table head={[t('Código', 'Code'), t('Persona', 'Person'), t('Convocatoria', 'Intake'), t('Etapa', 'Stage'), t('Recibida', 'Received'), '']}>
+              {(res?.items ?? []).map((a) => (
+                <tr key={a.id}>
+                  <td className="pl-2 font-mono text-xs">{a.codigo}</td>
+                  <td>
+                    <p className="font-medium">{a.person.display_name}</p>
+                    <p className="text-xs text-muted">{a.person.email}</p>
+                  </td>
+                  <td className="text-xs text-muted">{a.call_id}</td>
+                  <td>
+                    <Status s={a.stage} />
+                  </td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmt(a.created_at)}</td>
+                  <td className="text-right">
+                    <Button size="sm" variant="ghost" onClick={() => dossier.open(a.id)}>
+                      {t('Abrir ficha', 'Open record')}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            </div>
+          </>
+        )}
+      </Card>
+      {role === 'fundacion' && <RecruitmentInbox onOpen={dossier.open} revision={inboxRevision} />}
+      <ServerSilenceReview callId={callId} onOpen={dossier.open} />
+      {dossierModal}
+    </>
+  )
+}
+
+const EXPANDED_KEY = 'edugest-dossier-expanded'
+
+function readExpanded(): boolean {
+  try {
+    return localStorage.getItem(EXPANDED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function ApplicationFile({ id, onClose, onChanged, onDirtyChange }: {
+  id: string
+  onClose: () => void
+  onChanged: () => void
+  onDirtyChange: (dirty: boolean) => void
+}) {
+  const [requirementDirty, setRequirementDirty] = useState(false)
+  const [observationDirty, setObservationDirty] = useState(false)
+  const [expanded, setExpanded] = useState(readExpanded)
+  const { me } = useApiSession()
+  const [selectionDirty, setSelectionDirty] = useState(false)
+  const [withdrawalDirty, setWithdrawalDirty] = useState(false)
+  const [withdrawalRevision, setWithdrawalRevision] = useState(0)
+  const [appointmentsDirty, setAppointmentsDirty] = useState(false)
+  const [discussionDirty, setDiscussionDirty] = useState(false)
+  const [identityDirty, setIdentityDirty] = useState(false)
+  const [inviteDirty, setInviteDirty] = useState(false)
+  // Bumped after an invitation: the appointment and deliberation panels read the new stage from the server again.
+  const [invitations, setInvitations] = useState(0)
+  const [interview, setInterview] = useState<InterviewProgress>('unknown')
+  const { role, toast } = useGistar()
+  const [d, setD] = useState<Schemas['ApplicationDetail'] | null>(null)
+  const [actorFilter, setActorFilter] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [ev, setEv] = useState<{ tipo: 'contacto' | 'nota' | 'recordatorio'; canal: '' | 'email' | 'telefono' | 'presencial' | 'videollamada'; resumen: string }>({ tipo: 'contacto', canal: 'telefono', resumen: '' })
+  const crmSummary = useRef<HTMLTextAreaElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [nextAction, setNextAction] = useState(emptyNextAction)
+  // Only contacts take a next action; the draft is kept if the type is switched back and forth.
+  const sendsNextAction = ev.tipo === 'contacto' && nextActionState(nextAction) !== 'empty'
+  const owners = useCrmOwners(id)
+  const nextActionError = sendsNextAction ? nextActionProblem(nextAction, owners.items.map((owner) => owner.user_id), teamToday()) : null
+
+  const load = useCallback(async () => {
+    const { data, error: err, response } = await api.GET('/api/v1/applications/{application_id}', { params: { path: { application_id: id } } })
+    if (err) setError(problemText(describeApiError(response.status, err)))
+    setD(data ?? null)
+  }, [id])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  /** Used by the invitation panel: keeps what is on screen if the read fails, and says whether it worked. */
+  const reread = useCallback(async () => {
+    try {
+      const { data } = await api.GET('/api/v1/applications/{application_id}', { params: { path: { application_id: id } } })
+      if (!data) return false
+      setD(data)
+      return true
+    } catch {
+      return false
+    }
+  }, [id])
+
+  const add = async () => {
+    setBusy(true)
+    let result
+    try {
+      result = await api.POST('/api/v1/applications/{application_id}/events', {
+        params: { path: { application_id: id } },
+        body: { tipo: ev.tipo, canal: ev.canal || null, resumen: ev.resumen, next_action: sendsNextAction ? nextAction : null },
+      })
+    } catch {
+      return toast('No se pudo confirmar el registro. Revisa tu conexión y el historial antes de volver a intentarlo.')
+    } finally {
+      setBusy(false)
+    }
+    const { error: err, response } = result
+    if (err) {
+      // The owner may have lost access since the list was loaded.
+      if (sendsNextAction) owners.reload()
+      return toast(problemText(describeApiError(response.status, err)))
+    }
+    setEv({ ...ev, resumen: '' })
+    if (sendsNextAction) setNextAction(emptyNextAction)
+    toast('Evento registrado en el historial')
+    await load()
+    onChanged()
+  }
+
+  const actorLabel = (actor: string | null | undefined) => actor ?? 'Sistema / formulario'
+  const events = d?.events ?? []
+  const actors = [...new Set(events.map((event) => actorLabel(event.actor)))].sort((a, b) => a.localeCompare(b, 'es'))
+  const visibleEvents = actorFilter ? events.filter((event) => actorLabel(event.actor) === actorFilter) : events
+
+  const dirty = !!ev.resumen.trim() || nextActionState(nextAction) !== 'empty' || selectionDirty || appointmentsDirty || withdrawalDirty
+    || discussionDirty || identityDirty || inviteDirty || requirementDirty || observationDirty
+  useEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
+
+  function toggleExpanded() {
+    setExpanded((value) => {
+      try {
+        localStorage.setItem(EXPANDED_KEY, String(!value))
+      } catch {
+        // Only a convenience: without storage the dossier opens in its normal size.
+      }
+      return !value
+    })
+  }
+
+  const phases = d ? dossierPhases(d.stage, interview) : []
+  const phase = (index: number) => phases[index]
+  const roles = me?.roles ?? []
+  const hasRole = (...names: string[]) => roles.some((assignment) => names.includes(assignment.role))
+
+  return (
+    <Modal
+      open
+      size={expanded ? 'full' : 'xl'}
+      onClose={onClose}
+      dirty={dirty}
+      title={d ? `${d.person.display_name} · ${d.codigo}` : 'Expediente'}
+      subtitle={d ? `${d.call_id} · ${d.person.email}` : undefined}
+      footer={(requestClose) => (
+        <>
+          <Button variant="ghost" onClick={toggleExpanded} aria-pressed={expanded}>
+            {expanded ? 'Reducir ventana' : 'Pantalla completa'}
+          </Button>
+          <Button onClick={requestClose}>Volver a candidaturas</Button>
+        </>
+      )}
+    >
+      {error && (
+        <Notice tone="warning" live="assertive">
+          {error}
+        </Notice>
+      )}
+      {!d ? (
+        !error && <p className="text-sm text-muted">Cargando…</p>
+      ) : (
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Status s={d.stage} />
+            {d.legacy_ref && <span className="text-xs text-muted">Ref. dataset {d.legacy_ref}</span>}
+          </div>
+          <DossierProgress phases={phases} next={nextStep(d.stage, interview)} />
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="grid content-start gap-3">
+            <DossierPhase phase={phase(0)} number={1} hasDraft={identityDirty || requirementDirty}>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Motivación</p>
+                <p className="mt-1 leading-relaxed">{d.motivacion}</p>
+              </div>
+              <p>
+                <span className="text-muted">Disponibilidad:</span> {d.disponibilidad}
+              </p>
+              <ApplicationProfileDetails detail={d} />
+              <p>
+                <span className="text-muted">Canal de origen:</span> {ORIGIN_LABELS[d.origin_channel]}
+                {d.registered_by && ` · registrada por ${d.registered_by}`}
+              </p>
+              <ServerIdentityReview key={`identity:${d.id}`} applicationId={d.id} onDirty={setIdentityDirty} onResolved={() => { void load(); onChanged() }} />
+              {role === 'fundacion' && <RecruitmentReminders key={id} applicationId={id}
+                canSimulate={d.stage === 'enviada' || d.stage === 'requisitos_en_revision'} />}
+              <ServerRequirementReview key={`${d.id}:${d.call_id}`} applicationId={d.id} callId={d.call_id} onDirty={setRequirementDirty} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(1)} number={2} hasDraft={inviteDirty}>
+              {phase(1).state === 'done' && <p>{d.stage === 'retirada' ? 'La preselección está cerrada.' : 'Preselección terminada: la persona fue convocada a selección.'}</p>}
+              {phase(1).state === 'current' && !canOfferInvitation(roles, d.stage) && (
+                <p>La convocatoria a selección la registra Captación, Selección o Administración.</p>
+              )}
+              <ServerPreselectionInvite key={`invite:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setInviteDirty}
+                onInvited={() => {
+                  toast('Candidatura convocada a selección')
+                  setInvitations((count) => count + 1)
+                  void load()
+                  onChanged()
+                }}
+                blockedByDraft={selectionDirty}
+                onReload={async () => {
+                  const read = await reread()
+                  if (read) {
+                    // The other panels must show the same server state, unless that would discard a draft.
+                    if (!selectionDirty) setInvitations((count) => count + 1)
+                    onChanged()
+                  }
+                  return read
+                }} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(2)} number={3} hasDraft={appointmentsDirty || observationDirty}>
+              {!hasRole('admin', 'seleccion') && <p>Las citas las gestiona Selección o Administración. Tú puedes anotar lo que observes.</p>}
+              <SelectionAppointments key={`appointments:${d.id}:${invitations}`} applicationId={d.id} onDirty={setAppointmentsDirty}
+                onProgress={setInterview} onContactFollowUp={() => {
+                  if (!ev.resumen.trim()) setEv(current => ({ ...current, tipo: 'contacto' }))
+                  crmSummary.current?.focus()
+                }} />
+              <ObservationsPanel key={`observations:${d.id}`} applicationId={d.id} onDirty={setObservationDirty} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(3)} number={4} hasDraft={selectionDirty}>
+              {!hasRole('admin', 'seleccion', 'coordinacion') && <p>La votación la hacen Selección o Administración.</p>}
+              <ServerSelection key={`selection:${d.id}:${invitations}`} applicationId={d.id} callId={d.call_id}
+                refreshVersion={withdrawalRevision} onDirty={setSelectionDirty} onChanged={() => { void load(); onChanged() }} />
+            </DossierPhase>
+
+            <DossierPhase phase={phase(4)} number={5} hasDraft={withdrawalDirty}>
+              {!canOfferLearnerAccount(roles, d.stage) && <p>El alta como coder la hace Administración o Selección.</p>}
+              {d.plaza && (
+                <PlaceAcceptancePanel key={`place:${d.id}`} applicationId={d.id} place={d.plaza} deadline={d.plaza_plazo} onAccepted={() => { void load(); onChanged() }} />
+              )}
+              {d.matricula && (
+                <EnrollmentDocumentationPanel key={`docs:${d.matricula.enrollment_id}:${d.matricula.documentacion_version}`} summary={d.matricula}
+                  onChanged={() => { void load(); onChanged() }} />
+              )}
+              <LearnerAccountPanel key={`account:${d.id}:${d.plaza ?? ''}`} applicationId={d.id} stage={d.stage} place={d.plaza} />
+              <ServerWithdrawal key={`withdrawal:${d.id}`} applicationId={d.id} stage={d.stage} onDirty={setWithdrawalDirty}
+                onRecorded={() => {
+                  setWithdrawalRevision(value => value + 1)
+                  toast('Salida registrada'); void load(); onChanged()
+                }} />
+            </DossierPhase>
+          </div>
+
+          <div className="grid content-start gap-4">
+          <section aria-label="Comentarios del equipo" className="rounded-2xl border border-line p-4 text-sm">
+            <ServerDiscussions key={d.id} applicationId={d.id} onDirty={setDiscussionDirty} />
+          </section>
+          <section aria-labelledby="crm-history-heading" className="rounded-2xl border border-line p-4">
+            <h3 id="crm-history-heading" className="mb-3 text-sm font-semibold">Historial LMS</h3>
+            <div className="mb-3 rounded-lg border border-line px-3 py-2 text-sm">
+              {d.next_action ? <NextActionSummary action={d.next_action} label="Última próxima acción registrada" /> : <p className="text-muted">Sin próxima acción registrada.</p>}
+            </div>
+            <div className="mb-3 max-w-xs">
+              <Field label="Filtrar por agente" htmlFor="crm-event-actor">
+                <select id="crm-event-actor" className={inputCls} value={actorFilter} onChange={(event) => setActorFilter(event.target.value)}>
+                  <option value="">Todos los agentes</option>
+                  {actors.map((actor) => <option key={actor} value={actor}>{actor}</option>)}
+                </select>
+              </Field>
+            </div>
+            <p role="status" className="mb-2 text-sm text-muted">
+              {visibleEvents.length ? `${visibleEvents.length} eventos` : 'No hay eventos con este filtro.'}
+            </p>
+            <ol className="mb-4 grid gap-2">
+              {visibleEvents.map((e) => (
+                <li key={e.id} className="rounded-lg border border-line px-3 py-2 text-sm">
+                  <p className="text-xs text-muted">
+                    {fmt(e.occurred_at)} · <b className="font-semibold text-ink/80">{humanize(e.tipo)}</b>
+                    {e.canal && ` · ${e.canal}`} · {actorLabel(e.actor)}
+                  </p>
+                  <p className="mt-0.5">{e.resumen}</p>
+                  {e.next_action && <NextActionSummary action={e.next_action} />}
+                </li>
+              ))}
+            </ol>
+            <div className="grid gap-2 rounded-xl bg-mist/60 p-3">
+              <div className="flex flex-wrap gap-2">
+                <select aria-label="Tipo de evento" className={`${inputCls} w-auto py-1.5`} value={ev.tipo} onChange={(e) => setEv({ ...ev, tipo: e.target.value as typeof ev.tipo })}>
+                  <option value="contacto">Contacto</option>
+                  <option value="nota">Nota</option>
+                  <option value="recordatorio">Recordatorio</option>
+                </select>
+                <select aria-label="Canal" className={`${inputCls} w-auto py-1.5`} value={ev.canal} onChange={(e) => setEv({ ...ev, canal: e.target.value as typeof ev.canal })}>
+                  <option value="">Sin canal</option>
+                  <option value="telefono">Teléfono</option>
+                  <option value="email">Email</option>
+                  <option value="presencial">Presencial</option>
+                  <option value="videollamada">Videollamada</option>
+                </select>
+              </div>
+              <textarea
+                ref={crmSummary}
+                aria-label="Resumen del evento"
+                maxLength={500}
+                placeholder="Resumen operativo (sin datos de salud ni situación personal)"
+                className={`${inputCls} min-h-16`}
+                value={ev.resumen}
+                onChange={(e) => setEv({ ...ev, resumen: e.target.value })}
+              />
+              {ev.tipo === 'contacto' && <NextActionFields owners={owners} value={nextAction} problem={nextActionError} disabled={busy} onChange={setNextAction} />}
+              {ev.tipo !== 'contacto' && nextActionState(nextAction) !== 'empty' && <p className="text-xs text-muted">Tienes una próxima acción sin guardar. Solo se guarda con un contacto.</p>}
+              <div>
+                <Button size="sm" disabled={busy || !ev.resumen.trim() || !!nextActionError} onClick={add}>
+                  Registrar en el historial
+                </Button>
+              </div>
+            </div>
+          </section>
+          </div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+/** One audit entry: a readable summary, and the full record as the API returned it for whoever audits. */
+export function AuditRow({ event }: { event: Schemas['AuditEventOut'] }) {
+  return (
+    <tr>
+      <td className="whitespace-nowrap text-xs tabular-nums text-muted">{fmt(event.at)}</td>
+      <td className="text-xs">{event.actor_roles || (event.actor_user_id ? 'persona' : 'anónimo')}</td>
+      <td className="text-xs">
+        {actionText(event.action)}
+        <span className="block font-mono text-[11px] text-muted">{event.action}</span>
+      </td>
+      <td className="text-xs">
+        {targetText(event.target_type)}
+        {event.target_id && <span className="ml-1 font-mono text-muted">{targetId(event.target_id)}</span>}
+      </td>
+      <td className="max-w-96 text-xs text-muted">
+        {detailsText(event.meta)}
+        <details className="mt-1">
+          <summary className="cursor-pointer text-ink">Ver datos técnicos</summary>
+          <dl className="mt-1 grid gap-1 font-mono text-[11px] text-ink">
+            <dt className="font-sans text-muted">Identificador del evento</dt>
+            <dd className="break-all">{event.id}</dd>
+            <dt className="font-sans text-muted">Objeto</dt>
+            <dd className="break-all">{event.target_type}{event.target_id ? ` · ${event.target_id}` : ''}</dd>
+            {event.actor_user_id && <>
+              <dt className="font-sans text-muted">Cuenta que actuó</dt>
+              <dd className="break-all">{event.actor_user_id}</dd>
+            </>}
+            <dt className="font-sans text-muted">Metadatos completos</dt>
+            <dd><pre className="whitespace-pre-wrap break-all">{JSON.stringify(event.meta, null, 2)}</pre></dd>
+          </dl>
+        </details>
+      </td>
+    </tr>
+  )
+}
+
+export function ApiAudit() {
+  const [rows, setRows] = useState<Schemas['AuditEventOut'][] | null>(null)
+  const [denied, setDenied] = useState(false)
+  const load = useCallback(async () => {
+    const { data, response } = await api.GET('/api/v1/audit-events', { params: { query: { limit: 200 } } })
+    if (response.status === 403) return setDenied(true)
+    setRows(data ?? [])
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+  return (
+    <>
+      <PageTitle title="Auditoría" sub="Quién hizo qué y cuándo. El registro no se puede modificar." />
+      {denied ? (
+        <AccessDenied reason="El registro de auditoría solo está disponible para algunos perfiles." />
+      ) : (
+        <Card
+          title="Eventos recientes"
+          action={
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="ghost" onClick={load} aria-label="Actualizar">
+                <RefreshCw className="size-3.5" aria-hidden />
+              </Button>
+            </div>
+          }
+        >
+          <Table head={['Fecha', 'Quién (rol)', 'Qué pasó', 'Sobre qué', 'Detalles']}>
+            {(rows ?? []).map((r) => <AuditRow key={r.id} event={r} />)}
+          </Table>
+        </Card>
+      )}
+    </>
+  )
+}
