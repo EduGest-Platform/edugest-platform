@@ -133,22 +133,25 @@ async function checkSidebarFocus() {
   await page.emulateMotion(1200, 560, true)
   await page.tab()
   requireCheck('The first desktop menu item has room for its focus outline', await page.ev(`(() => {
-    const menu = document.querySelector('aside .sidebar-scroll')
-    const first = menu.firstElementChild
+    // Menu, account actions and help share one scroll area on desktop.
+    const menu = document.querySelector('aside [data-testid="sidebar-scroll"]')
+    const first = menu.querySelector('nav button')
     menu.scrollTop = 0
     first.focus()
     const style = getComputedStyle(first)
     return first.matches(':focus-visible') && first.getBoundingClientRect().top - menu.getBoundingClientRect().top
       >= parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
   })()`))
-  requireCheck('The last desktop menu item can scroll into view without moving the manual link', await page.ev(`(() => {
-    const menu = document.querySelector('aside .sidebar-scroll')
-    const manual = document.querySelector('aside footer a[href$="user-manual.html"]')
-    const top = manual.getBoundingClientRect().top
+  requireCheck('Sign out and the manual link scroll into view in the same sidebar area', await page.ev(`(() => {
+    const menu = document.querySelector('aside [data-testid="sidebar-scroll"]')
+    const signOut = menu.querySelector('.sign-out-navy')
+    const manual = menu.querySelector('footer a[href$="user-manual.html"]')
     menu.scrollTop = menu.scrollHeight
-    return menu.lastElementChild.getBoundingClientRect().bottom <= menu.getBoundingClientRect().bottom
-      && top === manual.getBoundingClientRect().top
+    const box = menu.getBoundingClientRect()
+    const inside = (el) => el.getBoundingClientRect().top >= box.top && el.getBoundingClientRect().bottom <= box.bottom
+    return inside(signOut) && inside(manual) && signOut.getBoundingClientRect().top < manual.getBoundingClientRect().top
   })()`))
+
   for (const [width, height, location] of [[1200, 560, 'footer'], [390, 844, '[data-tour="help"]']]) {
     await page.emulateMotion(width, height, true)
     requireCheck(`The ${width}px layout exposes one focusable manual link`, await page.ev(`(() => {

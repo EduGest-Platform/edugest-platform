@@ -241,7 +241,9 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           </nav>
         </div>
         <p className="order-3 mt-8 hidden px-6 md:order-none text-[11px] font-semibold uppercase tracking-[0.14em] text-[#d2caff] md:block"><span lang={appearance.language}>{en ? "Menu" : "Menú"} · {roles[role]}</span></p>
-        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll order-3 flex w-full gap-1 md:order-none overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:min-h-0 md:flex-1 md:content-start md:overflow-x-hidden md:overflow-y-auto md:pb-2 md:pt-1.5">
+        {/* Desktop: menu, account actions and help scroll together in one area, so Salir is always reachable. */}
+        <div data-testid="sidebar-scroll" className="contents md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden sidebar-scroll">
+        <nav lang={appearance.language} aria-label={en ? "Main navigation" : "Navegación principal"} className="sidebar-scroll order-3 flex w-full gap-1 md:order-none overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:content-start md:overflow-visible md:pb-2 md:pt-1.5">
           {menu.map((v) => {
             const { label, icon: Icon } = VIEWS[v]
             const active = v === view
@@ -262,15 +264,6 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
             )
           })}
         </nav>
-        <footer lang={appearance.language} className="hidden shrink-0 px-6 pt-4 text-xs leading-relaxed text-[#8fb0c6] md:block">
-          EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
-          <br />
-          {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
-          <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" className="mt-2 grid justify-items-start gap-1">
-            <UserManualLink look="quiet" className="text-[#8fb0c6] hover:text-white" />
-            <TourButton english={en} onClick={openTour} className="text-[#8fb0c6] hover:text-white" />
-          </nav>
-        </footer>
         {/* Account actions at the very end of the sidebar: staff, settings and sign out (on phones, icons next to the logo). */}
         <div lang={appearance.language} aria-label={en ? 'Account' : 'Cuenta'} role="group"
           className="order-2 flex shrink-0 items-center gap-1 pr-2 md:order-none md:mt-3 md:grid md:gap-1 md:border-t md:border-white/10 md:px-3 md:pt-3 md:pr-3">
@@ -291,15 +284,13 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
               <ConnectorsPanel english={en} linked={linkedConnectors} onClose={() => setConnectorsOpen(false)}
                 onLink={(id) => setLinkedConnectors((current) => current.includes(id) ? current : [...current, id])} />
             )}
-
             <details ref={settings} className="group md:relative" id="header-controls" lang={appearance.language}>
-
               <summary data-tour="settings" className={`${sideAction} list-none [&::-webkit-details-marker]:hidden`}>
                 <Settings2 className="size-4 text-[#d2caff]" aria-hidden />
                 <span className="sr-only md:not-sr-only md:flex-1">{en ? 'Settings' : 'Ajustes'}</span>
                 <ChevronDown className="hidden size-4 -rotate-90 group-open:rotate-90 md:block" aria-hidden />
               </summary>
-              <div className="absolute inset-x-3 top-full z-40 mt-2 hidden text-ink md:inset-x-auto md:bottom-0 md:left-full md:top-auto md:mt-0 md:ml-3 md:w-[26rem] group-open:grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl">
+              <div className="absolute inset-x-3 top-full z-40 mt-2 hidden text-ink md:fixed md:inset-x-auto md:bottom-6 md:left-[16.75rem] md:top-auto md:mt-0 md:max-h-[calc(100vh-3rem)] md:w-[26rem] md:overflow-y-auto group-open:grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-xl">
                 <div className="flex"><AppearanceControls {...appearance} /></div>
                 {allowedRoles && session.me && (
                   <p className="min-w-0 break-words text-xs leading-relaxed text-muted">
@@ -349,6 +340,16 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                 <span className="sr-only md:not-sr-only">{en ? "Sign out" : "Salir"}</span>
               </button>
             )}
+        </div>
+        <footer lang={appearance.language} className="hidden shrink-0 px-6 pt-4 pb-2 text-xs leading-relaxed text-[#8fb0c6] md:block">
+          <nav aria-label={en ? 'Help' : 'Ayuda'} data-tour="help" className="mb-3 grid justify-items-start gap-1">
+            <UserManualLink look="quiet" className="text-[#8fb0c6] hover:text-white" />
+            <TourButton english={en} onClick={openTour} className="text-[#8fb0c6] hover:text-white" />
+          </nav>
+          EduGest v1 · {en ? 'Synthetic data' : 'Datos ficticios'}
+          <br />
+          {en ? 'Project 2' : 'Proyecto 2'} · Somos F5
+        </footer>
         </div>
       </aside>
 
