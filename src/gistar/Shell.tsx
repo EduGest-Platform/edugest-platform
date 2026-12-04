@@ -1,4 +1,4 @@
-import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2, UsersRound } from 'lucide-react'
+import { ChevronDown, CloudOff, Compass, LogOut, RotateCcw, Settings2, UserRound, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { API_MODE, dataSourceFor } from '../shared/api/config'
 import { uiRolesFor, useApiSession } from '../shared/api/session'
@@ -34,6 +34,7 @@ import { statusKeyHash } from './applicantStatus'
 import { goToPublicAccess, readPublicAccess } from './components/publicAccessLocation'
 import { UserManualLink } from './components/UserManualLink'
 import { OnboardingTour } from './components/OnboardingTour'
+import { ProfilePanel } from './components/ProfilePanel'
 import { FLOW_GUIDES, SECTION_TOURS, rememberTourSeen, shouldOfferTour, tourSteps } from './onboarding'
 
 const SCREENS: Record<Exclude<View, 'tablero'>, () => ReactElement> = {
@@ -86,6 +87,7 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
   const en = appearance.language === 'en'
   const roles = en ? EN_ROLES : ROLES
   const [staffPanelUser, setStaffPanelUser] = useState<string | null>(null)
+  const [profileOpen, setProfileOpen] = useState(false)
   /** The guide on screen: 'main' for the first-sign-in tour, or the section whose short guide is open. */
   const [guide, setGuide] = useState<string | null>(null)
   const tourTrigger = useRef<HTMLElement | null>(null)
@@ -305,7 +307,13 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
                     <p className="text-xs text-muted">{en ? 'This account has one role. Switch account to see another one.' : 'Esta cuenta tiene un solo rol. Cambia de cuenta para ver otro.'}</p>
                   )}
                 </div>
-                <div>
+                <div className="flex flex-wrap gap-2">
+                  {API_MODE && session.me && (
+                    <Button variant="ghost" onClick={() => { if (settings.current) settings.current.open = false; setProfileOpen(true) }}>
+                      <UserRound className="size-4" aria-hidden />
+                      <span>{en ? 'Profile and security' : 'Perfil y seguridad'}</span>
+                    </Button>
+                  )}
                   <Button variant="ghost" onClick={reset} aria-label={en ? "Reset demo" : "Restablecer demo"}>
                     <RotateCcw className="size-4" aria-hidden />
                     <span>{en ? "Reset" : "Restablecer"}</span>
@@ -352,6 +360,13 @@ function ShellContent({ appearance }: { appearance: AppearancePreferences }) {
           )}
         </main>
       </div>
+
+      {profileOpen && session.me && <ProfilePanel me={session.me} english={en} onClose={() => {
+        setProfileOpen(false)
+        // The button that opened it lives in the closed Ajustes menu, so focus goes back to the menu itself.
+        settings.current?.querySelector('summary')?.focus()
+      }} />}
+
 
       {guide && (
         <OnboardingTour key={`${tourPerson}-${role}-${guide}`} english={en} onClose={closeTour}
