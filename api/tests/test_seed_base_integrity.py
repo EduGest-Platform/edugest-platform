@@ -13,7 +13,8 @@ from app.modules.attendance.models import AttendanceRecord, AttendanceSession
 from app.modules.catalog.models import Call, Cohort, Program
 from app.modules.identity.models import Person, RoleAssignment, User
 from app.modules.learning.models import Enrollment
-from tests.conftest import CAPT_IA, DOCENTE, SEL_IA, login, new_application
+from tests.conftest import ADMIN, CAPT_IA, DOCENTE, SEL_IA, login, new_application
+from tests.test_selection_decisions import decide, make_application
 
 
 def identities(db):
@@ -21,6 +22,43 @@ def identities(db):
     db.expire_all()
     return {table.name: set(db.execute(select(*table.primary_key.columns)).all())
             for table in Base.metadata.sorted_tables}
+
+
+def test_every_open_intake_feeds_a_cohort_so_admission_can_enroll(client, db):
+    """An open intake that accepts applications must have a cohort to admit into (never «cohort_not_in_call»)."""
+    for call in db.scalars(select(Call).where(Call.estado == "abierta")):
+        cohorts = list(db.scalars(select(Cohort).where(Cohort.call_id == call.id)))
+        assert cohorts and all(cohort.program_id == call.program_id for cohort in cohorts), call.id
+    # One of the new Somos F5 intakes, seen the way selection sees it: its cohort is offered as the destination.
+    overview = client.get("/api/v1/calls/CONV-AI4I-2027A/selection-overview", headers=login(client, ADMIN))
+    assert overview.status_code == 200, overview.text
+    assert [cohort["id"] for cohort in overview.json()["cohorts"]] == ["COH-AI4I-2027A"]
+
+
+def test_new_public_intake_can_admit_into_its_seeded_cohort(client, db):
+    call_id, cohort_id = "CONV-AI4I-2027A", "COH-AI4I-2027A"
+    offer = client.get(f"/api/v1/public/courses/{call_id}")
+    assert offer.status_code == 200 and offer.json()["admission_state"] == "abierta"
+    assert db.get(Call, call_id).selection_quorum == 2
+    # The shared test fixture clears rubrics; restore this call's seeded defaults to exercise the scoring gate.
+    seed_module.add_default_criteria(db, call_id)
+    application = make_application(db, call_id=call_id)
+    selector = login(client, seed_module.F5_SELECTION_EMAIL)
+    admin = login(client, ADMIN)
+    dossier = f"/api/v1/applications/{application.id}"
+    criteria = client.get(f"/api/v1/calls/{call_id}/selection-criteria", headers=selector)
+    assert criteria.status_code == 200 and criteria.json()["criteria"]
+    scores = {"scores": [{"criterion_id": row["id"], "value": 4} for row in criteria.json()["criteria"]]}
+    for headers in (selector, admin):
+        assert client.get(dossier, headers=headers).status_code == 200
+        saved = client.put(f"{dossier}/selection-scores", headers=headers, json=scores)
+        assert saved.status_code == 200 and saved.json()["complete"], saved.text
+
+    pending = decide(client, selector, application.id, cohort_id=cohort_id)
+    assert pending.status_code == 202, pending.text
+    decision = decide(client, admin, application.id, cohort_id=cohort_id)
+    assert decision.status_code == 201, decision.text
+    assert decision.json()["cohort_id"] == cohort_id
 
 
 def test_seed_catalog_keeps_call_program_and_cohort_bindings(db):

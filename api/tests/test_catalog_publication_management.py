@@ -1,11 +1,13 @@
 from sqlalchemy import select
 
+from app import seed as seed_module
 from app.modules.audit.models import AuditEvent
 from app.modules.catalog.models import Call
 from tests.conftest import ADMIN, CAPT_IA, login
 
 CALL = 'CONV-IA-2027A'
 PATH = '/api/v1/calls/' + CALL + '/publication'
+
 
 
 def test_admin_changes_publication_once_with_audit_and_version(client, db):
@@ -33,5 +35,5 @@ def test_admin_listing_is_bounded_filterable_and_stable(client):
     headers = login(client, ADMIN)
     response = client.get('/api/v1/catalog/publications?state=published&limit=1&offset=1', headers=headers)
     assert response.status_code == 200
-    assert len(response.json()['items']) == 1 and response.json()['total'] == 4
+    assert len(response.json()['items']) == 1 and response.json()['total'] == len(seed_module.CALLS)
     assert client.get('/api/v1/catalog/publications?limit=101', headers=headers).status_code == 422
