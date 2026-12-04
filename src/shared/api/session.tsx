@@ -3,7 +3,7 @@ import type { Role } from '../../gistar/types'
 import { api, errorMessage, markSessionOpen, setUnauthorizedHandler, tokenStore, type Schemas } from './client'
 import { closeSession, openDemoSession, originStore } from './demoSwitch'
 import { API_MODE } from './config'
-import { preferredLanguage, type ApiProblemKind } from './errors'
+import { describeApiError, preferredLanguage, problemText, type ApiProblemKind } from './errors'
 
 export type Me = Schemas['MeOut']
 
@@ -94,8 +94,8 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const { data, error } = await api.POST('/api/v1/auth/login', { body: { email, password } })
-      if (error || !data) return errorMessage(error, preferredLanguage() === 'en' ? 'Invalid credentials' : 'Credenciales no válidas')
+      const { data, error, response } = await api.POST('/api/v1/auth/login', { body: { email, password } })
+      if (error || !data) return loginErrorText(response.status, error)
       tokenStore.set(data.access_token)
       setNotice(null)
       setMe(data.me)
@@ -103,7 +103,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       return null
     } catch {
       setApiDown(true)
-      return 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'
+      return problemText(describeApiError(undefined))
     }
   }, [])
 
@@ -121,7 +121,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 
   const switchAccount = useCallback(async (userId: string) => {
     const current = tokenStore.get()
-    if (!current || !me) return 'La sesión no está abierta.'
+    if (!current || !me) return preferredLanguage() === 'en' ? 'The session is not open.' : 'La sesión no está abierta.'
     const origin = originStore.get() ?? { token: current, name: me.display_name }
     const generation = tokenStore.generation()
     const result = await openDemoSession(origin.token, userId)
@@ -155,3 +155,14 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 }
 
 export const useApiSession = () => useContext(Ctx)
+
+/**
+ * The message for a failed sign-in. The API writes wrong credentials in Spanish (401), so that case uses our own
+ * text in the chosen language; too many attempts (429) and the rest use the shared friendly messages.
+ */
+export function loginErrorText(status: number | undefined, body: unknown): string {
+  const english = preferredLanguage() === 'en'
+  if (status === 401) return english ? 'Invalid email or password.' : 'Credenciales no válidas.'
+  if (status === 400 || status === 422) return errorMessage(body, english ? 'Check the email and password.' : 'Revisa el correo y la contraseña.')
+  return problemText(describeApiError(status, body))
+}

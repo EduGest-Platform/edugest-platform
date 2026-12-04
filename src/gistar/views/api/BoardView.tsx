@@ -3,7 +3,7 @@ import { Eye, MessageSquare } from 'lucide-react'
 import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { COLUMNS, LABEL_TEXT, NO_FILTERS, dropMove, filterCards, type BoardFilters, type Card, type Column, type Label, type Move } from '../../board'
-import { useTranslation } from '../../components/AppearanceControls'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { BoardCardPanel } from './BoardCardPanel'
 import { usePolling } from './usePolling'
@@ -12,6 +12,7 @@ const REFRESH_MS = 4000
 
 export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: string) => void }) {
   const t = useTranslation()
+  const language = useLanguage()
   const [cards, setCards] = useState<Card[]>()
   const [updatedAt, setUpdatedAt] = useState<string>()
   const [problem, setProblem] = useState('')
@@ -50,7 +51,7 @@ export function BoardView({ onOpenDossier }: { onOpenDossier: (applicationId: st
     setOpenId(card.application_id)
   }
   return (
-    <div className="grid gap-4">
+    <div lang={language} className="grid gap-4">
       {problem && <Notice tone="warning" live="polite">{problem}</Notice>}
       {dropNotice && <Notice tone="warning" live="polite">{dropNotice}</Notice>}
       <BoardFiltersBar cards={cards ?? []} filters={filters} onChange={setFilters} />
@@ -210,7 +211,6 @@ export function BoardCard({ card, onOpen, draggable = false }: {
       {card.viewers.length > 0 && (
         <span className="flex items-center gap-1 text-xs font-medium">
           <Eye className="size-3.5" aria-hidden />{t('Ahora:', 'Now:')} {card.viewers.join(', ')}
-
         </span>
       )}
     </button>

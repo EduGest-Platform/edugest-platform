@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Schemas } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { OPINION_TEXT, type Opinion } from '../../board'
-import { useTranslation } from '../../components/AppearanceControls'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { DECISION_LABELS } from './VotingStatus'
 import { usePolling } from './usePolling'
@@ -19,6 +19,7 @@ type Props = {
 /** What the team is seeing, refreshed while it is open, so several people can write during the same interview. */
 export function ObservationsPanel({ applicationId, onDirty, showVotes = false }: Props) {
   const t = useTranslation()
+  const language = useLanguage()
   const [data, setData] = useState<Schemas['ObservationList']>()
   const [problem, setProblem] = useState('')
   const [body, setBody] = useState('')
@@ -71,7 +72,7 @@ export function ObservationsPanel({ applicationId, onDirty, showVotes = false }:
   }
 
   return (
-    <div className="grid gap-3 text-sm">
+    <div lang={language} className="grid gap-3 text-sm">
       <h4 className="font-semibold">{t('Observaciones del equipo', 'Team observations')}</h4>
       {problem && <Notice tone="warning" live="polite">{problem}</Notice>}
       {showVotes && data && <PendingVotes data={data} />}
@@ -114,10 +115,12 @@ export function PendingVotes({ data }: { data: Pick<Schemas['ObservationList'], 
   )
 }
 
-const timeFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+const timeFormat = (language: 'es' | 'en') =>
+  new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' })
 
 export function ObservationItems({ items }: { items: Schemas['ObservationOut'][] | undefined }) {
   const t = useTranslation()
+  const language = useLanguage()
   if (!items) return <p role="status">{t('Cargando observaciones…', 'Loading observations…')}</p>
   if (!items.length) return <p className="text-muted">{t('Todavía no hay observaciones.', 'No observations yet.')}</p>
   return (
@@ -125,8 +128,7 @@ export function ObservationItems({ items }: { items: Schemas['ObservationOut'][]
       {items.map((item) => (
         <li key={item.id} className="rounded-lg border border-line px-3 py-2">
           <p className="text-xs text-muted">
-            <b className="font-semibold text-ink">{item.mine ? t('Tú', 'You') : item.author}
-</b> · {timeFormat.format(new Date(item.created_at))}
+            <b className="font-semibold text-ink">{item.mine ? t('Tú', 'You') : item.author}</b> · {timeFormat(language).format(new Date(item.created_at))}
             {item.opinion !== 'sin_opinion' && ` · ${OPINION_TEXT[item.opinion]}`}
           </p>
           <p className="mt-0.5 whitespace-pre-wrap break-words">{item.body}</p>

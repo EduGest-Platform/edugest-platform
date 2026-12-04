@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../../../shared/api/client'
 import { describeApiError, problemText } from '../../../shared/api/errors'
 import { LABEL_TEXT, movesFor, type Card, type Label, type Move } from '../../board'
-import { useTranslation } from '../../components/AppearanceControls'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { Modal } from '../../components/Modal'
 import { Button, Field, Notice, inputCls } from '../../ui'
 import { ObservationsPanel } from './ObservationsPanel'
@@ -34,6 +34,7 @@ export function BoardCardPanel({ card, proposed, onClose, onChanged, onOpenDossi
   onOpenDossier: (applicationId: string) => void
 }) {
   const t = useTranslation()
+  const language = useLanguage()
   const [problem, setProblem] = useState('')
   const [marking, setMarking] = useState<MarkKind | null>(proposed?.kind === 'mark' ? proposed.mark : null)
   const [unmarking, setUnmarking] = useState(proposed?.kind === 'unmark' ? proposed : undefined)
@@ -110,7 +111,7 @@ export function BoardCardPanel({ card, proposed, onClose, onChanged, onOpenDossi
   return (
     <Modal open size="md" placement="end" onClose={onClose} dirty={dirty}
       title={card.name} subtitle={`${card.codigo} · ${card.call_name}`}>
-      <div className="grid gap-4 text-sm">
+      <div lang={language} className="grid gap-4 text-sm">
         {card.viewers.length > 0 && (
           <p role="status" className="rounded-lg bg-mist px-3 py-2">{t('También la tienen abierta:', 'Also open by:')} {card.viewers.join(', ')}</p>
         )}
@@ -164,7 +165,6 @@ export function BoardCardPanel({ card, proposed, onClose, onChanged, onOpenDossi
         )}
         {card.can_open_dossier && !SCORING_STAGES.includes(card.stage) && card.column === 'aspirantes' && (
           <p className="rounded-lg bg-mist px-3 py-2 text-muted">{t('La evaluación por criterios (1 a 5) se abre cuando la persona pasa a «Entrevistados».', 'Criteria scoring (1 to 5) opens when the person moves to «Interviewed».')}</p>
-
         )}
         <ObservationsPanel applicationId={card.application_id} onDirty={setObservationDirty} showVotes />
       </div>

@@ -4,7 +4,7 @@ import { describeApiError, problemText } from '../../../shared/api/errors'
 import {
   DISAGREEMENT_GAP, disagreements, draftFrom, formatAverage, hasUnsavedScores, levelLabel, missing, toWrite, type ApplicationScores, type Draft,
 } from '../../selectionScoring'
-import { useTranslation } from '../../components/AppearanceControls'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { Button, Notice, inputCls } from '../../ui'
 
 /** What the vote needs to know: whether this call asks for scores and whether the evaluator gave them all. */
@@ -21,6 +21,7 @@ export function SelectionScoringPanel({ applicationId, onState, onDirty }: {
   onDirty?: (dirty: boolean) => void
 }) {
   const t = useTranslation()
+  const language = useLanguage()
   const [scores, setScores] = useState<ApplicationScores>()
   const [draft, setDraft] = useState<Draft>({})
   const [problem, setProblem] = useState('')
@@ -84,7 +85,7 @@ export function SelectionScoringPanel({ applicationId, onState, onDirty }: {
   }
 
   return (
-    <section className="grid gap-3 rounded-xl border border-line p-3" aria-labelledby="scoring-title">
+    <section lang={language} className="grid gap-3 rounded-xl border border-line p-3" aria-labelledby="scoring-title">
       <div>
         <h5 id="scoring-title" className="font-semibold">{t('Evaluación por criterios', 'Criteria scoring')}</h5>
         <p className="text-xs text-muted">
@@ -166,7 +167,6 @@ function TeamScores({ scores }: { scores: ApplicationScores }) {
       {scores.others.length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm">{t('Ver las puntuaciones y comentarios de cada persona', 'See each person’s scores and comments')}</summary>
-
           <ul className="mt-2 grid gap-2 text-sm">
             {scores.others.map((person) => (
               <li key={person.evaluator} className="rounded-lg bg-mist/60 p-2">
@@ -176,7 +176,7 @@ function TeamScores({ scores }: { scores: ApplicationScores }) {
                     const score = person.scores.find((item) => item.criterion_id === criterion.id)
                     return (
                       <li key={criterion.id}>
-                        {criterion.name}: {score ? `${score.value} · ${levelLabel(scores.scale, score.value)}` : 'sin puntuar'}
+                        {criterion.name}: {score ? `${score.value} · ${levelLabel(scores.scale, score.value)}` : t('sin puntuar', 'not scored')}
                         {score?.comment && <span className="text-muted"> — {score.comment}</span>}
                       </li>
                     )

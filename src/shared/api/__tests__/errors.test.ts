@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { setCurrentLanguage } from '../../i18n'
 import { describeApiError, describeProblem, detailText, problemKindFor, problemText } from '../errors'
 
 describe('problemKindFor', () => {
@@ -76,13 +77,10 @@ describe('messages follow the ES/EN switch', () => {
   })
 
   it('uses the saved language when none is given', () => {
-    // Node has no localStorage, so the test gives it one with only the saved language.
-    let saved = 'en'
-    vi.stubGlobal('localStorage', { getItem: () => saved })
+    setCurrentLanguage('en')
     expect(describeProblem('network').title).toBe('Unable to connect to the server.')
-    saved = 'es'
+    setCurrentLanguage('es')
     expect(describeProblem('network').title).toBe('No se puede conectar con el servidor.')
-    vi.unstubAllGlobals()
   })
 
   it('falls back to Spanish when no language is saved', () => {

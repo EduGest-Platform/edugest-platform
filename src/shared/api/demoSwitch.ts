@@ -2,7 +2,7 @@
 // chosen account. This file only keeps the session the person started with, so they can always go back or switch again.
 import type { Schemas } from './client'
 import { API_URL } from './config'
-import { detailText } from './errors'
+import { describeApiError, detailText, preferredLanguage, problemText } from './errors'
 
 export type DemoAccount = Schemas['DemoAccountOut']
 export type Origin = { token: string; name: string }
@@ -64,10 +64,10 @@ export async function openDemoSession(token: string, userId: string): Promise<Sc
   try {
     const response = await asOrigin('/auth/demo-switch', token, { method: 'POST', body: JSON.stringify({ user_id: userId }) })
     const body: unknown = await response.json()
-    if (!response.ok) return detailText(body) ?? 'No se pudo cambiar de cuenta.'
+    if (!response.ok) return detailText(body) ?? (preferredLanguage() === 'en' ? 'Could not switch account.' : 'No se pudo cambiar de cuenta.')
     return body as Schemas['LoginOut']
   } catch {
-    return 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'
+    return problemText(describeApiError(undefined))
   }
 }
 

@@ -5,6 +5,8 @@
  * This way people never see technical codes like "HTTP 403".
  */
 
+import { currentLanguage } from '../i18n'
+
 export type ApiProblemKind =
   | 'unauthorized'
   | 'forbidden'
@@ -50,9 +52,12 @@ const ENGLISH: Record<ApiProblemKind, Omit<ApiProblem, 'kind'>> = {
   unknown: { title: 'The operation could not be completed.', hint: 'Try again.' },
 }
 
-/** The language picked with the ES/EN switch (saved by AppearanceControls). Spanish if unknown. */
+/**
+ * The language picked with the ES/EN switch. Same source as the rest of the interface (`i18n.ts`), so alerts and
+ * screens never disagree, even when browser storage is blocked.
+ */
 export function preferredLanguage(): MessageLanguage {
-  try { return globalThis.localStorage?.getItem('edugest.language') === 'en' ? 'en' : 'es' } catch { return 'es' }
+  return currentLanguage()
 }
 
 /** The friendly message for one kind of problem, in the given language. */

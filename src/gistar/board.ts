@@ -135,5 +135,4 @@ export function dropMove(card: Card, target: Column): Drop | null {
     return card.can_open_dossier ? { kind: 'dossier', label: tr('Votar la decisión (en la ficha)', 'Vote on the decision (in the record)') } : noDossier
   }
   return blocked(tr('Las tarjetas no vuelven a una etapa anterior ni saltan pasos: cada cambio necesita su decisión registrada.', 'Cards never go back a stage or skip steps: each change needs its recorded decision.'))
-
 }

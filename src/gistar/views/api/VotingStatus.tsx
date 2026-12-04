@@ -1,6 +1,6 @@
 import { Check, Circle } from 'lucide-react'
 import type { Schemas } from '../../../shared/api/client'
-import { useTranslation } from '../../components/AppearanceControls'
+import { useLanguage, useTranslation } from '../../components/AppearanceControls'
 import { localizedRecord, tr } from '../../i18n'
 import { Notice } from '../../ui'
 
@@ -55,10 +55,11 @@ export function summariseVoting(history: History, voters: readonly string[]): Vo
 /** The state of the vote in plain words: what is already signed, what is missing and who can add it. */
 export function VotingStatus({ history, voters }: { history: History; voters: readonly string[] }) {
   const t = useTranslation()
+  const language = useLanguage()
   const applied = history.items.at(-1)
   if (!history.pending_votes.length && applied) {
     return (
-      <div className="rounded-xl bg-mist px-4 py-3">
+      <div lang={language} className="rounded-xl bg-mist px-4 py-3">
         <p className="font-semibold">{t('Decisión aplicada:', 'Decision applied:')} {DECISION_LABELS[applied.decision]}</p>
         <p className="text-xs text-muted">{applied.cohort_id ? `${t('Cohorte', 'Cohort')} ${applied.cohort_id}` : t('Sin matrícula', 'No enrolment')}</p>
       </div>
@@ -66,7 +67,7 @@ export function VotingStatus({ history, voters }: { history: History; voters: re
   }
   const summary = summariseVoting(history, voters)
   return (
-    <div className="grid gap-3 rounded-xl border-2 border-action-primary/40 p-4" aria-label={t('Estado de la votación', 'Voting status')}>
+    <div lang={language} className="grid gap-3 rounded-xl border-2 border-action-primary/40 p-4" aria-label={t('Estado de la votación', 'Voting status')}>
       <p className="text-base font-semibold">
         {summary.cast === 0
           ? t(`Nadie ha votado todavía. Hacen falta ${summary.required} personas que coincidan.`, `Nobody has voted yet. ${summary.required} people need to agree.`)
@@ -99,7 +100,6 @@ export function VotingStatus({ history, voters }: { history: History; voters: re
         <Notice tone="warning" live="polite">
           {t('No quedan suficientes personas con permiso para completar la votación. Administración puede dar el rol de Selección de esta convocatoria a otra persona.',
             'Not enough people with permission are left to complete the vote. Administration can give the Selection role for this intake to someone else.')}
-
         </Notice>
       )}
     </div>

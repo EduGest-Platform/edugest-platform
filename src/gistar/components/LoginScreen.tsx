@@ -79,7 +79,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         {notice && !apiDown && (
           <Notice tone="warning" live="polite">
-            {problemText(describeProblem(notice, language))}
+            <span lang={language}>{problemText(describeProblem(notice, language))}</span>
           </Notice>
         )}
         {apiDown && <Notice tone="warning" live="assertive">{en
