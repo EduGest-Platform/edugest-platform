@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { describeApiError, detailText, problemKindFor, problemText } from '../errors'
+import { setCurrentLanguage } from '../../i18n'
+import { describeApiError, describeProblem, detailText, problemKindFor, problemText } from '../errors'
 
 describe('problemKindFor', () => {
   it.each([
@@ -58,5 +59,31 @@ describe('detailText', () => {
     expect(detailText(undefined)).toBeNull()
     expect(detailText({ detail: '' })).toBeNull()
     expect(detailText({ detail: [] })).toBeNull()
+  })
+})
+
+describe('messages follow the ES/EN switch', () => {
+  it('writes the same problem in English when asked', () => {
+    expect(describeApiError(401, undefined, 'en').title).toBe('Your session has expired or was closed.')
+    expect(describeApiError(401, undefined, 'es').title).toBe('Tu sesión ha caducado o se ha cerrado.')
+  })
+
+  it('every problem has an English text with a hint', () => {
+    for (const status of [401, 403, 404, 409, 422, 429, 500, 0, 418]) {
+      const english = describeApiError(status, undefined, 'en')
+      expect(english.title).not.toBe(describeApiError(status, undefined, 'es').title)
+      expect(english.hint.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('uses the saved language when none is given', () => {
+    setCurrentLanguage('en')
+    expect(describeProblem('network').title).toBe('Unable to connect to the server.')
+    setCurrentLanguage('es')
+    expect(describeProblem('network').title).toBe('No se puede conectar con el servidor.')
+  })
+
+  it('falls back to Spanish when no language is saved', () => {
+    expect(describeProblem('network').title).toBe('No se puede conectar con el servidor.')
   })
 })

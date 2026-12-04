@@ -3,7 +3,7 @@ import type { Role } from '../../gistar/types'
 import { api, errorMessage, markSessionOpen, setUnauthorizedHandler, tokenStore, type Schemas } from './client'
 import { closeSession, openDemoSession, originStore } from './demoSwitch'
 import { API_MODE } from './config'
-import { describeApiError, problemText } from './errors'
+import { describeApiError, preferredLanguage, problemText, type ApiProblemKind } from './errors'
 
 export type Me = Schemas['MeOut']
 
@@ -29,8 +29,8 @@ interface SessionCtx {
   me: Me | null
   loading: boolean
   apiDown: boolean
-  /** Message for the login screen when the session ended by itself (for example, it expired). */
-  notice: string | null
+  /** Why the session ended by itself (for example, it expired). The login screen writes it in the chosen language. */
+  notice: ApiProblemKind | null
   login: (email: string, password: string) => Promise<string | null>
   logout: () => Promise<void>
   /** Demo only. Resolves to an error message, or null once the other account is on screen. */
@@ -57,7 +57,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null)
   const [loading, setLoading] = useState(API_MODE)
   const [apiDown, setApiDown] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ApiProblemKind | null>(null)
 
   const refresh = useCallback(async () => {
     if (!API_MODE) return
@@ -86,7 +86,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       tokenStore.clear()
       originStore.clear()
       setMe(null)
-      setNotice(problemText(describeApiError(401)))
+      setNotice('unauthorized')
     })
     refresh().finally(() => setLoading(false))
     return () => setUnauthorizedHandler(null)
@@ -94,8 +94,8 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const { data, error } = await api.POST('/api/v1/auth/login', { body: { email, password } })
-      if (error || !data) return errorMessage(error, 'Credenciales no válidas')
+      const { data, error, response } = await api.POST('/api/v1/auth/login', { body: { email, password } })
+      if (error || !data) return loginErrorText(response.status, error)
       tokenStore.set(data.access_token)
       setNotice(null)
       setMe(data.me)
@@ -103,7 +103,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
       return null
     } catch {
       setApiDown(true)
-      return 'No se puede conectar con el servidor. Inténtalo de nuevo en unos minutos.'
+      return problemText(describeApiError(undefined))
     }
   }, [])
 
@@ -121,7 +121,7 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 
   const switchAccount = useCallback(async (userId: string) => {
     const current = tokenStore.get()
-    if (!current || !me) return 'La sesión no está abierta.'
+    if (!current || !me) return preferredLanguage() === 'en' ? 'The session is not open.' : 'La sesión no está abierta.'
     const origin = originStore.get() ?? { token: current, name: me.display_name }
     const generation = tokenStore.generation()
     const result = await openDemoSession(origin.token, userId)
@@ -155,3 +155,14 @@ export function ApiSessionProvider({ children }: { children: ReactNode }) {
 }
 
 export const useApiSession = () => useContext(Ctx)
+
+/**
+ * The message for a failed sign-in. The API writes wrong credentials in Spanish (401), so that case uses our own
+ * text in the chosen language; too many attempts (429) and the rest use the shared friendly messages.
+ */
+export function loginErrorText(status: number | undefined, body: unknown): string {
+  const english = preferredLanguage() === 'en'
+  if (status === 401) return english ? 'Invalid email or password.' : 'Credenciales no válidas.'
+  if (status === 400 || status === 422) return errorMessage(body, english ? 'Check the email and password.' : 'Revisa el correo y la contraseña.')
+  return problemText(describeApiError(status, body))
+}
