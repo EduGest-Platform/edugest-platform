@@ -35,7 +35,7 @@ No imprimir, copiar a tickets ni versionar los valores. Cambiar `.env` no cambia
 Desde la raíz / From the root:
 
 ```powershell
-docker compose --env-file infra/.env -f infra/compose.yaml up -d db
+docker compose --env-file infra/.env -f infra/compose.yaml up -d --wait db
 ```
 
 La inicialización del volumen crea `gistar` y `gistar_test`; no se repite en un volumen existente. Si falta la base de pruebas, revisar `infra/initdb/01-test-db.sql` con la persona responsable; no borrar el volumen para arreglarlo. / Initial volume setup creates both databases and does not repeat for an existing volume. Review the init SQL with the owner if the test DB is missing; do not delete the volume as a repair.
@@ -112,6 +112,8 @@ Revisar ambos archivos; no editar el cliente generado manualmente. / Review both
 ```powershell
 # Dentro de api, solo con la variable de base de pruebas ya preparada:
 # Inside api, only after the isolated test database variable is set:
+# Las pruebas esperan la contraseña de prueba del código, solo en esta terminal. / Tests expect the built-in test password.
+$env:GISTAR_DEMO_PASSWORD = 'gistar-demo-2026'
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -121,6 +123,8 @@ Desde raíz / From root: `pnpm exec tsc --noEmit -p .`, `pnpm test`, `pnpm build
 
 | Síntoma / Symptom | Revisión / Check |
 |---|---|
+| Alembic, seed o API tardan minutos / take minutes | Usar `127.0.0.1` en vez de `localhost` en las URLs de base de datos de `api/.env`. / Use `127.0.0.1`, not `localhost`, in the database URLs. |
+| `failed to connect to the docker API` | Abrir Docker Desktop y esperar. / Start Docker Desktop and wait. |
 | Arranque rechaza secretos / Startup rejects secrets | Revisar entorno y configuración, sin imprimir valores; no desactivar el validador. / Check environment/config without printing values; do not disable validation. |
 | Error de directorio Alembic / Alembic directory error | Ejecutar desde `api`; `script_location` es relativo. / Run inside `api`; migration paths are relative. |
 | Contrato desactualizado / Stale contract | Exportar OpenAPI, regenerar TS y revisar diff. / Export OpenAPI, regenerate TS and inspect both diffs. |

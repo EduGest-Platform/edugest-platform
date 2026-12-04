@@ -1,7 +1,7 @@
 # Entorno local reproducible: PostgreSQL 16 + pgvector, API, web y MLflow.
 # Uso: docker compose -f infra/compose.yaml up --build
 # Web: http://localhost:8443 · API: http://localhost:8000/docs · MLflow: http://localhost:5000
-# Estado: CODE_PRESENT_NOT_RUN para web y mlflow hasta completar YO1 con evidencia (infra/smoke-test.sh).
+# Comprobación tras arrancar todos los servicios: bash infra/smoke-test.sh (el CI la ejecuta en cada PR).
 services:
   db:
     image: pgvector/pgvector:pg16
