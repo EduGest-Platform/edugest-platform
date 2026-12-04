@@ -18,10 +18,12 @@ describe('offline assistant team', () => {
     }
   })
 
-  it('leaves feedback, risk review and selection to people', () => {
+  it('leaves feedback, risk review and tutoring follow-up to teaching staff', () => {
     const crew = runDemoCrew('ready')
     for (const agent of [crew.reviewer, crew.radar, crew.guide]) expect(agent.status).toBe('needs-review')
-    expect(crew.guide.proposal[1]).toContain('no score or admission decision')
+    expect(crew.guide.evidence).toBe('DEMO-TUTORIA-01')
+    expect(crew.guide.proposal[1]).toContain('teacher decides whether to follow up')
+    expect(JSON.stringify(crew.guide)).not.toMatch(/candidatura|admission|Selección|Selection/i)
   })
 
   it('replays deterministically with no shared output state across cases', () => {

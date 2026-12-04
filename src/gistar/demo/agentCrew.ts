@@ -16,14 +16,14 @@ type DemoFixture = {
   brief?: { id: string; policy: Localized }
   submission: { id: string; checksPassed: number; checksTotal: number }
   signal?: { id: string; indicator: Localized }
-  application: { id: string; missingDocument: boolean }
+  followUp: { id: string }
 }
 
 const fixture: DemoFixture = {
   brief: { id: 'DEMO-BRIEF-01', policy: ['Las entregas tardías se aceptan hasta 24 horas y quedan marcadas como tardías.', 'Late submissions are accepted for up to 24 hours and marked late.'] },
   submission: { id: 'DEMO-ENTREGA-01', checksPassed: 2, checksTotal: 3 },
   signal: { id: 'DEMO-SEÑAL-01', indicator: ['Faltan registros de asistencia. El contexto es insuficiente para inferir la causa.', 'Attendance records are missing. Context is insufficient to infer the cause.'] },
-  application: { id: 'DEMO-CANDIDATURA-01', missingDocument: true },
+  followUp: { id: 'DEMO-TUTORIA-01' },
 }
 
 function archivist(brief: DemoFixture['brief']): { finding: Finding; source: DemoFixture['brief'] } {
@@ -60,12 +60,13 @@ function radar(signal: DemoFixture['signal']): Finding {
     : { status: 'abstained', evidence: '', proposal: ['No hay señal en este escenario. Esto no demuestra ausencia de riesgo.', 'No signal is available in this scenario. That does not demonstrate absence of risk.'] }
 }
 
-function guide(application: DemoFixture['application']): Finding {
+function guide(followUp: DemoFixture['followUp']): Finding {
   return {
-    status: 'needs-review', evidence: application.id,
-    proposal: application.missingDocument
-      ? ['Falta un justificante en el expediente ficticio. Pasar la comprobación al equipo de Selección; sin nota ni decisión de admisión.', 'A document is missing from the fictional file. Refer the check to Selection; no score or admission decision.']
-      : ['No faltan documentos en el ejemplo. Selección conserva la decisión.', 'No documents are missing in the example. Selection retains the decision.'],
+    status: 'needs-review', evidence: followUp.id,
+    proposal: [
+      'Antes de la tutoría, revisa la última entrega y acuerda con el alumno el siguiente paso. Docencia decide si procede hacer seguimiento.',
+      'Before tutoring, review the latest submission and agree on the next step with the learner. The teacher decides whether to follow up.',
+    ],
   }
 }
 
@@ -77,7 +78,7 @@ export function runDemoCrew(scenario: DemoScenario): CrewResult {
     mentor: mentor(source),
     reviewer: reviewer(fixture.submission),
     radar: radar(scenario === 'ready' ? fixture.signal : undefined),
-    guide: guide(fixture.application),
+    guide: guide(fixture.followUp),
   }
 }
 

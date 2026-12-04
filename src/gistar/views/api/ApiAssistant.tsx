@@ -251,7 +251,7 @@ export function ApiAssistant() {
       <PageTitle title="Asistente EduGest" sub="Responde con citas a la documentación del curso." />
       {role === "docente" && (
         <details className="mb-4 rounded-2xl border border-line bg-white px-4 py-3">
-          <summary className="cursor-pointer font-semibold text-heading">{t("Equipo de agentes IA", "AI agent team")}</summary>
+          <summary className="cursor-pointer font-semibold text-heading">{t("Herramientas de Docencia", "Teaching tools")}</summary>
           <p className="my-2 text-sm text-muted">{t(
             "El Asistente EduGest mantiene las consultas con fuentes autorizadas. Estos accesos abren las herramientas existentes; no ejecutan agentes autónomos.",
             "The EduGest Assistant still answers using authorised sources. These shortcuts open existing tools; they do not run autonomous agents.",
@@ -269,7 +269,6 @@ export function ApiAssistant() {
             <li>
               <Button variant="ghost" size="sm" onClick={() => navigate("documentos")}>{t("Archivista · Abrir documentos", "Archivist · Open documents")}</Button>
             </li>
-            <li className="px-3 py-1 text-muted">{t("Guía · Solo en el prototipo local. Selección decide.", "Guide · Local prototype only. Selection decides.")}</li>
           </ul>
         </details>
       )}

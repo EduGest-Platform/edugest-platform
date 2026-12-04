@@ -28,6 +28,10 @@ async function checkLocal() {
     document.querySelector('[data-agent="' + id + '"] code').textContent === 'DEMO-BRIEF-01')`))
   assert('Reviewer, Radar and Guide hand off to people', await page.ev(`['reviewer','radar','guide'].every(id =>
     document.querySelector('[data-agent="' + id + '"]').textContent.includes('Revisión humana'))`))
+  assert('Local teacher Guide prepares tutoring without Selection actions', await page.ev(`(() => {
+    const guide = document.querySelector('[data-agent="guide"]').textContent;
+    return guide.includes('DEMO-TUTORIA-01') && !/Selección|candidatura|admisión/.test(guide);
+  })()`))
   await page.emulateMotion(320, 740, true)
   assert('The crew panel fits a 320px viewport', await page.ev(`(() => {
     const panel = document.querySelector('[data-testid="demo-agent-crew"]');
@@ -85,10 +89,10 @@ async function checkApi() {
   })()`)
   await page.goto(apiMode.href)
   assert('Teacher opens the existing API assistant', await page.waitFor(`Array.from(document.querySelectorAll('nav button'))
-    .some(x => x.textContent.includes('Asistente'))`) && await page.nav('Asistente') && await page.waitText('Equipo de agentes IA'))
+    .some(x => x.textContent.includes('Asistente'))`) && await page.nav('Asistente') && await page.waitText('Herramientas de Docencia'))
   assert('API view never renders the local simulation', await page.ev('!document.querySelector("[data-testid=demo-agent-crew]")'))
   assert('Mentor opens and focuses the existing composer', await page.ev(`(() => {
-    const menu = Array.from(document.querySelectorAll('main details')).find(x => x.querySelector('summary')?.textContent.includes('Equipo de agentes'));
+    const menu = Array.from(document.querySelectorAll('main details')).find(x => x.querySelector('summary')?.textContent.includes('Herramientas de Docencia'));
     menu.open = true;
     Array.from(menu.querySelectorAll('button')).find(x => x.textContent.includes('Mentor')).click();
     return document.activeElement.id === 'assistant-question';
@@ -98,14 +102,16 @@ async function checkApi() {
     && await page.click('Enviar', 'document.querySelector("main")')
     && await page.waitText('No consta en el documento de prueba.')
     && await page.ev("window.crewQuestion.cohort_id === 'COH-IA' && window.crewApiCalls.filter(x => x.method === 'POST').length === 1"))
-  assert('Guide is explicitly a local prototype', await page.waitText('Guía · Solo en el prototipo local'))
+  assert('Teacher tools offer neither a Guide shortcut nor Selection actions', await page.ev(`
+    Array.from(document.querySelectorAll('main details')).filter(item => item.querySelector('summary')?.textContent === 'Herramientas de Docencia')
+      .some(item => !/Guía|Selección|Candidaturas/.test(item.textContent))`))
   for (const [label, target] of [
     ['Revisor · Abrir entregas', 'Entregas'], ['Archivista · Abrir documentos', 'Documentos del asistente'], ['Radar · Revisar alertas', 'Alertas'],
   ]) {
     assert(`${label} opens the existing authorised view`, await page.click(label, 'document.querySelector("main")')
       && await page.waitFor(`document.querySelector('main h1')?.textContent.includes(${JSON.stringify(target)})`))
     assert('Return to the parent assistant', await page.nav('Asistente') && await page.ev(`Array.from(document.querySelectorAll('main details'))
-      .find(x => x.querySelector('summary')?.textContent.includes('Equipo de agentes')).open = true`))
+      .find(x => x.querySelector('summary')?.textContent.includes('Herramientas de Docencia')).open = true`))
   }
 }
 
@@ -147,7 +153,7 @@ async function checkLearnerApi() {
   assert('Learner opens the scoped study help, not teacher tools', await page.waitFor(`Array.from(document.querySelectorAll('nav button'))
     .some(x => x.textContent.includes('Asistente'))`) && await page.nav('Asistente') && await page.waitText('Ayuda para mis estudios')
     && await page.ev(`!document.querySelector('[data-testid="demo-agent-crew"]') &&
-      !['Equipo de agentes IA','Radar ·','Archivista ·'].some(text => document.querySelector('main').textContent.includes(text))`))
+      !['Herramientas de Docencia','Radar ·','Archivista ·'].some(text => document.querySelector('main').textContent.includes(text))`))
   await page.ev(`Array.from(document.querySelectorAll('main details'))
     .find(x => x.querySelector('summary')?.textContent.includes('Ayuda para mis estudios')).open = true`)
   assert('Learner Mentor focuses the composer without submitting a prompt',

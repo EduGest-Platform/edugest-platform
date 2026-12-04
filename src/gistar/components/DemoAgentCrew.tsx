@@ -8,7 +8,7 @@ const AGENTS: readonly { id: AgentId; initials: string; name: Localized; purpose
   { id: 'reviewer', initials: 'RV', name: ['Revisor', 'Reviewer'], purpose: ['Borrador de feedback de código', 'Draft code feedback'] },
   { id: 'radar', initials: 'RD', name: ['Radar', 'Radar'], purpose: ['Señales experimentales para revisar', 'Experimental signals for review'] },
   { id: 'archivist', initials: 'AR', name: ['Archivista', 'Archivist'], purpose: ['Localiza material de referencia para el Mentor', 'Finds reference material for Mentor'] },
-  { id: 'guide', initials: 'GU', name: ['Guía', 'Guide'], purpose: ['Lista de comprobación para Selección', 'Checklist for Selection'] },
+  { id: 'guide', initials: 'GU', name: ['Guía', 'Guide'], purpose: ['Prepara el seguimiento de una tutoría', 'Helps prepare a tutoring follow-up'] },
 ]
 
 const LEARNER_PURPOSE: Record<AgentId, Localized> = {
