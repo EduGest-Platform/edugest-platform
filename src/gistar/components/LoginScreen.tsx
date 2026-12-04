@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LogIn } from 'lucide-react'
+import { describeProblem, problemText } from '../../shared/api/errors'
 import { useApiSession } from '../../shared/api/session'
 import { PublicCatalog } from '../views/api/PublicCatalog'
 import { Button, Card, Field, Notice, inputCls } from '../ui'
@@ -78,7 +79,7 @@ export function LoginScreen({ appearance }: { appearance: AppearancePreferences 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         {notice && !apiDown && (
           <Notice tone="warning" live="polite">
-            {notice}
+            {problemText(describeProblem(notice, language))}
           </Notice>
         )}
         {apiDown && <Notice tone="warning" live="assertive">{en
